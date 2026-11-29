@@ -26,6 +26,8 @@ const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(mi
 export default function Hand({ cards }: { cards: ActionCardData[] }) {
   const [savedOrder, setSavedOrder] = useState<string[]>(() => cards.map((c) => c.slug))
   const [drag, setDrag] = useState<Drag | null>(null)
+  // A card that was just dragged and dropped stays tucked in the hand until the pointer leaves it.
+  const [settled, setSettled] = useState<string | null>(null)
 
   // Keep the saved order, but drop cards that left the hand and append new ones.
   const known = new Set(cards.map((c) => c.slug))
@@ -44,6 +46,7 @@ export default function Hand({ cards }: { cards: ActionCardData[] }) {
   const onDown = (e: PointerEvent<HTMLDivElement>, slug: string) => {
     if (e.button !== 0) return
     e.currentTarget.setPointerCapture?.(e.pointerId)
+    setSettled(null)
     setDrag({ slug, originIndex: order.indexOf(slug), startX: e.clientX, startY: e.clientY, dx: 0, dy: 0, active: false })
   }
 
@@ -54,9 +57,14 @@ export default function Hand({ cards }: { cards: ActionCardData[] }) {
     setDrag({ ...drag, dx, dy, active: drag.active || Math.hypot(dx, dy) > DRAG_THRESHOLD })
   }
 
-  const onUp = (slug: string) => {
+  const onUp = (e: PointerEvent<HTMLDivElement>, slug: string) => {
     if (!drag || drag.slug !== slug) return
-    if (drag.active) setSavedOrder(slots)
+    if (drag.active) {
+      setSavedOrder(slots)
+      setSettled(slug)
+      // The press focused the card, which would keep it lifted. A plain click keeps that; a drag drops it back.
+      e.currentTarget.blur()
+    }
     setDrag(null)
   }
 
@@ -75,17 +83,19 @@ export default function Hand({ cards }: { cards: ActionCardData[] }) {
             '--dy': isDragging ? `${drag.dy}px` : '0px',
             '--rot': `${offset * 3.5}deg`,
             '--drop': `${offset * offset * 3}px`,
+            '--z': slotIndex,
             zIndex: isDragging ? 100 : slotIndex,
           } as CSSProperties
           return (
             <div
               key={card.slug}
-              className={`hand-card${isDragging ? ' is-dragging' : ''}`}
+              className={`hand-card${isDragging ? ' is-dragging' : ''}${settled === card.slug ? ' is-settled' : ''}`}
               style={style}
               tabIndex={0}
               onPointerDown={(e) => onDown(e, card.slug)}
               onPointerMove={(e) => onMove(e, card.slug)}
-              onPointerUp={() => onUp(card.slug)}
+              onPointerUp={(e) => onUp(e, card.slug)}
+              onPointerLeave={() => setSettled((s) => (s === card.slug ? null : s))}
               onPointerCancel={() => setDrag(null)}
               onDragStart={(e) => e.preventDefault()}
             >

@@ -36,3 +36,18 @@ it('returns the card to where it was when dropped far above the hand', () => {
   fireEvent.pointerUp(first, { clientX: 330, clientY: 100 })
   expect(slotOf('Swift Blade')).toBe(0)
 })
+
+it('tucks a dragged card back into the hand after the drop, but not a plain click', () => {
+  render(<Hand cards={cards} />)
+  const first = screen.getByLabelText('Swift Blade').closest('.hand-card')!
+  fireEvent.pointerDown(first, { clientX: 100, clientY: 500, button: 0 })
+  fireEvent.pointerUp(first, { clientX: 100, clientY: 500 })
+  expect(first).not.toHaveClass('is-settled') // click: stays up
+
+  fireEvent.pointerDown(first, { clientX: 100, clientY: 500, button: 0 })
+  fireEvent.pointerMove(first, { clientX: 330, clientY: 500 })
+  fireEvent.pointerUp(first, { clientX: 330, clientY: 500 })
+  expect(first).toHaveClass('is-settled') // dragged: drops back
+  fireEvent.pointerLeave(first)
+  expect(first).not.toHaveClass('is-settled')
+})

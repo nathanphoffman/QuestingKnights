@@ -10,6 +10,7 @@
 }
 .hand-card.is-dragging { transition: none; cursor: grabbing; }
 .hand-card:hover, .hand-card:focus-within { z-index: 50 !important; }
+.hand-card.is-settled { z-index: var(--z) !important; }
 .hand-card.is-dragging { z-index: 100 !important; }
 
 /* The card itself: small and fanned at rest, large and upright when lifted. */
@@ -23,5 +24,10 @@
   box-shadow: 0 14px 40px rgba(0, 0, 0, .65), 0 0 0 2px rgba(230, 200, 103, .5);
 }
 .hand-card.is-dragging .gqa-card { transition: box-shadow .2s ease; }
+/* Just dropped after a drag: slide back into the hand even though the pointer is still over it. */
+.hand-card.is-settled .gqa-card {
+  transform: translateX(-50%) translateY(var(--drop)) rotate(var(--rot)) scale(.46);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .35);
+}
 
 @media (prefers-reduced-motion: reduce) { .hand-card, .hand-card .gqa-card { transition: none; } }

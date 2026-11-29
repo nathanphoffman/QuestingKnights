@@ -173,6 +173,52 @@ namespace QuestingKnights.Api.Data.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("QuestingKnights.Api.Models.ActionCard", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("BasicText")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<bool>("CanPlaySideways")
+                        .HasColumnType("boolean");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(128)
+                        .HasColumnType("character varying(128)");
+
+                    b.Property<string>("Packet")
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.Property<string>("PoweredText")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("Variant")
+                        .IsRequired()
+                        .HasMaxLength(16)
+                        .HasColumnType("character varying(16)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Slug")
+                        .IsUnique();
+
+                    b.ToTable("ActionCards");
+                });
+
             modelBuilder.Entity("QuestingKnights.Api.Models.AppUser", b =>
                 {
                     b.Property<string>("Id")
@@ -345,6 +391,34 @@ namespace QuestingKnights.Api.Data.Migrations
                         .HasForeignKey("UserId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("QuestingKnights.Api.Models.ActionCard", b =>
+                {
+                    b.OwnsMany("QuestingKnights.Api.Models.CardEffect", "Effects", b1 =>
+                        {
+                            b1.Property<int>("ActionCardId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<int>("Type");
+
+                            b1.Property<int>("Value");
+
+                            b1.HasKey("ActionCardId", "__synthesizedOrdinal");
+
+                            b1.ToTable("ActionCards");
+
+                            b1
+                                .ToJson("Effects")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("ActionCardId");
+                        });
+
+                    b.Navigation("Effects");
                 });
 
             modelBuilder.Entity("QuestingKnights.Api.Models.MonsterCard", b =>

@@ -8,19 +8,16 @@ namespace QuestingKnights.Tests;
 
 public class CardsControllerTests
 {
-    [Theory]
-    [InlineData(0, 1)]    // too small -> clamped up
-    [InlineData(7, 7)]
-    [InlineData(500, 12)] // too big -> clamped down
-    public async Task GetHand_clamps_the_requested_size(int requested, int expected)
+    [Fact]
+    public async Task GetHand_returns_the_hand_from_the_service()
     {
+        var hand = new List<ActionCard> { new() { Name = "Swift Blade" }, new() { Name = "Forest Road" } };
         var service = new Mock<ICardService>();
-        service.Setup(s => s.GetHandAsync(It.IsAny<int>(), It.IsAny<CancellationToken>()))
-               .ReturnsAsync([new MonsterCard { Name = "The Red Dragon" }]);
+        service.Setup(s => s.GetHandAsync(It.IsAny<CancellationToken>())).ReturnsAsync(hand);
 
-        var result = await new CardsController(service.Object).GetHand(requested);
+        var result = await new CardsController(service.Object).GetHand();
 
-        Assert.IsType<OkObjectResult>(result.Result);
-        service.Verify(s => s.GetHandAsync(expected, It.IsAny<CancellationToken>()), Times.Once);
+        var ok = Assert.IsType<OkObjectResult>(result.Result);
+        Assert.Equal(hand, ok.Value);
     }
 }

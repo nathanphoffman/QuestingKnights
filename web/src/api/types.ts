@@ -33,3 +33,23 @@ export interface User {
   userName: string
   email: string
 }
+
+export type ActionType = 'move' | 'attack' | 'block' | 'command' | 'recover'
+
+export interface CardEffect {
+  type: ActionType
+  value: number
+}
+
+export interface ActionCardData {
+  id: number
+  slug: string
+  name: string
+  packet: 'tristan' | 'isolde' | null
+  variant: 'standard' | 'ultimate' | 'wound'
+  effects: CardEffect[]
+  /** Use {blood} / {scar} for icons and *word* for italics. */
+  basicText: string
+  poweredText: string
+  canPlaySideways: boolean
+}

@@ -1,30 +1,99 @@
-import type { MonsterCardData } from '../api/types'
-import MonsterCard from './MonsterCard/MonsterCard'
+import { useState, type CSSProperties, type PointerEvent } from 'react'
+import type { ActionCardData } from '../api/types'
+import ActionCard from './ActionCard/ActionCard'
 import './hand.css'
 
-/** A fanned hand of cards. Hover (or Tab to) a card to lift it and read it at full size. */
-export default function Hand({ cards }: { cards: MonsterCardData[] }) {
-  const middle = (cards.length - 1) / 2
+const SLOT_W = 112 // horizontal space each card takes in the fan
+const LIFT_LIMIT = -160 // drag the card higher than this and it is "off the hand" (it returns to where it was)
+const DRAG_THRESHOLD = 4 // px of movement before a press counts as a drag
+
+interface Drag {
+  slug: string
+  originIndex: number
+  startX: number
+  startY: number
+  dx: number
+  dy: number
+  active: boolean
+}
+
+const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(min, n))
+
+/**
+ * A fanned hand. Hover or Tab to a card to read it; press and drag to pick it up.
+ * Drop it back in the hand to re-order, or drop it anywhere else and it returns to where it was.
+ */
+export default function Hand({ cards }: { cards: ActionCardData[] }) {
+  const [savedOrder, setSavedOrder] = useState<string[]>(() => cards.map((c) => c.slug))
+  const [drag, setDrag] = useState<Drag | null>(null)
+
+  // Keep the saved order, but drop cards that left the hand and append new ones.
+  const known = new Set(cards.map((c) => c.slug))
+  const order = [...savedOrder.filter((s) => known.has(s)), ...cards.map((c) => c.slug).filter((s) => !savedOrder.includes(s))]
+  const count = order.length
+  const middle = (count - 1) / 2
+
+  // Where each card sits right now, including the gap held open for the dragged card.
+  let slots = order
+  if (drag?.active) {
+    const target = drag.dy > LIFT_LIMIT ? clamp(Math.round(drag.originIndex + drag.dx / SLOT_W), 0, count - 1) : drag.originIndex
+    slots = order.filter((s) => s !== drag.slug)
+    slots.splice(target, 0, drag.slug)
+  }
+
+  const onDown = (e: PointerEvent<HTMLDivElement>, slug: string) => {
+    if (e.button !== 0) return
+    e.currentTarget.setPointerCapture?.(e.pointerId)
+    setDrag({ slug, originIndex: order.indexOf(slug), startX: e.clientX, startY: e.clientY, dx: 0, dy: 0, active: false })
+  }
+
+  const onMove = (e: PointerEvent<HTMLDivElement>, slug: string) => {
+    if (!drag || drag.slug !== slug) return
+    const dx = e.clientX - drag.startX
+    const dy = e.clientY - drag.startY
+    setDrag({ ...drag, dx, dy, active: drag.active || Math.hypot(dx, dy) > DRAG_THRESHOLD })
+  }
+
+  const onUp = (slug: string) => {
+    if (!drag || drag.slug !== slug) return
+    if (drag.active) setSavedOrder(slots)
+    setDrag(null)
+  }
+
   return (
     <div className="hand" aria-label="Your hand">
-      {cards.map((card, i) => {
-        const offset = i - middle
-        return (
-          <div
-            key={i}
-            className="hand-slot"
-            tabIndex={0}
-            style={
-              {
-                '--rot': `${offset * 3.5}deg`,
-                '--drop': `${offset * offset * 3}px`,
-              } as React.CSSProperties
-            }
-          >
-            <MonsterCard card={card} />
-          </div>
-        )
-      })}
+      <div className="hand-row" style={{ width: count * SLOT_W }}>
+        {cards.map((card) => {
+          const slotIndex = slots.indexOf(card.slug)
+          const isDragging = !!drag?.active && drag.slug === card.slug
+          const offset = slotIndex - middle
+          // The dragged card keeps its starting spot and follows the pointer; the others slide to their slots.
+          const x = (isDragging ? drag.originIndex : slotIndex) * SLOT_W
+          const style = {
+            '--x': `${x}px`,
+            '--dx': isDragging ? `${drag.dx}px` : '0px',
+            '--dy': isDragging ? `${drag.dy}px` : '0px',
+            '--rot': `${offset * 3.5}deg`,
+            '--drop': `${offset * offset * 3}px`,
+            zIndex: isDragging ? 100 : slotIndex,
+          } as CSSProperties
+          return (
+            <div
+              key={card.slug}
+              className={`hand-card${isDragging ? ' is-dragging' : ''}`}
+              style={style}
+              tabIndex={0}
+              onPointerDown={(e) => onDown(e, card.slug)}
+              onPointerMove={(e) => onMove(e, card.slug)}
+              onPointerUp={() => onUp(card.slug)}
+              onPointerCancel={() => setDrag(null)}
+              onDragStart={(e) => e.preventDefault()}
+            >
+              <ActionCard card={card} />
+            </div>
+          )
+        })}
+      </div>
     </div>
   )
 }

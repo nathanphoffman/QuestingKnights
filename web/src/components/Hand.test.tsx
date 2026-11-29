@@ -1,24 +1,38 @@
-import { render, screen } from '@testing-library/react'
-import type { MonsterCardData } from '../api/types'
+import { fireEvent, render, screen } from '@testing-library/react'
+import type { ActionCardData } from '../api/types'
 import Hand from './Hand'
-import GlyphSprite from './MonsterCard/GlyphSprite'
 
-const dragon: MonsterCardData = {
-  id: 1, slug: 'red-dragon', name: 'The Red Dragon', artKey: 'red-dragon', site: 'Dinas Emrys',
-  flavour: 'Beneath the tower...', armour: 9, armourMods: [{ type: 'fire', value: 2 }],
-  attack: 5, attackMods: [{ type: 'ice', value: -2 }], renown: 5, loot: 2, relics: 1, fleeRenownLoss: 2,
-  keywords: [{ name: 'Brutal', rules: 'you take 2 wounds if you lose to this monster.' }],
-}
+const make = (slug: string, name: string): ActionCardData => ({
+  id: 1, slug, name, packet: 'tristan', variant: 'standard', effects: [{ type: 'attack', value: 2 }],
+  basicText: 'Attack 2.', poweredText: 'Attack 4.', canPlaySideways: true,
+})
+const cards = [make('a', 'Swift Blade'), make('b', 'Forest Road'), make('c', 'Royal Bidding')]
 
-it('renders one card per item with its stats and modifiers', () => {
-  render(
-    <>
-      <GlyphSprite />
-      <Hand cards={[dragon, dragon, dragon]} />
-    </>,
-  )
-  expect(screen.getAllByRole('img', { name: /Enemy card: The Red Dragon/ })).toHaveLength(3)
-  expect(screen.getAllByTitle('Armour 9')).toHaveLength(3)
-  expect(screen.getAllByTitle('−2 against Ice')).toHaveLength(3)
-  expect(screen.getAllByTitle('Flee: lose 2 renown to run away')).toHaveLength(3)
+const slotOf = (name: string) =>
+  Number.parseInt(screen.getByLabelText(name).closest<HTMLElement>('.hand-card')!.style.getPropertyValue('--x')) / 112
+
+it('shows every card in the hand', () => {
+  render(<Hand cards={cards} />)
+  expect(screen.getAllByRole('img')).toHaveLength(3)
+  expect(screen.getByText('Swift Blade')).toBeInTheDocument()
+})
+
+it('re-orders when a card is dragged sideways and dropped in the hand', () => {
+  render(<Hand cards={cards} />)
+  const first = screen.getByLabelText('Swift Blade').closest('.hand-card')!
+  fireEvent.pointerDown(first, { clientX: 100, clientY: 500, button: 0 })
+  fireEvent.pointerMove(first, { clientX: 330, clientY: 500 }) // ~2 slots right
+  fireEvent.pointerUp(first, { clientX: 330, clientY: 500 })
+  expect(slotOf('Swift Blade')).toBe(2)
+  expect(slotOf('Forest Road')).toBe(0)
+  expect(slotOf('Royal Bidding')).toBe(1)
+})
+
+it('returns the card to where it was when dropped far above the hand', () => {
+  render(<Hand cards={cards} />)
+  const first = screen.getByLabelText('Swift Blade').closest('.hand-card')!
+  fireEvent.pointerDown(first, { clientX: 100, clientY: 500, button: 0 })
+  fireEvent.pointerMove(first, { clientX: 330, clientY: 100 })
+  fireEvent.pointerUp(first, { clientX: 330, clientY: 100 })
+  expect(slotOf('Swift Blade')).toBe(0)
 })

@@ -6,15 +6,16 @@ namespace QuestingKnights.Api.Services;
 
 public interface ICardService
 {
-    Task<IReadOnlyList<MonsterCard>> GetHandAsync(int size, CancellationToken ct = default);
+    Task<IReadOnlyList<ActionCard>> GetHandAsync(CancellationToken ct = default);
 }
 
 public class CardService(AppDbContext db) : ICardService
 {
-    // No game logic yet: the "hand" is just the Red Dragon repeated.
-    public async Task<IReadOnlyList<MonsterCard>> GetHandAsync(int size, CancellationToken ct = default)
-    {
-        var card = await db.MonsterCards.AsNoTracking().FirstOrDefaultAsync(c => c.Slug == "red-dragon", ct);
-        return card is null ? [] : Enumerable.Repeat(card, size).ToList();
-    }
+    // No game logic yet: everyone gets every action card (except Wounds) as their hand.
+    // Monster cards (like the Red Dragon) stay in the database but are never part of a hand.
+    public async Task<IReadOnlyList<ActionCard>> GetHandAsync(CancellationToken ct = default) =>
+        await db.ActionCards.AsNoTracking()
+            .Where(c => c.Variant != CardVariant.Wound)
+            .OrderBy(c => c.Id)
+            .ToListAsync(ct);
 }

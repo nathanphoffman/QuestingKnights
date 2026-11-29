@@ -7,7 +7,7 @@ import Hand from '../components/Hand'
 export default function TablePage() {
   const queryClient = useQueryClient()
   const { data: me } = useMe()
-  const hand = useQuery({ queryKey: ['hand'], queryFn: () => fetchHand(7) })
+  const hand = useQuery({ queryKey: ['hand'], queryFn: () => fetchHand() })
 
   const signOut = useMutation({
     mutationFn: logout,

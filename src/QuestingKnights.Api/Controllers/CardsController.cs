@@ -10,11 +10,8 @@ namespace QuestingKnights.Api.Controllers;
 [Route("api/cards")]
 public class CardsController(ICardService cards) : ControllerBase
 {
-    /// <summary>The player's current hand of cards.</summary>
+    /// <summary>The player's current hand of action cards.</summary>
     [HttpGet("hand")]
-    public async Task<ActionResult<IReadOnlyList<MonsterCard>>> GetHand([FromQuery] int size = 7, CancellationToken ct = default)
-    {
-        size = Math.Clamp(size, 1, 12);
-        return Ok(await cards.GetHandAsync(size, ct));
-    }
+    public async Task<ActionResult<IReadOnlyList<ActionCard>>> GetHand(CancellationToken ct = default) =>
+        Ok(await cards.GetHandAsync(ct));
 }

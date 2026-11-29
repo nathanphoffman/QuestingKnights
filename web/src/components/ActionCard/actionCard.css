@@ -1,0 +1,81 @@
+/* Action card styles from the Grail Quest design (action-cards.html), scoped to .gqa-card. */
+.gqa-card {
+  --ink: #2b1d12; --vellum: #efe0bd; --gilt: #b8892b; --gilt-lt: #e6c867; --red: #8e2318;
+  font-family: 'EB Garamond', Georgia, serif; color: var(--ink);
+  box-sizing: border-box; width: 300px; height: 420px; border-radius: 12px; padding: 7px; flex: none;
+  background: linear-gradient(135deg, var(--gilt-lt), var(--gilt) 45%, #7a5a17 60%, var(--gilt-lt));
+  box-shadow: 0 5px 14px rgba(0, 0, 0, .3);
+}
+.gqa-card *, .gqa-card *::before, .gqa-card *::after { box-sizing: border-box; }
+.gqa-card svg { display: block; }
+.gqa-inner {
+  position: relative; height: 100%; border-radius: 7px; border: 1.5px solid #5c3f0e; overflow: hidden;
+  display: flex; flex-direction: column; padding: 0 12px;
+  background: radial-gradient(ellipse at 50% 35%, #f7eed6 0%, var(--vellum) 60%, #dcc697 100%);
+}
+.gqa-title {
+  font-family: 'UnifrakturMaguntia', serif; font-size: 22px; line-height: 40px; height: 40px; color: var(--red);
+  padding-left: 56px; padding-right: 30px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  border-bottom: 1.5px solid var(--gilt);
+}
+.gqa-roundel {
+  position: absolute; left: 8px; top: 6px; width: 58px; height: 58px; border-radius: 50%; border: 3px double var(--gilt-lt);
+  z-index: 2; color: #f7eed6; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, .35);
+}
+.gqa-roundel svg { width: 15px; height: 15px; fill: #f7eed6; }
+.gqa-roundel b { font-family: 'Uncial Antiqua', serif; font-size: 22px; line-height: 1; }
+.gqa-roundel span { font-size: 6px; letter-spacing: .5px; text-transform: uppercase; line-height: 1; }
+.gqa-roundel.split { display: block; }
+.gqa-roundel.split .h1, .gqa-roundel.split .h2 { position: absolute; display: flex; flex-direction: column; align-items: center; }
+.gqa-roundel.split .h1 { left: 7px; top: 5px; } .gqa-roundel.split .h2 { right: 7px; bottom: 4px; }
+.gqa-roundel.split b { font-size: 16px; } .gqa-roundel.split svg { width: 12px; height: 12px; }
+.gqa-side { position: absolute; right: 9px; top: 9px; width: 22px; height: 22px; color: var(--ink); opacity: .8; }
+.gqa-side svg { width: 22px; height: 22px; }
+.gqa-art { height: 150px; display: flex; align-items: center; justify-content: center; margin-top: 4px; }
+.gqa-pair { display: flex; align-items: center; gap: 0; }
+.gqa-or { font-family: 'UnifrakturMaguntia', serif; font-size: 26px; color: var(--red); margin: 0 -6px; }
+/* figure palettes: frame, title, rules and foot take the figure's colours */
+.gqa-card.tristan { --fig: #2f5130; --fig-lt: #5d8a4f; --fig-mt: #e6c867; --fig-wash: #e3e6cc; }
+.gqa-card.isolde { --fig: #6e2a4d; --fig-lt: #a35a80; --fig-mt: #d9dde3; --fig-wash: #ecdbe2; }
+.gqa-card.tristan, .gqa-card.isolde { background: linear-gradient(135deg, var(--fig-lt), var(--fig) 45%, #1d1d1d 75%, var(--fig-lt)); }
+.gqa-card.tristan .gqa-inner, .gqa-card.isolde .gqa-inner { border-color: var(--fig-mt); box-shadow: inset 0 0 0 3px var(--fig-wash); }
+.gqa-card.tristan .gqa-title, .gqa-card.isolde .gqa-title { color: var(--fig); border-bottom-color: var(--fig-lt); }
+.gqa-card.tristan .gqa-foot, .gqa-card.isolde .gqa-foot { background: var(--fig); color: var(--fig-mt); border-top-color: var(--fig-mt); }
+.gqa-card.tristan .gqa-foot svg, .gqa-card.isolde .gqa-foot svg { fill: var(--fig-mt); }
+.gqa-card.tristan .gqa-powered, .gqa-card.isolde .gqa-powered { border-top-color: var(--fig-lt); }
+.gqa-basic {
+  font-size: 15px; line-height: 1.3; text-align: center; padding: 4px 2px 8px; min-height: 44px;
+  display: flex; align-items: center; justify-content: center;
+}
+.gqa-powered { flex: 1; margin: 0 -12px; padding: 8px 12px; border-top: 1.5px solid var(--gilt); display: flex; gap: 10px; align-items: center; }
+.gqa-loot { flex: none; width: 54px; display: flex; flex-direction: column; align-items: center; font-size: 8px; letter-spacing: .6px; text-transform: uppercase; }
+.gqa-loot svg { width: 36px; height: 36px; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .25)); }
+.gqa-loot span { font-weight: 600; margin-top: 2px; }
+.gqa-loot.l-talon span { color: #a3171f; } .gqa-loot.l-pebble span { color: #4a4e55; } .gqa-loot.l-leaf span { color: #2f5f25; }
+.gqa-loot.l-coin span { color: #7d5a08; } .gqa-loot.l-droplet span { color: #1f5394; }
+.gqa-ptext { font-size: 14px; line-height: 1.3; }
+.gqa-ptext::before { content: "Powered: "; font-family: 'Uncial Antiqua', serif; color: var(--red); font-size: 12px; }
+.gqa-card svg.in { display: inline; width: 12px; height: 12px; vertical-align: -1px; fill: var(--ink); }
+.gqa-foot {
+  height: 30px; margin: 0 -12px; border-top: 1.5px solid var(--gilt); display: flex; align-items: center; justify-content: center; gap: 6px;
+  font-family: 'Uncial Antiqua', serif; font-size: 11px; letter-spacing: 1px; background: #e8d6a8;
+}
+.gqa-foot svg { width: 18px; height: 18px; fill: var(--red); }
+/* ultimate */
+.gqa-card.ult { padding: 13px; background: linear-gradient(135deg, var(--fig-lt), var(--fig) 40%, #1f3a20 70%, var(--fig-lt)) !important; }
+.gqa-card.ult .gqa-inner {
+  border: 1.5px solid var(--gilt-lt) !important;
+  box-shadow: 0 0 0 1.5px var(--fig), 0 0 0 3px var(--gilt-lt), 0 0 0 4.5px var(--fig), 0 0 0 6px var(--gilt-lt), inset 0 0 0 3px var(--fig-wash) !important;
+}
+.gqa-banner {
+  align-self: center; margin-top: -1px; padding: 1px 18px; font-family: 'Uncial Antiqua', serif; font-size: 11px; letter-spacing: 2px;
+  color: #f7eed6; background: var(--red); clip-path: polygon(0 0, 100% 0, 94% 50%, 100% 100%, 0 100%, 6% 50%); text-transform: uppercase;
+}
+.gqa-card.ult .gqa-art { height: 166px; margin: 0; }
+.gqa-card.ult .gqa-basic { min-height: 30px; padding: 0 2px 4px; }
+/* wound */
+.gqa-card.wound { background: linear-gradient(135deg, #d8c79f, #b9a678); }
+.gqa-card.wound .gqa-title { padding: 0; text-align: center; color: #6b5a3e; border-bottom-color: #b9a678; }
+.gqa-wound { flex: 1; display: flex; align-items: center; justify-content: center; }
+.gqa-wound svg { width: 90px; height: 90px; fill: #8e2318; opacity: .85; }

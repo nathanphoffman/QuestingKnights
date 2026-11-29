@@ -1,0 +1,28 @@
+namespace QuestingKnights.Api.Models;
+
+public enum ActionType { Move, Attack, Block, Command, Recover }
+public enum CardVariant { Standard, Ultimate, Wound }
+/// <summary>Which character's deck the card belongs to. Null for cards like Wound.</summary>
+public enum Packet { Tristan, Isolde }
+
+/// <summary>One thing a card does, e.g. "Move 2". Hybrid cards have two.</summary>
+public class CardEffect
+{
+    public ActionType Type { get; set; }
+    public int Value { get; set; }
+}
+
+public class ActionCard
+{
+    public int Id { get; set; }
+    public string Slug { get; set; } = "";
+    public string Name { get; set; } = "";
+    public Packet? Packet { get; set; }
+    public CardVariant Variant { get; set; }
+    /// <summary>One effect normally; two for a hybrid; none for a Wound. The first effect decides the Loot used to power it.</summary>
+    public List<CardEffect> Effects { get; set; } = [];
+    /// <summary>Rules text. Use {blood} / {scar} for icons and *word* for italics.</summary>
+    public string BasicText { get; set; } = "";
+    public string PoweredText { get; set; } = "";
+    public bool CanPlaySideways { get; set; }
+}

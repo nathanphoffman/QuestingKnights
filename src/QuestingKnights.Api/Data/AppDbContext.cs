@@ -9,6 +9,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     : IdentityDbContext<AppUser>(options), IDataProtectionKeyContext
 {
     public DbSet<MonsterCard> MonsterCards => Set<MonsterCard>();
+    public DbSet<ActionCard> ActionCards => Set<ActionCard>();
 
     // Lets login cookies survive redeploys (keys live in the database, not the container).
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
@@ -27,6 +28,16 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             card.OwnsMany(c => c.ArmourMods, b => b.ToJson());
             card.OwnsMany(c => c.AttackMods, b => b.ToJson());
             card.OwnsMany(c => c.Keywords, b => b.ToJson());
+        });
+
+        builder.Entity<ActionCard>(card =>
+        {
+            card.HasIndex(c => c.Slug).IsUnique();
+            card.Property(c => c.Slug).HasMaxLength(64);
+            card.Property(c => c.Name).HasMaxLength(128);
+            card.Property(c => c.Variant).HasConversion<string>().HasMaxLength(16);
+            card.Property(c => c.Packet).HasConversion<string>().HasMaxLength(16);
+            card.OwnsMany(c => c.Effects, b => b.ToJson());
         });
     }
 }

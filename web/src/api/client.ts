@@ -1,5 +1,5 @@
 import axios, { isAxiosError } from 'axios'
-import type { MonsterCardData, User } from './types'
+import type { ActionCardData, User } from './types'
 
 export const http = axios.create({ baseURL: '/api', withCredentials: true })
 
@@ -20,8 +20,7 @@ export const register = (userName: string, email: string, password: string) =>
 
 export const logout = () => http.post('/auth/logout')
 
-export const fetchHand = (size = 7) =>
-  http.get<MonsterCardData[]>('/cards/hand', { params: { size } }).then((r) => r.data)
+export const fetchHand = () => http.get<ActionCardData[]>('/cards/hand').then((r) => r.data)
 
 /** Turns an API error (plain message or validation problem) into one readable sentence. */
 export function errorMessage(e: unknown): string {

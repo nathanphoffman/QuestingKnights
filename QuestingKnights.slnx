@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/QuestingKnights.Api/QuestingKnights.Api.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/QuestingKnights.Tests/QuestingKnights.Tests.csproj" />
+  </Folder>
+</Solution>

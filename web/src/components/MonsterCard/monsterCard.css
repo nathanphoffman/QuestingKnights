@@ -1,0 +1,77 @@
+/* Card styles from the Grail Quest design (red-dragon-card.html), scoped to .gq-card. */
+.gq-card {
+  --ink: #2b1d12; --vellum: #efe0bd; --vellum-dk: #d9c393; --gilt: #b8892b; --gilt-lt: #e6c867;
+  --red: #8e2318; --blue: #25466e; --green: #3d5e33;
+  font-family: 'EB Garamond', Georgia, serif; color: var(--ink);
+  position: relative; width: 378px; height: 528px; border-radius: 14px; padding: 10px; box-sizing: border-box;
+  background: linear-gradient(135deg, var(--gilt-lt), var(--gilt) 40%, #7a5a17 60%, var(--gilt-lt));
+  box-shadow: 0 6px 18px rgba(0, 0, 0, .35);
+}
+.gq-card *, .gq-card *::before, .gq-card *::after { box-sizing: border-box; }
+.gq-inner {
+  position: relative; height: 100%; border-radius: 8px; border: 2px solid #5c3f0e; overflow: hidden;
+  background: radial-gradient(ellipse at 50% 40%, #f6ebcf 0%, var(--vellum) 55%, var(--vellum-dk) 100%);
+  display: grid; grid-template-columns: 62px 1fr; grid-template-rows: 34px 214px 1fr auto;
+}
+.gq-inner::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-radial-gradient(circle at 30% 70%, rgba(120, 80, 30, .04) 0 2px, transparent 2px 7px);
+  mix-blend-mode: multiply;
+}
+.gq-title {
+  grid-column: 1/3; text-align: center; font-family: 'UnifrakturMaguntia', serif; font-size: 27px; line-height: 34px;
+  color: var(--red); border-bottom: 1.5px solid var(--gilt); letter-spacing: .5px;
+}
+.gq-margin {
+  grid-row: 2/5; border-right: 1.5px solid var(--gilt); display: flex; flex-direction: column; align-items: center;
+  gap: 4px; padding: 8px 0;
+  background: repeating-linear-gradient(180deg, transparent 0 22px, rgba(184, 137, 43, .12) 22px 23px);
+}
+.gq-roundel {
+  flex: none; width: 48px; height: 48px; border-radius: 50%; border: 3px double var(--gilt);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  color: #f6ebcf; box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .25);
+}
+.gq-roundel svg { width: 15px; height: 15px; fill: #f6ebcf; }
+.gq-roundel b { font-family: 'Uncial Antiqua', serif; font-size: 16px; line-height: 1; }
+.gq-roundel.armour { background: var(--blue); } .gq-roundel.attack { background: var(--red); }
+.gq-roundel.renown { background: var(--green); } .gq-roundel.loot { background: #6b4a1c; }
+.gq-roundel.relic { background: #5b3a6e; }
+.gq-rlabel { font-size: 8.5px; text-transform: uppercase; letter-spacing: 1px; margin-top: -3px; margin-bottom: 2px; }
+.gq-mods { display: flex; flex-direction: column; align-items: center; gap: 0; margin: -7px 0 5px; position: relative; z-index: 1; }
+.gq-mod + .gq-mod { margin-top: -1px; }
+.gq-mod {
+  flex: none; display: flex; align-items: center; gap: 2px; height: 22px; min-width: 44px; padding: 0 6px;
+  border-radius: 11px; border: 1.5px solid var(--gilt); color: #f6ebcf; font-family: 'Uncial Antiqua', serif; font-size: 12px;
+}
+.gq-mod svg { width: 12px; height: 12px; fill: #f6ebcf; }
+.gq-mod.physical { background: #6d5c4a; } .gq-mod.ice { background: #4f7fa8; } .gq-mod.fire { background: #c4521f; }
+.gq-seal {
+  position: absolute; right: 16px; bottom: 15px; width: 56px; height: 56px; z-index: 3;
+  filter: drop-shadow(1px 2px 2px rgba(0, 0, 0, .45));
+}
+.gq-seal svg { width: 100%; height: 100%; display: block; }
+.gq-kwd { font-family: 'Uncial Antiqua', serif; font-weight: 400; color: var(--red); }
+.gq-gap { width: 34px; height: 1px; background: var(--gilt); margin: 9px 0 10px; box-shadow: 0 0 0 1px rgba(184, 137, 43, .25); }
+.gq-kw { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin: 0 0 7px; }
+.gq-kw span {
+  font-family: 'Uncial Antiqua', serif; font-size: 12px; color: #f6ebcf; background: var(--red);
+  padding: 1px 8px; border-radius: 2px; border: 1px solid var(--gilt);
+}
+.gq-art { border-bottom: 1.5px solid var(--gilt); position: relative; }
+.gq-art > svg { display: block; width: 100%; height: 100%; }
+.gq-site {
+  position: absolute; top: 4px; right: 6px; font-size: 10px; font-style: italic;
+  background: rgba(239, 224, 189, .85); padding: 0 4px; border: 1px solid var(--gilt);
+}
+.gq-rules { padding: 9px 11px 4px; font-size: 13.5px; line-height: 1.32; }
+.gq-rules p { margin: 0 0 4px; }
+.gq-rules svg { width: 11px; height: 11px; vertical-align: -1px; fill: var(--ink); }
+.gq-flavour {
+  padding: 6px 64px 8px 10px; min-height: 62px; border-top: 1px solid var(--gilt);
+  font-style: italic; font-size: 12px; line-height: 1.25;
+}
+.gq-flavour::first-letter {
+  font-family: 'UnifrakturMaguntia', serif; font-style: normal; float: left; font-size: 30px; line-height: .9;
+  color: var(--red); margin: 2px 4px 0 0; padding: 1px 3px; border: 1px solid var(--gilt); background: #f6ebcf;
+}

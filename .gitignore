@@ -1,0 +1,15 @@
+bin/
+obj/
+node_modules/
+web/dist/
+*.log
+.env
+.vs/
+.idea/
+.vscode/
+*.user
+web/*.tsbuildinfo
+web/node_modules/.tmp/
+.DS_Store
+appsettings.Local.json
+.env.*

@@ -1,0 +1,147 @@
+import { useId, type ReactNode } from 'react'
+import type { ElementType, MonsterCardData, StatModifier } from '../../api/types'
+import { ART } from './art'
+import Glyph from './Glyph'
+import type { GlyphName } from './GlyphSprite'
+import './monsterCard.css'
+
+const ELEMENT_GLYPH: Record<ElementType, GlyphName> = { physical: 'fist', fire: 'flame', ice: 'ice' }
+const ELEMENT_LABEL: Record<ElementType, string> = { physical: 'Physical', fire: 'Fire', ice: 'Ice' }
+
+const signed = (n: number) => (n < 0 ? `−${Math.abs(n)}` : `+${n}`)
+
+function Roundel(props: {
+  kind: string
+  glyph: GlyphName
+  value: number
+  label: string
+  title: string
+  mods?: ReactNode
+}) {
+  return (
+    <>
+      <div className={`gq-roundel ${props.kind}`} title={props.title}>
+        <Glyph name={props.glyph} />
+        <b>{props.value}</b>
+      </div>
+      {props.mods}
+      <div className="gq-rlabel">{props.label}</div>
+    </>
+  )
+}
+
+function Mods({ mods, prefix }: { mods: StatModifier[]; prefix: string }) {
+  if (mods.length === 0) return null
+  return (
+    <div className="gq-mods">
+      {mods.map((m) => (
+        <div
+          key={m.type}
+          className={`gq-mod ${m.type}`}
+          title={`${signed(m.value)} ${prefix}against ${ELEMENT_LABEL[m.type]}`}
+        >
+          {signed(m.value)}
+          <Glyph name={ELEMENT_GLYPH[m.type]} />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+/** Puts the blood icon in front of the word "wounds" in rules text. */
+function rulesText(text: string): ReactNode {
+  return text.split(/(wounds?)/).map((part, i) =>
+    /^wounds?$/.test(part) ? (
+      <span key={i}>
+        <Glyph name="blood" /> {part}
+      </span>
+    ) : (
+      part
+    ),
+  )
+}
+
+export default function MonsterCard({ card }: { card: MonsterCardData }) {
+  // Unique per card on the page so SVG gradients/patterns don't collide.
+  const uid = `gq${useId().replace(/[^a-zA-Z0-9]/g, '')}`
+  const Art = ART[card.artKey]
+
+  return (
+    <div className="gq-card" role="img" aria-label={`Enemy card: ${card.name}`}>
+      <div className="gq-inner">
+        <div className="gq-title">{card.name}</div>
+
+        <div className="gq-margin">
+          <Roundel
+            kind="armour"
+            glyph="armour"
+            value={card.armour}
+            label="Armour"
+            title={`Armour ${card.armour}`}
+            mods={<Mods mods={card.armourMods} prefix="Armour " />}
+          />
+          <Roundel
+            kind="attack"
+            glyph="sword"
+            value={card.attack}
+            label="Attack"
+            title={`Attack ${card.attack}`}
+            mods={<Mods mods={card.attackMods} prefix="" />}
+          />
+          <div className="gq-gap" aria-hidden="true" />
+          <Roundel kind="renown" glyph="laurel" value={card.renown} label="Renown" title={`Renown ${card.renown}`} />
+          <Roundel kind="loot" glyph="coin" value={card.loot} label="Loot" title="Loot" />
+          <Roundel kind="relic" glyph="relic" value={card.relics} label="Relic" title={`Relics ${card.relics}`} />
+        </div>
+
+        <div className="gq-art">
+          {Art && <Art uid={uid} />}
+          <span className="gq-site">Site: {card.site}</span>
+        </div>
+
+        <div className="gq-rules">
+          <div className="gq-kw">
+            {card.keywords.map((k) => (
+              <span key={k.name} title={`${k.name}: ${k.rules}`}>
+                {k.name}
+              </span>
+            ))}
+          </div>
+          {card.keywords.map((k) => (
+            <p key={k.name}>
+              <b className="gq-kwd">{k.name}</b> — {rulesText(k.rules)}
+            </p>
+          ))}
+        </div>
+
+        <div className="gq-flavour">{card.flavour}</div>
+      </div>
+
+      <div className="gq-seal" title={`Flee: lose ${card.fleeRenownLoss} renown to run away`} role="img" aria-label={`Flee, lose ${card.fleeRenownLoss} renown`}>
+        <svg viewBox="0 0 66 66">
+          <defs>
+            <radialGradient id={`${uid}-wax`} cx="40%" cy="35%" r="70%">
+              <stop offset="0" stopColor="#c8392a" />
+              <stop offset=".7" stopColor="#8e1f15" />
+              <stop offset="1" stopColor="#5e120b" />
+            </radialGradient>
+          </defs>
+          <polygon
+            points="66.2,33.0 62.3,38.2 62.7,43.8 61.8,49.6 55.8,52.2 53.3,57.2 49.6,61.8 43.2,61.0 38.5,64.1 33.0,66.2 27.8,62.3 22.2,62.7 16.4,61.8 13.8,55.8 8.8,53.3 4.2,49.6 5.0,43.2 1.9,38.5 -0.2,33.0 3.7,27.8 3.3,22.2 4.2,16.4 10.2,13.8 12.7,8.8 16.4,4.2 22.8,5.0 27.5,1.9 33.0,-0.2 38.2,3.7 43.8,3.3 49.6,4.2 52.2,10.2 57.2,12.7 61.8,16.4 61.0,22.8 64.1,27.5"
+            fill={`url(#${uid}-wax)`}
+            stroke="#4a0e08"
+            strokeWidth=".8"
+          />
+          <circle cx="33" cy="33" r="23" fill="none" stroke="#f2b3a8" strokeWidth="1" strokeDasharray="2 1.5" opacity=".8" />
+          <use href="#gq-retreat" x="25" y="13" width="16" height="16" fill="#ffd9d2" />
+          <text x="33" y="42" textAnchor="middle" fontFamily="Uncial Antiqua,serif" fontSize="14" fill="#ffd9d2">
+            −{card.fleeRenownLoss}
+          </text>
+          <text x="33" y="51" textAnchor="middle" fontFamily="EB Garamond,serif" fontSize="6.5" letterSpacing="1.2" fill="#ffd9d2">
+            FLEE
+          </text>
+        </svg>
+      </div>
+    </div>
+  )
+}

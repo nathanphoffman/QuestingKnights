@@ -1,0 +1,216 @@
+<!-- Grail Quest — The Red Dragon (self-contained HTML fragment; all styles scoped to .gq) -->
+<style>
+@import url('https://fonts.googleapis.com/css2?family=UnifrakturMaguntia&family=Uncial+Antiqua&family=EB+Garamond:ital,wght@0,400;0,600;1,400&display=swap');
+.gq{--ink:#2b1d12;--vellum:#efe0bd;--vellum-dk:#d9c393;--gilt:#b8892b;--gilt-lt:#e6c867;--red:#8e2318;--blue:#25466e;--green:#3d5e33;
+  font-family:'EB Garamond',Georgia,serif;color:var(--ink);display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start;padding:16px}
+.gq *{box-sizing:border-box}
+.gq-card{position:relative;width:378px;height:528px;border-radius:14px;padding:10px;
+  background:linear-gradient(135deg,var(--gilt-lt),var(--gilt) 40%,#7a5a17 60%,var(--gilt-lt));box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.gq-inner{position:relative;height:100%;border-radius:8px;border:2px solid #5c3f0e;overflow:hidden;
+  background:radial-gradient(ellipse at 50% 40%,#f6ebcf 0%,var(--vellum) 55%,var(--vellum-dk) 100%);
+  display:grid;grid-template-columns:62px 1fr;grid-template-rows:34px 214px 1fr auto}
+.gq-inner::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:repeating-radial-gradient(circle at 30% 70%,rgba(120,80,30,.04) 0 2px,transparent 2px 7px);mix-blend-mode:multiply}
+.gq-title{grid-column:1/3;text-align:center;font-family:'UnifrakturMaguntia',serif;font-size:27px;line-height:34px;color:var(--red);
+  border-bottom:1.5px solid var(--gilt);letter-spacing:.5px}
+.gq-margin{grid-row:2/5;border-right:1.5px solid var(--gilt);display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 0;
+  background:repeating-linear-gradient(180deg,transparent 0 22px,rgba(184,137,43,.12) 22px 23px)}
+.gq-roundel{flex:none;width:48px;height:48px;border-radius:50%;border:3px double var(--gilt);display:flex;flex-direction:column;align-items:center;justify-content:center;
+  color:#f6ebcf;box-shadow:inset 0 0 0 2px rgba(255,255,255,.25)}
+.gq-roundel svg{width:15px;height:15px;fill:#f6ebcf}
+.gq-roundel b{font-family:'Uncial Antiqua',serif;font-size:16px;line-height:1}
+.gq-roundel.armour{background:var(--blue)} .gq-roundel.attack{background:var(--red)}
+.gq-roundel.renown{background:var(--green)} .gq-roundel.loot{background:#6b4a1c}
+.gq-rlabel{font-size:8.5px;text-transform:uppercase;letter-spacing:1px;margin-top:-3px;margin-bottom:2px}
+.gq-mods{display:flex;flex-direction:column;align-items:center;gap:0;margin:-7px 0 5px;position:relative;z-index:1}
+.gq-mod+.gq-mod{margin-top:-1px}
+.gq-rewards{grid-column:2;display:flex;justify-content:center;gap:22px;padding:6px 0 7px;border-top:1px solid var(--gilt)}
+.gq-reward{display:flex;flex-direction:column;align-items:center}
+.gq-reward .gq-roundel{width:40px;height:40px}
+.gq-reward .gq-rlabel{margin-top:1px;margin-bottom:0}
+.gq-mod{flex:none;display:flex;align-items:center;gap:2px;height:22px;min-width:44px;padding:0 6px;border-radius:11px;border:1.5px solid var(--gilt);
+  color:#f6ebcf;font-family:'Uncial Antiqua',serif;font-size:12px}
+.gq-mod svg{width:12px;height:12px;fill:#f6ebcf}
+.gq-mod.physical{background:#6d5c4a}.gq-mod.ice{background:#4f7fa8}.gq-mod.fire{background:#c4521f}
+.gq-flee-ov{position:absolute;right:8px;bottom:6px;display:flex;flex-direction:column;align-items:center;background:rgba(239,224,189,.9);border:1px solid var(--gilt);border-radius:30px;padding:4px 5px 1px}
+.gq-flee-ov .gq-rlabel{margin:1px 0 0}
+.gq-seal{position:absolute;right:16px;bottom:15px;width:56px;height:56px;z-index:3;filter:drop-shadow(1px 2px 2px rgba(0,0,0,.45))}
+.gq-seal svg{width:100%;height:100%;display:block}
+.gq-kwd{font-family:'Uncial Antiqua',serif;font-weight:400;color:var(--red)}
+.gq-gap{width:34px;height:1px;background:var(--gilt);margin:9px 0 10px;box-shadow:0 0 0 1px rgba(184,137,43,.25)}
+.gq-roundel.relic{background:#5b3a6e}
+.gq-roundel.flee{background:var(--green);border-color:#c0392b}.gq-roundel.flee b,.gq-roundel.flee svg{color:#ffa596;fill:#ffa596}
+.gq-rlabel.bad{color:#a3261a;font-weight:600}
+.gq-kw{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin:0 0 7px}
+.gq-kw span{font-family:'Uncial Antiqua',serif;font-size:12px;color:#f6ebcf;background:var(--red);padding:1px 8px;border-radius:2px;border:1px solid var(--gilt)}
+.gq-kw span svg{fill:#f6ebcf}
+.gq-art{border-bottom:1.5px solid var(--gilt);position:relative}
+.gq-art svg{display:block;width:100%;height:100%}
+.gq-site{position:absolute;top:4px;right:6px;font-size:10px;font-style:italic;background:rgba(239,224,189,.85);padding:0 4px;border:1px solid var(--gilt)}
+.gq-rules{padding:9px 11px 4px;font-size:13.5px;line-height:1.32}
+.gq-rules h4{margin:0 0 2px;font-family:'Uncial Antiqua',serif;font-size:13px;color:var(--red);font-weight:400}
+.gq-rules p{margin:0 0 4px}
+.gq-rules svg{width:11px;height:11px;vertical-align:-1px;fill:var(--ink)}
+.gq-flavour{padding:6px 64px 8px 10px;min-height:62px;border-top:1px solid var(--gilt);font-style:italic;font-size:12px;line-height:1.25}
+.gq-flavour::first-letter{font-family:'UnifrakturMaguntia',serif;font-style:normal;float:left;font-size:30px;line-height:.9;color:var(--red);
+  margin:2px 4px 0 0;padding:1px 3px;border:1px solid var(--gilt);background:#f6ebcf}
+.gq-notes{max-width:520px;font-size:15px;line-height:1.4}
+.gq-notes h3{font-family:'Uncial Antiqua',serif;color:var(--red);font-weight:400;margin:14px 0 4px}
+.gq-notes table{border-collapse:collapse;width:100%} .gq-notes td{border-bottom:1px solid var(--vellum-dk);padding:2px 6px;vertical-align:top}
+.gq-notes td:first-child{font-weight:600;white-space:nowrap}
+.gq-notes ul{margin:0;padding-left:18px}
+</style>
+
+<div class="gq">
+<!-- Glyph library -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="gq-boot" viewBox="0 0 20 20"><path d="M6 1h5v10l6 3v4H3v-3l3-2z"/></symbol>
+  <symbol id="gq-sword" viewBox="0 0 20 20"><path d="M9 1h2v12h3v2h-3v4H9v-4H6v-2h3z"/></symbol>
+  <symbol id="gq-shield" viewBox="0 0 20 20"><path d="M10 1l8 3v5c0 5-4 9-8 10C6 18 2 14 2 9V4z"/></symbol>
+  <symbol id="gq-crown" viewBox="0 0 20 20"><path d="M2 15l1-10 4 4 3-6 3 6 4-4 1 10z"/></symbol>
+  <symbol id="gq-chalice" viewBox="0 0 20 20"><path d="M4 2h12c0 5-2 8-5 8v5h3v3H6v-3h3v-5C6 10 4 7 4 2z"/></symbol>
+  <symbol id="gq-blood" viewBox="0 0 20 20"><path d="M10 1C10 1 3 10 3 13a7 7 0 0014 0c0-3-7-12-7-12z"/></symbol>
+  <symbol id="gq-scar" viewBox="0 0 20 20"><path d="M2 4l2-2 14 14-2 2zM16 2l2 2L4 18l-2-2z"/></symbol>
+  <symbol id="gq-laurel" viewBox="0 0 20 20"><path d="M10 18C4 16 2 10 3 3c1 5 3 8 7 9 4-1 6-4 7-9 1 7-1 13-7 15zM5 6l2 1-1 2zM15 6l-2 1 1 2zM6 11l2 1-1 2zM14 11l-2 1 1 2z"/></symbol>
+  <symbol id="gq-armour" viewBox="0 0 20 20"><path d="M4 2h12l2 4-2 2v8l-6 3-6-3V8L2 6zM9 5v11h2V5z"/></symbol>
+  <symbol id="gq-leaf" viewBox="0 0 20 20"><path d="M3 17C3 8 8 3 18 2c0 10-5 15-14 15l-1 2-1-1 1-1zm2-1c3-4 6-7 10-11-4 2-7 6-10 11z"/></symbol>
+  <symbol id="gq-talon" viewBox="0 0 20 20"><path d="M4 18C4 9 9 3 17 2c-4 3-6 7-6 11 0 3-2 5-7 5z"/></symbol>
+  <symbol id="gq-pebble" viewBox="0 0 20 20"><ellipse cx="10" cy="11" rx="8" ry="6"/></symbol>
+  <symbol id="gq-coin" viewBox="0 0 20 20"><path d="M10 2a8 8 0 110 16 8 8 0 010-16zm0 3a5 5 0 100 10 5 5 0 000-10z"/></symbol>
+  <symbol id="gq-droplet" viewBox="0 0 20 20"><path d="M10 2l5 8a5 5 0 11-10 0z"/></symbol>
+  <symbol id="gq-flame" viewBox="0 0 20 20"><path d="M10 1c1 4 6 6 6 11a6 6 0 01-12 0c0-3 2-4 3-7 1 2 1 4 3 4 0-3-1-5 0-8z"/></symbol>
+  <symbol id="gq-fist" viewBox="0 0 20 20"><path d="M5 6h3V4h3v2h2V5h3v2h1v7l-3 4H7l-3-3V9h2V7z"/></symbol>
+  <symbol id="gq-ice" viewBox="0 0 20 20"><path d="M9 1h2v4l2-2 1 1-3 3v2h2l3-3 1 1-2 2h4v2h-4l2 2-1 1-3-3h-2v2l3 3-1 1-2-2v4H9v-4l-2 2-1-1 3-3v-2H7l-3 3-1-1 2-2H1V9h4L3 7l1-1 3 3h2V7L6 4l1-1 2 2z"/></symbol>
+  <symbol id="gq-relic" viewBox="0 0 20 20"><path d="M3 9l7-6 7 6v9H3zm6 2v5h2v-5h2V9h-2V7H9v2H7v2z"/></symbol>
+  <symbol id="gq-retreat" viewBox="0 0 20 20"><path d="M18 9H8V4L1 10l7 6v-5h10z"/></symbol>
+  <symbol id="gq-flee" viewBox="0 0 20 20"><path d="M2 9h10V4l7 6-7 6v-5H2z"/></symbol>
+  <symbol id="gq-hound" viewBox="0 0 24 12"><path d="M1 6l3-2 3 1h9l3-3 2 0 2 2-2 1-1 2-2 1 1 3h-1l-2-3-6 0-2 3H7l1-3-3-1-2 2H2l1-3z"/></symbol>
+</svg>
+
+<div class="gq-card" role="img" aria-label="Enemy card: The Red Dragon">
+ <div class="gq-inner">
+  <div class="gq-title">The Red Dragon</div>
+  <div class="gq-margin">
+    <div class="gq-roundel armour" title="Armour 9"><svg><use href="#gq-armour"/></svg><b>9</b></div>
+    <div class="gq-mods"><div class="gq-mod fire" title="+2 Armour against Fire">+2<svg><use href="#gq-flame"/></svg></div></div>
+    <div class="gq-rlabel">Armour</div>
+    <div class="gq-roundel attack" title="Attack 5"><svg><use href="#gq-sword"/></svg><b>5</b></div>
+    <div class="gq-mods"><div class="gq-mod fire" title="+2 against Fire">+2<svg><use href="#gq-flame"/></svg></div><div class="gq-mod ice" title="−2 against Ice">−2<svg><use href="#gq-ice"/></svg></div><div class="gq-mod physical" title="+1 against Physical">+1<svg><use href="#gq-fist"/></svg></div></div>
+    <div class="gq-rlabel">Attack</div>
+    <div class="gq-gap" aria-hidden="true"></div>
+    <div class="gq-roundel renown" title="Renown 5"><svg><use href="#gq-laurel"/></svg><b>5</b></div><div class="gq-rlabel">Renown</div>
+    <div class="gq-roundel loot" title="Loot"><svg><use href="#gq-coin"/></svg><b>2</b></div><div class="gq-rlabel">Loot</div>
+    <div class="gq-roundel relic" title="Relics 1"><svg><use href="#gq-relic"/></svg><b>1</b></div><div class="gq-rlabel">Relic</div>
+  </div>
+  <div class="gq-art">
+   <svg viewBox="0 0 300 214" aria-hidden="true">
+    <defs>
+      <pattern id="gq-diaper2" width="14" height="14" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+        <rect width="14" height="14" fill="#25466e"/><path d="M0 7h14M7 0v14" stroke="#36598a" stroke-width="1"/><circle cx="7" cy="7" r="1.3" fill="#e6c867"/>
+      </pattern>
+      <pattern id="gq-dscales" width="7" height="6" patternUnits="userSpaceOnUse">
+        <rect width="7" height="6" fill="#b3301f"/><path d="M0 6a3.5 3.5 0 017 0" fill="none" stroke="#5a140b" stroke-width=".9"/>
+      </pattern>
+    </defs>
+    <path d="M150 8c32 0 44 18 44 30 24-6 98-6 98 69s-74 75-98 69c0 12-12 30-44 30s-44-18-44-30c-24 6-98 6-98-69s74-75 98-69c0-12 12-30 44-30z"
+          fill="url(#gq-diaper2)" stroke="#b8892b" stroke-width="4"/>
+    <ellipse cx="150" cy="110" rx="118" ry="70" fill="#efe0bd" stroke="#2b1d12" stroke-width="1.5"/>
+
+    <!-- the cave mouth / pool beneath Vortigern's tower -->
+    <path d="M62 150c30-10 146-10 176 0 6 10-4 22-30 26H92c-26-4-36-16-30-26z" fill="#6f8ca8" stroke="#2b1d12" stroke-width="1.4"/>
+    <path d="M90 160c12-3 24 3 36 0s24 3 36 0 24 3 36 0" fill="none" stroke="#2b1d12" stroke-width="1"/>
+    <!-- tower -->
+    <g stroke="#2b1d12" stroke-width="1.4" fill="#cdb98a">
+      <path d="M206 64h22v86h-22z"/><path d="M202 56h30v10h-30z"/>
+      <path d="M202 56v-6h5v6m5 0v-6h5v6m5 0v-6h5v6m5 0v-6h0" fill="none"/>
+      <path d="M214 86h6v10h-6zM214 116h6v10h-6z" fill="#2b1d12"/>
+      <path d="M206 92l-4 6M228 122l4 6M210 140l6-8" fill="none" stroke="#8e2318"/>
+    </g>
+
+    <!-- dragon, rampant, facing left -->
+    <g stroke="#2b1d12" stroke-width="1.6" stroke-linejoin="round">
+      <!-- wing (bat-membrane, ribbed) -->
+      <path d="M140 96c-4-30 10-52 40-62-4 10 2 14 10 12-6 8 0 14 8 12-8 10-4 18 4 20-16 6-36 14-62 18z" fill="#d6a640"/>
+      <path d="M144 94l36-58M148 92l42-44M152 90l46-28" fill="none" stroke-width="1"/>
+      <!-- coiled tail -->
+      <path d="M160 132c20 4 40-2 44-14 4-12-8-20-16-14-6 5-2 12 4 10" fill="none" stroke="#5a140b" stroke-width="7" stroke-linecap="round"/>
+      <path d="M160 132c20 4 40-2 44-14 4-12-8-20-16-14-6 5-2 12 4 10" fill="none" stroke="#b3301f" stroke-width="4.5" stroke-linecap="round"/>
+      <path d="M190 112l8-4-2 8z" fill="#b3301f"/>
+      <!-- body -->
+      <path d="M118 100c12-12 34-14 44-4 8 10 6 30-4 38-14 8-32 6-42-4-6-10-6-22 2-30z" fill="url(#gq-dscales)"/>
+      <path d="M124 108c6 10 6 18 0 26" fill="none" stroke="#e6c867" stroke-width="3"/>
+      <!-- legs and claws -->
+      <path d="M128 132l-6 16-8 2 2 3h12l4-18zM150 134l2 14-6 3 2 2h12l-2-19z" fill="#b3301f"/>
+      <path d="M112 104l-14 6-4 8 4 1 6-6 10-2z" fill="#b3301f"/>
+      <!-- neck and head -->
+      <path d="M122 100c-6-10-6-22 2-32 6-8 0-14-8-14l-4 6c4 0 6 4 2 8-8 12-8 26-2 36z" fill="url(#gq-dscales)"/>
+      <path d="M116 54c-8-6-22-8-32-2l2 4 10 1-8 3 4 3c8 2 18 0 26-3z" fill="url(#gq-dscales)"/>
+      <path d="M112 50l6-10 2 10zM104 50l2-9 4 8z" fill="#e6c867"/>
+      <circle cx="106" cy="54" r="1.8" fill="#e6c867"/>
+    </g>
+    <!-- fire -->
+    <g fill="#d6542a" stroke="#2b1d12" stroke-width="1">
+      <path d="M84 58c-10-2-18 4-24 2 6 4 4 8 10 8-8 2-10 8-16 8 8 2 14 2 20-2 0 4-4 6-6 10 8-2 14-8 16-16z"/>
+      <path d="M76 62c-4 0-8 2-12 2 4 2 6 3 8 2z" fill="#e6c867" stroke="none"/>
+    </g>
+    <!-- ring of tiny flames -->
+    <g fill="#8e2318">
+      <use href="#gq-flame" width="9" height="9" x="146" y="40"/><use href="#gq-flame" width="9" height="9" x="196" y="46"/>
+      <use href="#gq-flame" width="9" height="9" x="246" y="84"/><use href="#gq-flame" width="9" height="9" x="248" y="126"/>
+      <use href="#gq-flame" width="9" height="9" x="44" y="128"/><use href="#gq-flame" width="9" height="9" x="44" y="88"/>
+      <use href="#gq-flame" width="9" height="9" x="94" y="46"/>
+    </g>
+   </svg>
+   <span class="gq-site">Site: Dinas Emrys</span>
+  </div>
+
+  <div class="gq-rules">
+    <div class="gq-kw"><span title="Brutal: you take 2 wounds if you lose to this monster">Brutal</span><span title="Swift: it attacks twice">Swift</span></div>
+    <p><b class="gq-kwd">Brutal</b> — you take 2 <svg><use href="#gq-blood"/></svg> wounds if you lose to this monster.</p>
+    <p><b class="gq-kwd">Swift</b> — it attacks twice.</p>
+  </div>
+
+  <div class="gq-flavour">Beneath the tower that would not stand, the red dragon still wrestles the white.</div>
+ </div>
+ <div class="gq-seal" title="Flee: lose 2 renown to run away" role="img" aria-label="Flee, lose 2 renown">
+  <svg viewBox="0 0 66 66"><defs><radialGradient id="gq-wax-2" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#c8392a"/><stop offset=".7" stop-color="#8e1f15"/><stop offset="1" stop-color="#5e120b"/></radialGradient></defs>
+   <polygon points="66.2,33.0 62.3,38.2 62.7,43.8 61.8,49.6 55.8,52.2 53.3,57.2 49.6,61.8 43.2,61.0 38.5,64.1 33.0,66.2 27.8,62.3 22.2,62.7 16.4,61.8 13.8,55.8 8.8,53.3 4.2,49.6 5.0,43.2 1.9,38.5 -0.2,33.0 3.7,27.8 3.3,22.2 4.2,16.4 10.2,13.8 12.7,8.8 16.4,4.2 22.8,5.0 27.5,1.9 33.0,-0.2 38.2,3.7 43.8,3.3 49.6,4.2 52.2,10.2 57.2,12.7 61.8,16.4 61.0,22.8 64.1,27.5" fill="url(#gq-wax-2)" stroke="#4a0e08" stroke-width=".8"/>
+   <circle cx="33" cy="33" r="23" fill="none" stroke="#f2b3a8" stroke-width="1" stroke-dasharray="2 1.5" opacity=".8"/>
+   <use href="#gq-retreat" x="25" y="13" width="16" height="16" fill="#ffd9d2"/>
+   <text x="33" y="42" text-anchor="middle" font-family="Uncial Antiqua,serif" font-size="14" fill="#ffd9d2">−2</text>
+   <text x="33" y="51" text-anchor="middle" font-family="EB Garamond,serif" font-size="6.5" letter-spacing="1.2" fill="#ffd9d2">FLEE</text>
+  </svg>
+ </div>
+</div>
+
+<div class="gq-notes">
+  <h3>Stats and rules</h3>
+  <table>
+    <tr><td>Armour</td><td>9; +2 against Fire attacks (it is fire-born), so 11 against Fire</td></tr>
+    <tr><td>Attack</td><td>5; +2 against Fire heroes (7), −2 against Ice heroes (3), +1 against Physical heroes (6). It attacks twice (Swift).</td></tr>
+    <tr><td>Keywords</td><td>Brutal: you take 2 wounds if you lose to this monster. Swift: it attacks twice.</td></tr>
+    <tr><td>Renown</td><td>5</td></tr>
+    <tr><td>Loot</td><td>2 coins to the slayer</td></tr>
+    <tr><td>Relic</td><td>1</td></tr>
+    <tr><td>Flee</td><td>−2 renown if you run from the fight</td></tr>
+  </table>
+  <h3>Balance rationale</h3>
+  <ul>
+    <li>Swift doubles the blocking a player needs, so a lone hero struggles to hold it off. That makes Armour 9 a real test.</li>
+    <li>Brutal makes losing expensive. Two wounds bring a player much closer to the five-wound knockout, which makes the Flee −2 a real choice.</li>
+    <li>Flee −2 replaces the old Scorched Earth penalty. Retreating still costs something, without a second rules block.</li>
+  </ul>
+  <h3>Assumptions</h3>
+  <ul>
+    <li>Brutal and Swift are defined in the rulebook; hovering over a chip shows its reminder.</li>
+    <li>"Lose" means failing to block an attack. With Swift, each unblocked attack deals Brutal's 2 wounds.</li>
+    <li>The Ice and Physical bonuses apply to both Swift attacks.</li>
+    <li>The Dragon no longer blocks the trail, since Danger was removed.</li>
+    <li>A bubble under Attack changes the attack against heroes of that type. Opposed elements counter each other: ice quenches fire, so the Dragon is −2 against Ice heroes.</li>
+    <li>The +2 against Fire heroes means it overwhelms heroes who rely on fire.</li>
+    <li>Heroes, or their cards, carry types such as Ice and Physical.</li>
+    <li>A modifier under Armour is extra Armour against attacks of that type.</li>
+    <li>Relics and Flee work as on the Questing Beast card.</li>
+  </ul>
+</div>
+</div>

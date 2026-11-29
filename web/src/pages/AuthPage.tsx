@@ -1,0 +1,113 @@
+import { Alert, Box, ThemeProvider, Button, Link, Paper, Stack, TextField, Typography } from '@mui/material'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useForm } from 'react-hook-form'
+import { Link as RouterLink, Navigate, useNavigate } from 'react-router-dom'
+import { errorMessage, login, register } from '../api/client'
+import { meKey, useMe } from '../auth/useMe'
+import { vellumTheme } from '../theme'
+
+interface FormValues {
+  userName: string
+  email: string
+  password: string
+}
+
+export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
+  const isLogin = mode === 'login'
+  const navigate = useNavigate()
+  const queryClient = useQueryClient()
+  const { data: me } = useMe()
+  const {
+    register: field,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<FormValues>()
+
+  const submit = useMutation({
+    mutationFn: (v: FormValues) =>
+      isLogin ? login(v.userName, v.password) : register(v.userName, v.email, v.password),
+    onSuccess: (user) => {
+      queryClient.setQueryData(meKey, user)
+      navigate('/', { replace: true })
+    },
+  })
+
+  if (me) return <Navigate to="/" replace />
+
+  return (
+    <Box
+      sx={{
+        minHeight: '100%', display: 'grid', placeItems: 'center', p: 2,
+        background: 'radial-gradient(ellipse at 50% 30%, #3a2616 0%, #140e09 70%)',
+      }}
+    >
+      <ThemeProvider theme={vellumTheme}>
+      <Paper
+        component="form"
+        onSubmit={handleSubmit((v) => submit.mutate(v))}
+        noValidate
+        elevation={8}
+        sx={{ p: 4, width: '100%', maxWidth: 400, color: '#2b1d12', border: '3px double #b8892b' }}
+      >
+        <Stack spacing={2.5}>
+          <Typography variant="h3" component="h1" align="center" sx={{ color: '#8e2318' }}>
+            Grail Quest
+          </Typography>
+          <Typography align="center" sx={{ fontStyle: 'italic', mt: '-8px !important' }}>
+            {isLogin ? 'Sign in to join the table' : 'Create your knight'}
+          </Typography>
+
+          {submit.isError && <Alert severity="error">{errorMessage(submit.error)}</Alert>}
+
+          <TextField
+            slotProps={{ inputLabel: { shrink: true } }}
+            label={isLogin ? 'Name or email' : 'Knight name'}
+            autoComplete="username"
+            error={!!errors.userName}
+            helperText={errors.userName?.message}
+            {...field('userName', {
+              required: 'Required',
+              ...(!isLogin && { minLength: { value: 3, message: 'At least 3 characters' } }),
+            })}
+          />
+          {!isLogin && (
+            <TextField
+            slotProps={{ inputLabel: { shrink: true } }}
+              label="Email"
+              type="email"
+              autoComplete="email"
+              error={!!errors.email}
+              helperText={errors.email?.message}
+              {...field('email', { required: 'Required', pattern: { value: /^\S+@\S+\.\S+$/, message: 'Not a valid email' } })}
+            />
+          )}
+          <TextField
+            slotProps={{ inputLabel: { shrink: true } }}
+            label="Password"
+            type="password"
+            autoComplete={isLogin ? 'current-password' : 'new-password'}
+            error={!!errors.password}
+            helperText={errors.password?.message}
+            {...field('password', {
+              required: 'Required',
+              ...(!isLogin && { minLength: { value: 8, message: 'At least 8 characters' } }),
+            })}
+          />
+
+          <Button type="submit" variant="contained" size="large" disabled={submit.isPending}
+            sx={{ bgcolor: '#8e2318', color: '#f6ebcf', '&:hover': { bgcolor: '#a82a1c' } }}>
+            {isLogin ? 'Sign in' : 'Create account'}
+          </Button>
+
+          <Typography align="center" variant="body2">
+            {isLogin ? 'New here? ' : 'Already a knight? '}
+            <Link component={RouterLink} to={isLogin ? '/register' : '/login'} sx={{ color: '#8e2318' }}>
+              {isLogin ? 'Create an account' : 'Sign in'}
+            </Link>
+          </Typography>
+        </Stack>
+      </Paper>
+      </ThemeProvider>
+    </Box>
+  )
+}

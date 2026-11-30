@@ -74,3 +74,25 @@
   background: #1d2b1f; border: 2px solid #e6c867; color: #f7eed6; box-shadow: 0 2px 5px rgba(0, 0, 0, .6);
   font-family: 'UnifrakturMaguntia', serif; font-size: 20px; line-height: 1;
 }
+
+/* Tiles you can't reach with the Move played are greyed out; the ones you can reach glow. */
+/* Only the scene is greyed, so the cost, the token and the tile's icon stay easy to read. */
+.board-slot.dim .path-art { filter: grayscale(1) brightness(.45); }
+.board-slot.dim .tile-disc { opacity: .85; }
+.board-slot.reach { filter: drop-shadow(0 0 5px #f7eed6) drop-shadow(0 0 2px #e6c867) drop-shadow(0 5px 6px rgba(0, 0, 0, .55)); }
+.board-slot { transition: filter .15s ease; }
+.board-slot:has(.pending) { filter: drop-shadow(0 0 7px #7bc67a) drop-shadow(0 0 3px #7bc67a) drop-shadow(0 5px 6px rgba(0, 0, 0, .55)); }
+
+/* Knights standing on a board tile, above the tile's icon. */
+.tile-pawns { position: absolute; top: 38px; left: 0; right: var(--p); bottom: 60px; display: flex; flex-wrap: wrap; justify-content: center; align-content: center; gap: 0 1px; }
+.meeple.fixed { cursor: default; }
+
+/* The random resource token on a tile, top left. The first knight to land takes it. */
+.tile-token {
+  position: absolute; top: 6px; left: 6px; z-index: 1; display: grid; place-items: center; width: 28px; height: 28px;
+  border-radius: 50%; background: #1d2b1f; border: 2px solid #e6c867; box-shadow: 0 2px 5px rgba(0, 0, 0, .6);
+}
+.tile-token-icon { width: 20px; height: 20px; padding: 0; }
+
+/* The knight that moves next glows gold. */
+.meeple.active { filter: drop-shadow(0 0 6px #e6c867) drop-shadow(0 0 3px #f7eed6) drop-shadow(0 3px 3px rgba(0, 0, 0, .8)); }

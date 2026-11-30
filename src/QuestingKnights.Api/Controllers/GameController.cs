@@ -40,10 +40,32 @@ public class GameController(GameService game, UserManager<AppUser> users, IHubCo
     [HttpPost("end")]
     public Task<ActionResult<GameState>> End(CancellationToken ct) => Change(() => game.EndAsync(UserId, ct), ct);
 
-    /// <summary>My hand of action cards for the running game.</summary>
+    /// <summary>My hand of action cards for the running game, with how many are left to draw and my discard pile.</summary>
     [HttpGet("hand")]
-    public async Task<ActionResult<IReadOnlyList<ActionCard>>> Hand(CancellationToken ct) =>
-        Ok(await game.GetHandAsync(UserId, ct));
+    public async Task<ActionResult<HandState>> Hand(CancellationToken ct) =>
+        Ok(await game.GetHandStateAsync(UserId, ct));
+
+    public record MoveRequest(string Hero, int Tile, string[] Slugs);
+
+    /// <summary>
+    /// Move one of my knights to a tile, paying with the cards played. The cards are discarded, the knight collects the
+    /// Loot on the tile, and my hand is drawn back up to 5. Everyone is told so they see the knight move.
+    /// </summary>
+    [HttpPost("move")]
+    public async Task<ActionResult<MoveResult>> Move(MoveRequest request, CancellationToken ct)
+    {
+        string[] gained;
+        try
+        {
+            gained = await game.MoveAsync(UserId, request.Hero, request.Tile, request.Slugs ?? [], ct);
+        }
+        catch (GameRuleException e)
+        {
+            return Conflict(new { message = e.Message });
+        }
+        await hub.Clients.All.SendAsync("gameChanged", cancellationToken: ct);
+        return Ok(new MoveResult(await game.GetStateAsync(UserId, ct), await game.GetHandStateAsync(UserId, ct), gained));
+    }
 
     /// <summary>Runs a change, tells every connected player something changed, and returns the new state.</summary>
     private async Task<ActionResult<GameState>> Change(Func<Task> action, CancellationToken ct)

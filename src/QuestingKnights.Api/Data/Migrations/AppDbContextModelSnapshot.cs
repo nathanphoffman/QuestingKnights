@@ -295,6 +295,9 @@ namespace QuestingKnights.Api.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<int>("Arrival")
+                        .HasColumnType("integer");
+
                     b.Property<string>("CharacterSlug")
                         .IsRequired()
                         .HasMaxLength(32)
@@ -308,6 +311,9 @@ namespace QuestingKnights.Api.Data.Migrations
 
                     b.Property<DateTime>("PickedUtc")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("integer");
 
                     b.HasKey("Id");
 
@@ -326,6 +332,10 @@ namespace QuestingKnights.Api.Data.Migrations
                         .HasColumnType("uuid");
 
                     b.PrimitiveCollection<List<string>>("BoardBiomes")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.PrimitiveCollection<List<string>>("BoardTokens")
                         .IsRequired()
                         .HasColumnType("text[]");
 
@@ -360,6 +370,14 @@ namespace QuestingKnights.Api.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.PrimitiveCollection<List<string>>("DiscardSlugs")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.PrimitiveCollection<List<string>>("DrawPileSlugs")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
                     b.Property<Guid>("GameId")
                         .HasColumnType("uuid");
 
@@ -369,6 +387,10 @@ namespace QuestingKnights.Api.Data.Migrations
 
                     b.Property<DateTime>("JoinedUtc")
                         .HasColumnType("timestamp with time zone");
+
+                    b.PrimitiveCollection<int[]>("Loot")
+                        .IsRequired()
+                        .HasColumnType("integer[]");
 
                     b.Property<string>("UserId")
                         .IsRequired()

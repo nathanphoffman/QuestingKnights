@@ -5,12 +5,35 @@ import Board from './Board'
 const plains: BiomeData = { key: 'plains', name: 'Plains', tier: 'easy', primary: 'celyddon', secondary: 'camelot' }
 const hills: BiomeData = { key: 'hills', name: 'Hills', tier: 'easy', primary: 'albion', secondary: 'camlann' }
 
-const tile = (biome: BiomeData, content: TileContent = 'primary', cost = 1): BoardTileData => ({ biome, content, cost })
+const tile = (biome: BiomeData, content: TileContent = 'primary', cost = 1, token: BoardTileData['token'] = null): BoardTileData => ({ biome, content, cost, token })
 
 it('shows the tiles in the order given, left to right', () => {
   render(<Board tiles={[tile(plains), tile(plains, 'town'), tile(hills), tile(plains, 'secondary'), tile(hills, 'citizens'), tile(hills, 'castle')]} />)
   expect(screen.getAllByRole('listitem').map((li) => li.getAttribute('aria-label')))
     .toEqual(['Start', 'Plains: primary', 'Plains: town', 'Hills: primary', 'Plains: secondary', 'Hills: citizens', 'Hills: castle', 'Great Deed'])
+})
+
+describe('the random resource token on each tile', () => {
+  it('shows the token waiting on a tile, and nothing once it is taken', () => {
+    render(<Board tiles={[tile(plains, 'primary', 1, 'camlann'), tile(plains, 'town', 2, null)]} />)
+    expect(screen.getByLabelText('Plains: primary').querySelector('.tile-token')).toHaveAttribute('title', 'Random resource token: Camlann')
+    expect(screen.getByLabelText('Plains: town').querySelector('.tile-token')).toBeNull()
+  })
+})
+
+describe('knights follow the server', () => {
+  it('stands each knight on the tile the server says it is on', () => {
+    const ann = { ...player('1', 'Ann', 0, ['arthur', 'merlin']), positions: { arthur: 1, merlin: 0 } }
+    render(<Board tiles={[tile(plains), tile(hills)]} players={[ann]} />)
+    expect(screen.getByLabelText('Start').querySelectorAll('.meeple')).toHaveLength(1)
+    expect(screen.getByLabelText('Plains: primary').querySelector('[aria-label="Ann: Arthur"]')).not.toBeNull()
+  })
+
+  it('shows a placed knight on its new tile instead of where the server has it', () => {
+    const ann = { ...player('1', 'Ann', 0, ['arthur', 'merlin']), positions: { arthur: 0, merlin: 0 } }
+    render(<Board tiles={[tile(plains), tile(hills)]} players={[ann]} positions={{ arthur: 2 }} />)
+    expect(screen.getByLabelText('Hills: primary').querySelector('[aria-label="Ann: Arthur"]')).not.toBeNull()
+  })
 })
 
 describe('the Move cost on each tile', () => {
@@ -54,7 +77,7 @@ it('shows a placeholder when there are no tiles yet', () => {
 })
 
 const player = (userId: string, userName: string, seat: number, heroes: string[]): PlayerState =>
-  ({ userId, userName, isMe: false, seat, heroes, ready: true })
+  ({ userId, userName, isMe: false, seat, heroes, ready: true, positions: {}, resources: { albion: 0, camlann: 0, celyddon: 0, camelot: 0, avalon: 0 } })
 
 it('puts two knights on the start tile for every player, one per hero', () => {
   render(<Board tiles={[tile(plains), tile(hills)]} players={[player('1', 'Ann', 0, ['arthur', 'merlin']), player('2', 'Bob', 1, ['isolde', 'tristan'])]} />)
@@ -130,4 +153,69 @@ describe('the Great Deeds on the ending tile', () => {
     'lines up the monsters for day %i as %s', (day, monsters) => {
       expect(deedsAt(day)).toHaveTextContent(`Fight monsters lvl ${monsters}`)
     })
+})
+
+describe('reach and knights on tiles', () => {
+  const tiles = [tile(plains, 'primary', 1), tile(plains, 'town', 2), tile(hills, 'citizens', 5)]
+
+  it('greys out tiles that cannot be reached and lights up the ones that can', () => {
+    render(<Board tiles={tiles} reach={[true, false, true]} />)
+    const slots = screen.getAllByRole('listitem').slice(1, 4)
+    expect(slots[0]).toHaveClass('reach')
+    expect(slots[1]).toHaveClass('dim')
+    expect(slots[2]).toHaveClass('reach')
+  })
+
+  it('shows every tile normally when there is no reach information', () => {
+    render(<Board tiles={tiles} />)
+    const slots = screen.getAllByRole('listitem').slice(1, 4)
+    slots.forEach((s) => { expect(s).not.toHaveClass('dim'); expect(s).not.toHaveClass('reach') })
+  })
+
+  it('stands a knight on the tile it has moved to, and off the start tile', () => {
+    render(<Board tiles={tiles} players={[player('1', 'Ann', 0, ['arthur', 'merlin'])]} positions={{ arthur: 2 }} />)
+    expect(screen.getByLabelText('Start').querySelectorAll('.meeple')).toHaveLength(1)
+    expect(screen.getByLabelText('Plains: town').querySelectorAll('.meeple')).toHaveLength(1)
+    expect(screen.getByLabelText('Plains: town').querySelector('[aria-label="Ann: Arthur"]')).not.toBeNull()
+  })
+
+  it('hands a dropped knight to onPawnDrop with the tile it landed on', () => {
+    const onPawnDrop = vi.fn(() => true)
+    const mine = { ...player('1', 'Ann', 0, ['arthur', 'merlin']), isMe: true }
+    render(<Board tiles={tiles} players={[mine]} onPawnDrop={onPawnDrop} turnHero="arthur" />)
+    const slot = screen.getByLabelText('Plains: town')
+    document.elementsFromPoint = () => [slot]
+    const knight = screen.getByLabelText('Ann: Arthur')
+    fireEvent.pointerDown(knight, { clientX: 0, clientY: 0, button: 0 })
+    fireEvent.pointerMove(knight, { clientX: 200, clientY: 50 })
+    fireEvent.pointerUp(knight, { clientX: 200, clientY: 50 })
+    expect(onPawnDrop).toHaveBeenCalledWith('arthur', 2)
+  })
+
+  it('does not let you pick up your knight that is not the one to move next', () => {
+    const onPawnDrop = vi.fn(() => true)
+    const mine = { ...player('1', 'Ann', 0, ['arthur', 'merlin']), isMe: true }
+    render(<Board tiles={tiles} players={[mine]} onPawnDrop={onPawnDrop} turnHero="arthur" />)
+    const knight = screen.getByLabelText('Ann: Merlin')
+    fireEvent.pointerDown(knight, { clientX: 0, clientY: 0, button: 0 })
+    fireEvent.pointerMove(knight, { clientX: 200, clientY: 50 })
+    expect(document.querySelector('.meeple-float')).toBeNull()
+  })
+
+  it('makes the knight that moves next glow', () => {
+    const mine = { ...player('1', 'Ann', 0, ['arthur', 'merlin']), isMe: true }
+    render(<Board tiles={tiles} players={[mine]} turnHero="arthur" />)
+    expect(screen.getByLabelText('Ann: Arthur')).toHaveClass('active')
+    expect(screen.getByLabelText('Ann: Merlin')).not.toHaveClass('active')
+  })
+
+  it('does not let you pick up another player\'s knight', () => {
+    const onPawnDrop = vi.fn(() => true)
+    const theirs = { ...player('2', 'Bob', 1, ['isolde', 'tristan']), isMe: false }
+    render(<Board tiles={tiles} players={[theirs]} onPawnDrop={onPawnDrop} />)
+    const knight = screen.getByLabelText('Bob: Isolde')
+    fireEvent.pointerDown(knight, { clientX: 0, clientY: 0, button: 0 })
+    fireEvent.pointerMove(knight, { clientX: 200, clientY: 50 })
+    expect(document.querySelector('.meeple-float')).toBeNull()
+  })
 })

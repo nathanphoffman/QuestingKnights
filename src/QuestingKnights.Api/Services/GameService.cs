@@ -7,16 +7,28 @@ namespace QuestingKnights.Api.Services;
 /// <summary>A broken game rule (e.g. picking a third hero). Shown to the player as a message.</summary>
 public class GameRuleException(string message) : Exception(message);
 
-public record PlayerState(string UserId, string UserName, bool IsMe, int Seat, string[] Heroes, bool Ready);
+/// <summary>Positions are by hero (0 is the start tile). Resources are by Loot name, e.g. "camlann".</summary>
+public record PlayerState(
+    string UserId, string UserName, bool IsMe, int Seat, string[] Heroes, bool Ready,
+    IReadOnlyDictionary<string, int> Positions, IReadOnlyDictionary<string, int> Resources);
 public record CharacterState(string Slug, string Name, string Gender, string Epithet, string Focus, string? TakenBy);
 public record BiomeState(string Key, string Name, string Tier, string Primary, string Secondary);
 /// <summary>One tile of the path map: a biome and the one after it. The last biome has no tile of its own.</summary>
 public record PathTileState(BiomeState From, BiomeState To);
 /// <summary>One board tile: its biome and what it holds (primary, secondary, or a site such as town).</summary>
-public record BoardTileState(BiomeState Biome, string Content, int Cost);
+public record BoardTileState(BiomeState Biome, string Content, int Cost, string? Token);
 public record GameState(
     Guid Id, string Status, bool Joined, string MyUserId, int MaxPlayers, bool CanStart,
-    PlayerState[] Players, CharacterState[] Characters, PathTileState[] Path, BoardTileState[] Board);
+    PlayerState[] Players, CharacterState[] Characters, PathTileState[] Path, BoardTileState[] Board, TurnState? Turn);
+
+/// <summary>Whose knight moves next: the one furthest back. Null until the game starts.</summary>
+public record TurnState(string UserId, string Hero);
+
+/// <summary>A player's cards: the hand, how many are left to draw, and the discard pile (oldest first).</summary>
+/// <summary>What a confirmed move did: the new game and hand, and the Loot the knight collected on landing.</summary>
+public record MoveResult(GameState Game, HandState Hand, string[] Gained);
+
+public record HandState(IReadOnlyList<ActionCard> Cards, int DrawCount, IReadOnlyList<ActionCard> Discard);
 
 public static class HandDealer
 {
@@ -120,14 +132,31 @@ public class GameService(AppDbContext db)
         if (game.Players.All(p => p.UserId != userId)) throw new GameRuleException("Join the game first.");
         if (!AllReady(game)) throw new GameRuleException($"Every player needs to choose {HeroesPerPlayer} heroes first.");
 
-        // Not hero-specific yet: everyone gets a random hand from the sample action cards.
+        // Not hero-specific yet: everyone gets their own shuffled deck of the sample action cards.
+        // The top five are the hand and the rest wait to be drawn.
         var pool = await db.ActionCards.Where(c => c.Variant != CardVariant.Wound).Select(c => c.Slug).ToListAsync(ct);
         foreach (var player in game.Players)
-            player.HandCardSlugs = HandDealer.Deal(pool, HandDealer.StartingHandSize, Random.Shared);
+        {
+            var deck = HandDealer.Deal(pool, pool.Count, Random.Shared);
+            player.HandCardSlugs = deck.Take(HandDealer.StartingHandSize).ToList();
+            player.DrawPileSlugs = deck.Skip(HandDealer.StartingHandSize).ToList();
+            player.DiscardSlugs = [];
+            player.Loot = new int[5];
+        }
 
         game.RouteBiomes = PathGenerator.Roll(Random.Shared);
         game.BoardBiomes = PathGenerator.RollBoard(game.RouteBiomes, MaxPlayers - game.Players.Count, Random.Shared)
             .Select(t => t.ToString()).ToList();
+        game.BoardTokens = PathGenerator.RollTokens(game.BoardBiomes.Count, Random.Shared);
+
+        // Everyone starts on the start tile. Turns go in seat order: each player's first knight, then each player's second.
+        var seated = game.Players.OrderBy(p => p.JoinedUtc).ThenBy(p => p.Id).ToList();
+        for (var seat = 0; seat < seated.Count; seat++)
+            foreach (var (knight, index) in seated[seat].Picks.OrderBy(c => c.PickedUtc).ThenBy(c => c.Id).Select((c, i) => (c, i)))
+            {
+                knight.Position = 0;
+                knight.Arrival = -(index * seated.Count + seat);
+            }
         game.Status = GameStatus.Started;
         await db.SaveChangesAsync(ct);
     }
@@ -151,6 +180,128 @@ public class GameService(AppDbContext db)
 
         var cards = await db.ActionCards.AsNoTracking().Where(c => me.HandCardSlugs.Contains(c.Slug)).ToListAsync(ct);
         return me.HandCardSlugs.Select(s => cards.First(c => c.Slug == s)).ToList();
+    }
+
+    /// <summary>
+    /// Uses up cards from the hand: they go to the discard pile, then the player draws back up to 5 from the deck.
+    /// A hand already at 5 or more draws nothing. If the deck runs out the hand just stays smaller;
+    /// the deck never reshuffles on its own.
+    /// </summary>
+    public async Task SpendAsync(string userId, IReadOnlyList<string> slugs, CancellationToken ct = default)
+    {
+        var (_, me) = await RequireRunningAsync(userId, ct);
+        Discard(me, slugs);
+        RedrawToFive(me);
+        await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>
+    /// Moves one of my knights forward and plays out the turn: Move, then the Action, then an automatic redraw.
+    /// The cards played pay for the move (a Move card is worth what it says, any other card 1): a move costs 1 for every
+    /// space forward plus the Move cost of the tile landed on. The cards are discarded, the knight collects the Loot
+    /// there (the tile's own resource, if it is a resource tile, and the random token on it, if nobody has taken it),
+    /// then the hand is drawn back up to 5. Returns the Loot kept (anything over the 5 limit is lost).
+    /// </summary>
+    public async Task<string[]> MoveAsync(string userId, string hero, int tile, IReadOnlyList<string> slugs, CancellationToken ct = default)
+    {
+        var (game, me) = await RequireRunningAsync(userId, ct);
+        var knight = me.Picks.FirstOrDefault(p => p.CharacterSlug == hero) ?? throw new GameRuleException("That is not one of your knights.");
+        var next = NextKnight(game);
+        if (next is null || next.Value.Pick.CharacterSlug != hero)
+            throw new GameRuleException(next is { } n && n.Player.UserId == userId
+                ? $"{Characters.Find(n.Pick.CharacterSlug)?.Name} is furthest back, so that knight moves next."
+                : $"It is not your turn: {next?.Player.User.UserName}'s {Characters.Find(next?.Pick.CharacterSlug ?? "")?.Name} moves next.");
+        var board = game.BoardBiomes.Select(BoardTile.Parse).ToList();
+        if (tile < 1 || tile > board.Count) throw new GameRuleException("There is no such tile.");
+        if (tile <= knight.Position) throw new GameRuleException("Knights only move forward.");
+        if (slugs.Count == 0) throw new GameRuleException("Play at least one card to pay for the move.");
+
+        var played = await db.ActionCards.AsNoTracking().Where(c => slugs.Contains(c.Slug)).ToListAsync(ct);
+        if (slugs.Distinct().Count() != slugs.Count || played.Count != slugs.Count || slugs.Any(s => !me.HandCardSlugs.Contains(s)))
+            throw new GameRuleException("Those cards are not all in your hand.");
+
+        var landed = board[tile - 1];
+        var biome = Biomes.Find(landed.Biome) ?? throw new GameRuleException("That tile is not on the board.");
+        var cost = tile - knight.Position + MoveCosts.For(biome, landed.Content);
+        var available = played.Sum(MoveRules.ValueOf);
+        if (available < cost) throw new GameRuleException($"That move costs {cost} but the cards played give {available}.");
+
+        // Move: pay with the cards.
+        Discard(me, slugs);
+        knight.Position = tile;
+        knight.Arrival = game.Players.SelectMany(p => p.Picks).Max(c => c.Arrival) + 1; // the latest to arrive goes first on a tie
+
+        // Action: take what is on the tile. The tile's own resource first, then the token that was placed there.
+        var gains = new List<string>();
+        if (LootRules.FromTile(biome, landed.Content) is { } own) gains.Add(own);
+        var token = tile <= game.BoardTokens.Count ? game.BoardTokens[tile - 1] : "";
+        if (token != "")
+        {
+            gains.Add(token);
+            var tokens = game.BoardTokens.ToList();
+            tokens[tile - 1] = "";
+            game.BoardTokens = tokens;
+        }
+        var (loot, kept) = LootRules.Add(me.Loot, gains);
+        me.Loot = loot;
+
+        // Then the hand is drawn back up automatically.
+        RedrawToFive(me);
+        await db.SaveChangesAsync(ct);
+        return [.. kept];
+    }
+
+    /// <summary>
+    /// The knight that moves next: the one furthest back. If several are on the same tile, the one that arrived there
+    /// most recently goes first. Null before the game has started.
+    /// </summary>
+    public static (GamePlayer Player, CharacterPick Pick)? NextKnight(Game game)
+    {
+        if (game.Status != GameStatus.Started) return null;
+        var knights = game.Players.SelectMany(p => p.Picks.Select(c => (Player: p, Pick: c))).ToList();
+        if (knights.Count == 0) return null;
+        return knights.OrderBy(k => k.Pick.Position).ThenByDescending(k => k.Pick.Arrival).ThenBy(k => k.Pick.Id).First();
+    }
+
+    private async Task<(Game Game, GamePlayer Me)> RequireRunningAsync(string userId, CancellationToken ct)
+    {
+        var game = await GetOrCreateCurrentAsync(ct);
+        var me = game.Players.FirstOrDefault(p => p.UserId == userId);
+        if (game.Status != GameStatus.Started || me is null) throw new GameRuleException("There is no game running for you.");
+        return (game, me);
+    }
+
+    /// <summary>Moves the cards from the hand to the discard pile. They must all be in the hand, once each.</summary>
+    private static void Discard(GamePlayer me, IReadOnlyList<string> slugs)
+    {
+        if (slugs.Count == 0) throw new GameRuleException("Pick at least one card.");
+        if (slugs.Distinct().Count() != slugs.Count || slugs.Any(s => !me.HandCardSlugs.Contains(s)))
+            throw new GameRuleException("Those cards are not all in your hand.");
+        me.HandCardSlugs = me.HandCardSlugs.Where(s => !slugs.Contains(s)).ToList();
+        me.DiscardSlugs = [.. me.DiscardSlugs, .. slugs];
+    }
+
+    /// <summary>Draws from the deck until the hand has 5 cards. A hand of 5 or more draws nothing; an empty deck draws nothing.</summary>
+    private static void RedrawToFive(GamePlayer me)
+    {
+        var drawn = Math.Min(Math.Max(0, HandDealer.StartingHandSize - me.HandCardSlugs.Count), me.DrawPileSlugs.Count);
+        me.HandCardSlugs = [.. me.HandCardSlugs, .. me.DrawPileSlugs.Take(drawn)];
+        me.DrawPileSlugs = me.DrawPileSlugs.Skip(drawn).ToList();
+    }
+
+    /// <summary>The hand, the number of cards left to draw, and the discard pile. Empty if the game hasn't started.</summary>
+    public async Task<HandState> GetHandStateAsync(string userId, CancellationToken ct = default)
+    {
+        var game = await GetOrCreateCurrentAsync(ct);
+        var me = game.Players.FirstOrDefault(p => p.UserId == userId);
+        if (game.Status != GameStatus.Started || me is null) return new HandState([], 0, []);
+
+        var wanted = me.HandCardSlugs.Concat(me.DiscardSlugs).Distinct().ToList();
+        var cards = await db.ActionCards.AsNoTracking().Where(c => wanted.Contains(c.Slug)).ToListAsync(ct);
+        return new HandState(
+            me.HandCardSlugs.Select(s => cards.First(c => c.Slug == s)).ToList(),
+            me.DrawPileSlugs.Count,
+            me.DiscardSlugs.Select(s => cards.First(c => c.Slug == s)).ToList());
     }
 
     private static bool AllReady(Game game) =>
@@ -190,11 +341,14 @@ public class GameService(AppDbContext db)
             players.Select((p, i) => new PlayerState(
                 p.UserId, p.User.UserName ?? "", p.UserId == userId, i,
                 p.Picks.OrderBy(c => c.PickedUtc).Select(c => c.CharacterSlug).ToArray(),
-                p.Picks.Count == HeroesPerPlayer)).ToArray(),
+                p.Picks.Count == HeroesPerPlayer,
+                p.Picks.ToDictionary(c => c.CharacterSlug, c => c.Position),
+                Enumerable.Range(0, 5).ToDictionary(LootRules.NameOf, k => p.Loot.ElementAtOrDefault(k)))).ToArray(),
             Characters.All.Select(c => new CharacterState(
                 c.Slug, c.Name, c.Gender, c.Epithet, c.Focus, owner.GetValueOrDefault(c.Slug))).ToArray(),
             ToPath(game.RouteBiomes),
-            ToBoard(game.BoardBiomes));
+            ToBoard(game.BoardBiomes, game.BoardTokens),
+            NextKnight(game) is { } next ? new TurnState(next.Player.UserId, next.Pick.CharacterSlug) : null);
     }
 
     /// <summary>Overlapping pairs of the route: Plains, Hills, Forest, Swamp, Wasteland gives Plains+Hills, Hills+Forest, Forest+Swamp, Swamp+Wasteland.</summary>
@@ -204,11 +358,11 @@ public class GameService(AppDbContext db)
         return biomes.Zip(biomes.Skip(1), (from, to) => new PathTileState(from, to)).ToArray();
     }
 
-    public static BoardTileState[] ToBoard(IReadOnlyList<string> stored) =>
-        stored.Select(BoardTile.Parse)
-            .Select(t => (Tile: t, Biome: Biomes.Find(t.Biome)))
+    public static BoardTileState[] ToBoard(IReadOnlyList<string> stored, IReadOnlyList<string>? tokens = null) =>
+        stored.Select((s, i) => (Tile: BoardTile.Parse(s), Token: tokens is not null && i < tokens.Count && tokens[i] != "" ? tokens[i] : null))
+            .Select(x => (x.Tile, x.Token, Biome: Biomes.Find(x.Tile.Biome)))
             .Where(x => x.Biome is not null)
-            .Select(x => new BoardTileState(ToBiomes([x.Tile.Biome])[0], x.Tile.Content, MoveCosts.For(x.Biome!, x.Tile.Content))).ToArray();
+            .Select(x => new BoardTileState(ToBiomes([x.Tile.Biome])[0], x.Tile.Content, MoveCosts.For(x.Biome!, x.Tile.Content), x.Token)).ToArray();
 
     public static BiomeState[] ToBiomes(IReadOnlyList<string> keys) =>
         keys.Select(Biomes.Find).OfType<Biome>().Select(b =>

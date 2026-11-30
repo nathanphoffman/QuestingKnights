@@ -21,10 +21,19 @@ function Figure({ colour }: { colour: string }) {
 interface Drag { x: number; y: number; w: number; h: number; home: { x: number; y: number }; returning: boolean }
 
 /**
- * A little knight pawn in a player's colour. Pick it up and drag it anywhere on screen;
- * when you let go it slides back to where it started.
+ * A little knight pawn in a player's colour. Pick it up and drag it anywhere on screen. When you let go,
+ * `onRelease` can accept the spot (the pawn has moved); otherwise it slides back to where it started.
  */
-export default function Meeple({ colour, label }: { colour: string; label: string }) {
+export default function Meeple({ colour, label, draggable = true, active = false, onRelease }: {
+  colour: string
+  label: string
+  /** False for pawns that belong to someone else: they can't be picked up. */
+  draggable?: boolean
+  /** True for the knight that moves next: it glows. */
+  active?: boolean
+  /** Called with where the pointer was let go. Return true if the pawn was placed there; otherwise it slides back. */
+  onRelease?: (x: number, y: number) => boolean
+}) {
   const ref = useRef<SVGSVGElement>(null)
   const grab = useRef({ dx: 0, dy: 0 })
   const timer = useRef<number>(undefined)
@@ -33,7 +42,7 @@ export default function Meeple({ colour, label }: { colour: string; label: strin
   useEffect(() => () => window.clearTimeout(timer.current), [])
 
   const down = (e: React.PointerEvent<SVGSVGElement>) => {
-    if (e.button !== 0 || drag) return
+    if (!draggable || e.button !== 0 || drag) return
     const r = ref.current!.getBoundingClientRect()
     grab.current = { dx: e.clientX - r.left, dy: e.clientY - r.top }
     e.currentTarget.setPointerCapture?.(e.pointerId)
@@ -42,8 +51,12 @@ export default function Meeple({ colour, label }: { colour: string; label: strin
   const move = (e: React.PointerEvent<SVGSVGElement>) => {
     setDrag((d) => (d && !d.returning ? { ...d, x: e.clientX - grab.current.dx, y: e.clientY - grab.current.dy } : d))
   }
-  const release = () => {
+  const release = (x?: number, y?: number) => {
     if (!drag || drag.returning) return
+    if (x !== undefined && y !== undefined && onRelease?.(x, y)) {
+      setDrag(null)
+      return
+    }
     setDrag({ ...drag, x: drag.home.x, y: drag.home.y, returning: true })
     timer.current = window.setTimeout(() => setDrag(null), RETURN_MS)
   }
@@ -52,14 +65,14 @@ export default function Meeple({ colour, label }: { colour: string; label: strin
     <>
       <svg
         ref={ref}
-        className={`meeple${drag ? ' lifted' : ''}`}
+        className={`meeple${drag ? ' lifted' : ''}${draggable ? '' : ' fixed'}${active ? ' active' : ''}`}
         viewBox="0 0 30 40"
         role="img"
         aria-label={label}
         onPointerDown={down}
         onPointerMove={move}
-        onPointerUp={release}
-        onPointerCancel={release}
+        onPointerUp={(e) => release(e.clientX, e.clientY)}
+        onPointerCancel={() => release()}
       >
         <title>{label}</title>
         <Figure colour={colour} />

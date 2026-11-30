@@ -1,21 +1,23 @@
 import { useRef, useState } from 'react'
 import { Alert, AppBar, Box, Button, CircularProgress, Toolbar, Typography } from '@mui/material'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { endGame, errorMessage, fetchHand, logout } from '../api/client'
-import type { GameState } from '../api/types'
+import { endGame, errorMessage, fetchHand, logout, moveKnight } from '../api/client'
+import type { GameState, MoveResult } from '../api/types'
+import { LOOT } from '../components/Loot/lootMeta'
 import { meKey, useMe } from '../auth/useMe'
+import DeckPiles from '../components/DeckPiles'
 import Hand from '../components/Hand'
 import Board from '../components/Path/Board'
 import PathMap from '../components/Path/PathMap'
-import PlayArea, { type PlayedCard } from '../components/PlayArea'
+import PlayArea from '../components/PlayArea'
 import ResourcePool from '../components/ResourcePool'
-import { moveValue } from '../game/movePlay'
 import { gameKey } from '../game/useGame'
+import { useMoveTurn } from '../game/useMoveTurn'
 import { TABLE_BACKGROUND } from '../theme'
 
 export default function TablePage({ game }: { game: GameState }) {
   const queryClient = useQueryClient()
-  const { data: me } = useMe()
+  const { data: user } = useMe()
   const hand = useQuery({
     queryKey: ['hand'],
     queryFn: fetchHand,
@@ -23,19 +25,39 @@ export default function TablePage({ game }: { game: GameState }) {
     staleTime: Infinity,
   })
 
-  // Cards played for Move this turn. Only on this screen for now; the server doesn't know about them yet.
-  const [played, setPlayed] = useState<PlayedCard[]>([])
   const playBar = useRef<HTMLElement>(null)
-  const inHand = (hand.data ?? []).filter((c) => !played.some((p) => p.card.slug === c.slug))
 
-  const playCard = (slug: string) => {
-    const card = inHand.find((c) => c.slug === slug)
-    if (!card) return
-    setPlayed((p) => [...p, { card, play: moveValue(card) }])
-  }
-  const takeBack = (slug: string) => {
-    setPlayed((p) => p.filter((x) => x.card.slug !== slug))
-  }
+  // Confirming a move sends it to the server. Move, then the Action (the knight collects the Loot on the tile),
+  // then an automatic redraw: the server discards the cards played and draws the hand back up to 5.
+  const [report, setReport] = useState<string>()
+  const move = useMutation({
+    mutationFn: (m: { hero: string; tile: number; slugs: string[] }) => moveKnight(m.hero, m.tile, m.slugs),
+    onSuccess: (result: MoveResult, m) => {
+      queryClient.setQueryData(gameKey, result.game)
+      queryClient.setQueryData(['hand'], result.hand)
+      const hero = result.game.characters.find((c) => c.slug === m.hero)?.name ?? m.hero
+      setReport(result.gained.length ? `${hero} collected ${result.gained.map((l) => LOOT[l].name).join(' and ')}.` : `${hero} moved.`)
+      turn.clear()
+    },
+  })
+
+  const me = game.players.find((p) => p.isMe)
+  // Only the knight furthest back moves, and only on its owner's turn.
+  const myMover = game.turn && game.turn.userId === game.myUserId ? game.turn.hero : undefined
+  const turn = useMoveTurn(hand.data?.cards, game.board, myMover, me?.positions ?? {}, (hero, tile, slugs) => {
+    setReport(undefined)
+    move.mutate({ hero, tile, slugs })
+  })
+
+  const heroName = (slug: string) => game.characters.find((c) => c.slug === slug)?.name ?? slug
+  const whoseTurn = game.players.find((p) => p.userId === game.turn?.userId)?.userName
+  const hint =
+    move.isError ? errorMessage(move.error)
+    : move.isPending ? 'Moving...'
+    : !myMover ? `Waiting for ${whoseTurn}'s ${heroName(game.turn?.hero ?? '')} to move.`
+    : turn.moveAvailable === 0 ? report ?? `${heroName(myMover)} is furthest back and moves next. Play Move cards to light up the tiles it can reach.`
+    : !turn.pending ? `Drag ${heroName(myMover)} onto a lit tile.`
+    : `${heroName(turn.pending.hero)} to ${game.board[turn.pending.to - 1].biome.name} costs ${turn.costOfPending} Move.`
 
   const signOut = useMutation({
     mutationFn: logout,
@@ -70,7 +92,7 @@ export default function TablePage({ game }: { game: GameState }) {
             Questing Knights
           </Typography>
           <Typography>{myHeroes}</Typography>
-          <Typography sx={{ opacity: 0.7 }}>Sir {me?.userName}</Typography>
+          <Typography sx={{ opacity: 0.7 }}>Sir {user?.userName}</Typography>
           <Button color="primary" variant="outlined" onClick={() => end.mutate()} disabled={end.isPending}>
             End game
           </Button>
@@ -92,19 +114,27 @@ export default function TablePage({ game }: { game: GameState }) {
         Play Move Cards to Make a Move
       </Typography>
 
-      <Board tiles={game.board} players={game.players} />
+      <Board
+        tiles={game.board}
+        players={game.players}
+        positions={turn.placed}
+        reach={turn.reach}
+        onPawnDrop={turn.dropPawn}
+        pendingHero={turn.pending?.hero}
+        turnHero={game.turn?.hero}
+      />
 
       {hand.data && (
-        // Confirming does nothing yet.
-        <PlayArea played={played} areaRef={playBar} onTakeBack={takeBack} onConfirm={() => {}} />
+        <PlayArea played={turn.played} areaRef={playBar} hint={hint} confirmEnabled={turn.pendingReady && !move.isPending} onTakeBack={turn.takeBack} onConfirm={turn.confirmMove} />
       )}
 
       {/* Everyone starts with no resources. Nothing gives or spends them yet. */}
-      <ResourcePool />
+      <ResourcePool resources={me?.resources} />
 
       {hand.isPending && <CircularProgress sx={{ alignSelf: 'center', mb: 4 }} />}
       {hand.isError && <Alert severity="error" sx={{ m: 2 }}>{errorMessage(hand.error)}</Alert>}
-      {hand.data && <Hand cards={inHand} onPlay={playCard} dropZone={playBar} />}
+      {hand.data && <DeckPiles drawCount={hand.data.drawCount} discard={hand.data.discard} />}
+      {hand.data && <Hand cards={turn.inHand} onPlay={turn.playCard} dropZone={playBar} />}
     </Box>
   )
 }

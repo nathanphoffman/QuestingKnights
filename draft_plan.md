@@ -31,8 +31,13 @@ Five types. A player carries at most 5 in total. Loot carries over between maps.
 | Avalon | blue, droplet | Recover |
 
 ## The Quest (movement)
-- Sites are laid out as a path. The rearmost pawn always takes the next turn. Ties: **OPEN**.
-- On your turn, move one pawn forward to any space by paying that space's Move cost, then take that space's action.
+- Tiles are laid out as a path, left to right. Knights only move forward.
+- **Movement cost:** moving a knight costs **1 for every space you go forward, plus the Move cost of the tile you land on.** So landing on a cost 5 tile three spaces ahead costs 3 + 5 = 8 Move, and the first tile of cost 1 costs 1 + 1 = 2. This makes Move cards worth more.
+- **Paying for a move:** you play cards into the Move bar and they add up (a Move card counts what it says; any other card played sideways counts as 1). The tiles you can afford light up and the rest are greyed out, updating as you add or take back cards. You drag a knight onto a lit tile, then confirm to lock it in. Confirming uses up the cards played; any Move left over is lost.
+- **Turn order (as in Parks):** the knight furthest back always moves next, and its owner takes the turn. Only that knight can be moved. It is not worker placement and knights can move many times. If several knights are on the same tile, the one that arrived there most recently goes first (my choice of tie rule; confirm). At the start, everyone is on the start tile and turns go in seat order: each player's first knight, then each player's second.
+- **OPEN:** what happens if the knight that must move cannot afford any tile (a pass or rest?), and what happens when the knights reach the last tile, since the ending tile can't be entered yet.
+- A knight can't land on the ending tile yet.
+- After you move, you take the action of the tile you landed on (what each tile does is **OPEN** in places, see Sites).
 - Spaces cost more in harsher biomes (three costs per biome):
   - Easy (Road, Plains, Hills, Forest, Coast): 1, 2, 5
   - Middling (Desert, Mountains, Swamp): 2, 4, 7
@@ -44,7 +49,9 @@ Five types. A player carries at most 5 in total. Loot carries over between maps.
   - **Town, Village, Castle:** the biome's middle cost.
   - **Fights and the Witch Tower:** the biome's highest cost.
 - The cost shows in the top right of each board tile.
-- A space no one has visited yet carries a free Loot for the first visitor.
+- **Resource tokens:** every board tile gets one random Loot token at setup. The knight that lands there first collects it automatically.
+- **Resource tiles:** landing on a resource tile also gives that tile's own Loot (the biome's primary or secondary), every time you land. So a resource tile can give two Loot: its own, plus the random token if nobody has taken it yet.
+- A player carries at most 5 Loot in total. Anything over that is lost (a choice of what to keep is **OPEN**).
 - Nothing blocks the path. You can move past any tile.
 
 ### Biomes
@@ -115,6 +122,7 @@ Fewer fights early lets players reach the end with fewer wounds, but with less L
 
 ## Hand and deck
 - Hand size: 5.
+- **A turn is Move, then Action, then an automatic redraw.** You pay for the move with the cards played, which go to your discard pile. You take the tile's action (for now: collect Loot, see below). Then you draw back up to 5. If you somehow have more than 5 (for example after a Recover draw) you simply don't draw. The deck never reshuffles on its own, so once it runs out your hand gets smaller until a reshuffle (the Rest Great Deed or Press On).
 - At the end of your turn you may discard any number of cards for free, then draw back up to 5.
 - The deck never resets on its own, not even between maps.
 - **Press On:** at any time outside your own turn, shuffle your hand, discard pile and deck together with 1 new wound, then draw 5. You cannot keep any cards.
@@ -140,7 +148,7 @@ The fellowship wins if its total renown meets the target for its player count. T
 ---
 
 ## Open questions (collected)
-1. Turn-order ties when pawns share the rearmost position.
+1. Turn order ties. I used "the knight that arrived most recently goes first" (see The Quest); confirm. Also what to do if the knight furthest back can't afford any move.
 2. The rules for Towns, Villages, Castles (Respite, Errand), the Witch Tower and fight sites, and the Hollows deck's rules.
 3. Companions: costs, abilities, readying.
 4. Fall penalties beyond losing the turn (e.g. pawn moved to the back).

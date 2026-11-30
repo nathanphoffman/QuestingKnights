@@ -15,6 +15,10 @@ interface Props {
   /** Lets the hand find the bar so it can snap cards to it. */
   areaRef?: RefObject<HTMLElement | null>
   onTakeBack: (slug: string) => void
+  /** True when there is a move placed that the Move played can pay for. */
+  confirmEnabled: boolean
+  /** What to do next, or what the placed move costs. */
+  hint?: string
   onConfirm: () => void
 }
 
@@ -121,7 +125,7 @@ function PlayedCardView({ played, area, onTakeBack }: { played: PlayedCard; area
 }
 
 /** Where played cards go, with the running Move total and a Confirm button. */
-export default function PlayArea({ played, areaRef, onTakeBack, onConfirm }: Props) {
+export default function PlayArea({ played, areaRef, confirmEnabled, hint, onTakeBack, onConfirm }: Props) {
   const ownRef = useRef<HTMLElement>(null)
   const area = areaRef ?? ownRef
   const total = played.reduce((sum, p) => sum + p.play.value, 0)
@@ -141,8 +145,9 @@ export default function PlayArea({ played, areaRef, onTakeBack, onConfirm }: Pro
       </div>
 
       <div className="play-actions">
-        <button type="button" className="play-confirm" disabled={total === 0} onClick={onConfirm}>
-          Confirm move{total > 0 ? ` (${total})` : ''}
+        {hint && <span className="play-hint" role="status">{hint}</span>}
+        <button type="button" className="play-confirm" disabled={!confirmEnabled} onClick={onConfirm}>
+          Confirm move
         </button>
       </div>
     </section>

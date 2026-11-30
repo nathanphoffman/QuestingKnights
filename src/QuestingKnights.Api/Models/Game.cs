@@ -15,6 +15,11 @@ public class Game
     public List<string> RouteBiomes { get; set; } = [];
     /// <summary>The board tiles (4 to 11), left to right, each stored as "biome:content". Empty until the game starts.</summary>
     public List<string> BoardBiomes { get; set; } = [];
+    /// <summary>
+    /// The random resource token on each board tile, in the same order as BoardBiomes: a Loot name such as "camlann",
+    /// or "" once someone has landed there and taken it.
+    /// </summary>
+    public List<string> BoardTokens { get; set; } = [];
 }
 
 public class GamePlayer
@@ -27,6 +32,12 @@ public class GamePlayer
     public List<CharacterPick> Picks { get; set; } = [];
     /// <summary>Slugs of the action cards in this player's hand, in order. Empty until the game starts.</summary>
     public List<string> HandCardSlugs { get; set; } = [];
+    /// <summary>Slugs of the cards still to be drawn, top of the deck first. It never reshuffles on its own.</summary>
+    public List<string> DrawPileSlugs { get; set; } = [];
+    /// <summary>Slugs of the cards that have been used, oldest first.</summary>
+    public List<string> DiscardSlugs { get; set; } = [];
+    /// <summary>How much of each Loot this player carries, in LootKind order (Albion, Camlann, Celyddon, Camelot, Avalon).</summary>
+    public int[] Loot { get; set; } = new int[5];
 }
 
 /// <summary>A hero a player has chosen. Each hero can be chosen by only one player per game.</summary>
@@ -37,4 +48,11 @@ public class CharacterPick
     public int GamePlayerId { get; set; }
     public string CharacterSlug { get; set; } = "";
     public DateTime PickedUtc { get; set; } = DateTime.UtcNow;
+    /// <summary>Where this knight stands: 0 is the start tile, 1 the first board tile.</summary>
+    public int Position { get; set; }
+    /// <summary>
+    /// Breaks ties between knights on the same tile: the higher number arrived more recently and moves first.
+    /// At the start this is set so players take turns in seat order (everyone's first knight, then everyone's second).
+    /// </summary>
+    public int Arrival { get; set; }
 }

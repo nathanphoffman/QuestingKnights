@@ -12,27 +12,35 @@ const played: PlayedCard[] = [
 ]
 
 it('adds up the Move of every card played', () => {
-  render(<PlayArea played={played} onTakeBack={() => {}} onConfirm={() => {}} />)
+  render(<PlayArea played={played} onTakeBack={() => {}} confirmEnabled={false} onConfirm={() => {}} />)
   expect(screen.getByTestId('move-total')).toHaveTextContent('4')
   expect(screen.getByText('+3')).toBeInTheDocument()
   expect(screen.getByText('+1 sideways')).toBeInTheDocument()
 })
 
-it('cannot confirm until a card has been played', () => {
-  render(<PlayArea played={[]} onTakeBack={() => {}} onConfirm={() => {}} />)
+it('cannot confirm until a move is ready', () => {
+  render(<PlayArea played={[]} onTakeBack={() => {}} confirmEnabled={false} onConfirm={() => {}} />)
   expect(screen.getByTestId('move-total')).toHaveTextContent('0')
   expect(screen.getByRole('button', { name: /confirm move/i })).toBeDisabled()
 })
 
+it('confirms when a move is ready, and shows the hint', () => {
+  const onConfirm = vi.fn()
+  render(<PlayArea played={played} onTakeBack={() => {}} confirmEnabled hint="Arthur to Plains costs 4 Move." onConfirm={onConfirm} />)
+  fireEvent.click(screen.getByRole('button', { name: /confirm move/i }))
+  expect(onConfirm).toHaveBeenCalledTimes(1)
+  expect(screen.getByRole('status')).toHaveTextContent('Arthur to Plains costs 4 Move.')
+})
+
 it('lets a played card be taken back', () => {
   const onTakeBack = vi.fn()
-  render(<PlayArea played={played} onTakeBack={onTakeBack} onConfirm={() => {}} />)
+  render(<PlayArea played={played} onTakeBack={onTakeBack} confirmEnabled={false} onConfirm={() => {}} />)
   fireEvent.click(screen.getByRole('button', { name: 'Take back Swift Blade' }))
   expect(onTakeBack).toHaveBeenCalledWith('b')
 })
 
 it('lays a card on its side when it was played sideways', () => {
-  render(<PlayArea played={played} onTakeBack={() => {}} onConfirm={() => {}} />)
+  render(<PlayArea played={played} onTakeBack={() => {}} confirmEnabled={false} onConfirm={() => {}} />)
   expect(screen.getByRole('button', { name: 'Take back Swift Blade' })).toHaveClass('sideways')
   expect(screen.getByRole('button', { name: 'Take back Forest Road' })).not.toHaveClass('sideways')
 })
@@ -43,7 +51,7 @@ describe('dragging a played card', () => {
 
   const drag = (to: { x: number; y: number }, release: { x: number; y: number }) => {
     const onTakeBack = vi.fn()
-    render(<PlayArea played={played} onTakeBack={onTakeBack} onConfirm={() => {}} />)
+    render(<PlayArea played={played} onTakeBack={onTakeBack} confirmEnabled={false} onConfirm={() => {}} />)
     const button = screen.getByRole('button', { name: 'Take back Swift Blade' })
     fireEvent.pointerDown(button, { clientX: 0, clientY: 0, button: 0 })
     fireEvent.pointerMove(button, { clientX: to.x, clientY: to.y })
@@ -68,7 +76,7 @@ describe('dragging a played card', () => {
   })
 
   it('is sticky: a small drag only moves the card part of the way', () => {
-    render(<PlayArea played={played} onTakeBack={() => {}} onConfirm={() => {}} />)
+    render(<PlayArea played={played} onTakeBack={() => {}} confirmEnabled={false} onConfirm={() => {}} />)
     const button = screen.getByRole('button', { name: 'Take back Swift Blade' })
     fireEvent.pointerDown(button, { clientX: 0, clientY: 0, button: 0 })
     fireEvent.pointerMove(button, { clientX: 20, clientY: 0 })

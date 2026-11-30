@@ -1,0 +1,23 @@
+/* Your draw and discard piles, pinned to the bottom left corner (the resources are bottom right). */
+.piles {
+  position: fixed; left: 16px; bottom: 16px; z-index: 5; display: flex; gap: 14px; align-items: flex-end;
+  padding: 8px 10px; border-radius: 12px; background: rgba(12, 21, 13, .7); border: 1px solid rgba(184, 137, 43, .6);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .5);
+}
+.pile { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.pile-slot {
+  position: relative; width: 84px; height: 118px; border-radius: 8px; overflow: hidden;
+  border: 2px dashed rgba(230, 200, 103, .4); box-sizing: border-box;
+}
+.pile-slot:not(.empty) { border: none; box-shadow: 0 3px 8px rgba(0, 0, 0, .55); }
+/* A face-down card: gilt frame, dark centre, a small diamond. */
+.pile-back:not(.empty) {
+  background:
+    linear-gradient(45deg, transparent 46%, rgba(230, 200, 103, .55) 47%, rgba(230, 200, 103, .55) 53%, transparent 54%) center / 22px 22px,
+    linear-gradient(-45deg, transparent 46%, rgba(230, 200, 103, .55) 47%, rgba(230, 200, 103, .55) 53%, transparent 54%) center / 22px 22px,
+    #3a2447;
+  border: 3px solid #b8892b; box-shadow: 0 3px 8px rgba(0, 0, 0, .55), inset 0 0 0 3px #2b1d12;
+}
+.pile-face { position: absolute; left: 0; top: 0; width: 300px; height: 420px; transform: scale(.28); transform-origin: 0 0; pointer-events: none; }
+.pile-label { font-family: 'Uncial Antiqua', serif; font-size: 13px; letter-spacing: .5px; color: #f7eed6; }
+.pile-label b { color: #e6c867; font-size: 16px; margin-left: 2px; }

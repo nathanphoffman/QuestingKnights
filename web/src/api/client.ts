@@ -1,5 +1,5 @@
 import axios, { isAxiosError } from 'axios'
-import type { ActionCardData, GameState, User } from './types'
+import type { GameState, HandState, MoveResult, User } from './types'
 
 export const http = axios.create({ baseURL: '/api', withCredentials: true })
 
@@ -20,7 +20,10 @@ export const register = (userName: string, email: string, password: string) =>
 
 export const logout = () => http.post('/auth/logout')
 
-export const fetchHand = () => http.get<ActionCardData[]>('/game/hand').then((r) => r.data)
+export const fetchHand = () => http.get<HandState>('/game/hand').then((r) => r.data)
+/** Move one of my knights to a tile, paying with the cards played. The server discards them, gives the Loot on the tile and redraws. */
+export const moveKnight = (hero: string, tile: number, slugs: string[]) =>
+  http.post<MoveResult>('/game/move', { hero, tile, slugs }).then((r) => r.data)
 
 export const fetchGame = () => http.get<GameState>('/game').then((r) => r.data)
 export const joinGame = () => http.post<GameState>('/game/join').then((r) => r.data)

@@ -55,6 +55,13 @@ export interface ActionCardData {
   canPlaySideways: boolean
 }
 
+/** My cards: the hand, how many are left to draw, and the discard pile (oldest first). */
+export interface HandState {
+  cards: ActionCardData[]
+  drawCount: number
+  discard: ActionCardData[]
+}
+
 export interface PlayerState {
   userId: string
   userName: string
@@ -63,6 +70,10 @@ export interface PlayerState {
   seat: number
   heroes: string[]
   ready: boolean
+  /** Where each hero's knight stands: 0 is the start tile, 1 the first board tile. */
+  positions: Record<string, number>
+  /** How much of each Loot this player carries. */
+  resources: Record<LootKind, number>
 }
 
 export interface HeroState {
@@ -96,12 +107,20 @@ export interface BoardTileData {
   content: TileContent
   /** Move needed to go onto this tile. */
   cost: number
+  /** The random resource token waiting here for the first knight to land, or null once it has been taken. */
+  token: LootKind | null
 }
 
 /** One tile of the path map: a biome and the one that follows it. */
 export interface PathTileData {
   from: BiomeData
   to: BiomeData
+}
+
+/** Whose knight moves next: the one furthest back. */
+export interface TurnState {
+  userId: string
+  hero: string
 }
 
 export interface GameState {
@@ -117,4 +136,13 @@ export interface GameState {
   path: PathTileData[]
   /** The board tiles, left to right: the Quest's first two biomes, shuffled, then trimmed (1 random, plus 2 per empty seat, minimum 4 left). */
   board: BoardTileData[]
+  /** The knight that moves next, or null before the game starts. */
+  turn: TurnState | null
+}
+
+/** What a confirmed move did: the new game and hand, and the Loot the knight collected. */
+export interface MoveResult {
+  game: GameState
+  hand: HandState
+  gained: LootKind[]
 }

@@ -1,0 +1,121 @@
+import { act, renderHook } from '@testing-library/react'
+import type { ActionCardData, BoardTileData } from '../api/types'
+import { useMoveTurn } from './useMoveTurn'
+
+const biome = { key: 'plains', name: 'Plains', tier: 'easy', primary: 'celyddon', secondary: 'camelot' } as const
+const tile = (cost: number): BoardTileData => ({ biome, content: 'primary', cost, token: null })
+// Costs from the start: 2, 4, 8
+const board = [tile(1), tile(2), tile(5)]
+
+const card = (slug: string, type: 'move' | 'attack', value: number): ActionCardData => ({
+  id: 1, slug, name: slug, packet: 'tristan', variant: 'standard', effects: [{ type, value }],
+  basicText: '', poweredText: '', canPlaySideways: true,
+})
+const hand = [card('road', 'move', 3), card('trail', 'move', 2), card('blade', 'attack', 4)]
+
+const onConfirm = vi.fn()
+beforeEach(() => onConfirm.mockClear())
+// It is arthur's turn unless a test says otherwise.
+const setup = (positions: Record<string, number> = {}, mover: string | null = 'arthur') =>
+  renderHook(() => useMoveTurn(hand, board, mover ?? undefined, positions, onConfirm))
+
+it('reaches nothing until Move cards are played', () => {
+  const { result } = setup()
+  expect(result.current.reach).toEqual([false, false, false])
+})
+
+it('lights up the tiles the Move played can pay for, in real time', () => {
+  const { result } = setup()
+  act(() => result.current.playCard('road')) // Move 3: tile 1 costs 2
+  expect(result.current.reach).toEqual([true, false, false])
+  act(() => result.current.playCard('trail')) // Move 5 in all: tile 2 costs 4
+  expect(result.current.reach).toEqual([true, true, false])
+  act(() => result.current.takeBack('trail'))
+  expect(result.current.reach).toEqual([true, false, false])
+})
+
+it('counts a non-Move card as 1 Move', () => {
+  const { result } = setup()
+  act(() => result.current.playCard('blade'))
+  expect(result.current.moveAvailable).toBe(1)
+})
+
+it('only keeps a knight on a tile the Move played can pay for', () => {
+  const { result } = setup()
+  act(() => result.current.playCard('road')) // 3 Move
+  let kept = true
+  act(() => { kept = result.current.dropPawn('arthur', 2) }) // costs 4
+  expect(kept).toBe(false)
+  expect(result.current.pending).toBeNull()
+  act(() => { kept = result.current.dropPawn('arthur', 1) }) // costs 2
+  expect(kept).toBe(true)
+  expect(result.current.placed).toEqual({ arthur: 1 })
+  expect(result.current.pendingReady).toBe(true)
+})
+
+it('only lets the knight furthest back be moved, not my other knight or anyone elses', () => {
+  const { result } = setup()
+  act(() => result.current.playCard('road'))
+  let kept = true
+  act(() => { kept = result.current.dropPawn('merlin', 1) })
+  expect(kept).toBe(false)
+  act(() => { kept = result.current.dropPawn('someone-else', 1) })
+  expect(kept).toBe(false)
+})
+
+it('reaches nothing when it is someone elses turn, however much Move is played', () => {
+  const { result } = setup({}, null)
+  act(() => result.current.playCard('road'))
+  act(() => result.current.playCard('trail'))
+  expect(result.current.reach).toEqual([false, false, false])
+  let kept = true
+  act(() => { kept = result.current.dropPawn('arthur', 1) })
+  expect(kept).toBe(false)
+})
+
+it('sends a placed knight back if a card is taken back and the move is no longer affordable', () => {
+  const { result } = setup()
+  act(() => result.current.playCard('road'))
+  act(() => result.current.playCard('trail'))
+  act(() => { result.current.dropPawn('arthur', 2) }) // costs 4, have 5
+  expect(result.current.pending).not.toBeNull()
+  act(() => result.current.takeBack('road')) // 2 left
+  expect(result.current.pending).toBeNull()
+  expect(result.current.placed).toBeUndefined()
+})
+
+it('confirming sends the move and the cards played, and leaves the bar alone until the server has accepted it', () => {
+  const { result } = setup()
+  act(() => result.current.playCard('road'))
+  act(() => { result.current.dropPawn('arthur', 1) })
+  act(() => result.current.confirmMove())
+  expect(onConfirm).toHaveBeenCalledWith('arthur', 1, ['road'])
+  expect(result.current.played).toHaveLength(1)
+  expect(result.current.pending).not.toBeNull()
+})
+
+it('clears the bar and puts the knight down once the move is done', () => {
+  const { result } = setup()
+  act(() => result.current.playCard('road'))
+  act(() => { result.current.dropPawn('arthur', 1) })
+  act(() => result.current.clear())
+  expect(result.current.played).toEqual([])
+  expect(result.current.pending).toBeNull()
+  expect(result.current.placed).toBeUndefined()
+})
+
+it('pays from where the server says the knight stands', () => {
+  const { result } = setup({ arthur: 1 })
+  act(() => result.current.playCard('trail')) // 2 Move: tile 2 is 1 space on for 2 = 3, too dear; the tile behind is no use
+  expect(result.current.reach).toEqual([false, false, false])
+  act(() => result.current.playCard('blade')) // 3 Move in all: now tile 2 costs 3
+  expect(result.current.reach).toEqual([false, true, false])
+})
+
+it('does nothing when confirming with no move placed', () => {
+  const { result } = setup()
+  act(() => result.current.playCard('road'))
+  act(() => result.current.confirmMove())
+  expect(result.current.played).toHaveLength(1)
+  expect(onConfirm).not.toHaveBeenCalled()
+})

@@ -207,4 +207,360 @@ public class GameServiceTests(PostgresFixture pg) : IClassFixture<PostgresFixtur
         Assert.Empty(state.Players);
         Assert.Null(state.Characters.Single(c => c.Slug == "arthur").TakenBy);
     }
+
+    private async Task<(GameService Svc, string User)> StartedGameAsync()
+    {
+        var db = await NewContextAsync();
+        var svc = new GameService(db);
+        var a = await AddUserAsync(db, "dealer" + Guid.NewGuid().ToString("N")[..6]);
+        await svc.JoinAsync(a);
+        await svc.PickAsync(a, "arthur");
+        await svc.PickAsync(a, "merlin");
+        await svc.StartAsync(a);
+        return (svc, a);
+    }
+
+    [Fact]
+    public async Task Starting_shuffles_the_deck_with_five_in_hand_and_the_rest_to_draw()
+    {
+        var (svc, a) = await StartedGameAsync();
+
+        var state = await svc.GetHandStateAsync(a);
+
+        Assert.Equal(5, state.Cards.Count);
+        Assert.Equal(2, state.DrawCount); // 7 sample cards, none of them the Wound
+        Assert.Empty(state.Discard);
+    }
+
+    [Fact]
+    public async Task Spending_cards_discards_them_and_draws_back_up_to_five()
+    {
+        var (svc, a) = await StartedGameAsync();
+        var before = await svc.GetHandStateAsync(a);
+        var spent = before.Cards.Take(2).Select(c => c.Slug).ToList();
+
+        await svc.SpendAsync(a, spent);
+        var after = await svc.GetHandStateAsync(a);
+
+        Assert.Equal(5, after.Cards.Count);
+        Assert.Equal(0, after.DrawCount); // both waiting cards were drawn
+        Assert.Equal(spent, after.Discard.Select(c => c.Slug));
+        Assert.All(spent, s => Assert.DoesNotContain(s, after.Cards.Select(c => c.Slug)));
+    }
+
+    [Fact]
+    public async Task The_deck_does_not_reshuffle_so_the_hand_shrinks_when_it_runs_out()
+    {
+        var (svc, a) = await StartedGameAsync();
+        await svc.SpendAsync(a, (await svc.GetHandStateAsync(a)).Cards.Take(2).Select(c => c.Slug).ToList()); // draws the last 2
+        var hand = await svc.GetHandStateAsync(a);
+
+        await svc.SpendAsync(a, hand.Cards.Take(3).Select(c => c.Slug).ToList());
+        var after = await svc.GetHandStateAsync(a);
+
+        Assert.Equal(2, after.Cards.Count);
+        Assert.Equal(0, after.DrawCount);
+        Assert.Equal(5, after.Discard.Count);
+    }
+
+    [Fact]
+    public async Task A_hand_already_at_five_or_more_does_not_draw()
+    {
+        var db = await NewContextAsync();
+        var svc = new GameService(db);
+        var a = await AddUserAsync(db, "big" + Guid.NewGuid().ToString("N")[..6]);
+        await svc.JoinAsync(a);
+        await svc.PickAsync(a, "arthur");
+        await svc.PickAsync(a, "merlin");
+        await svc.StartAsync(a);
+        var player = await db.GamePlayers.SingleAsync(p => p.UserId == a);
+        // A bigger hand, as a future Recover draw could leave: 6 in hand, 1 left to draw.
+        var all = (await db.ActionCards.Where(c => c.Variant != CardVariant.Wound).Select(c => c.Slug).ToListAsync());
+        player.HandCardSlugs = all.Take(6).ToList();
+        player.DrawPileSlugs = all.Skip(6).ToList();
+        await db.SaveChangesAsync();
+
+        await svc.SpendAsync(a, [all[0]]);
+        var state = await svc.GetHandStateAsync(a);
+
+        Assert.Equal(5, state.Cards.Count); // 6 - 1, no draw because it is already 5
+        Assert.Equal(1, state.DrawCount);
+    }
+
+    [Fact]
+    public async Task Only_cards_in_your_hand_can_be_spent_once_each()
+    {
+        var (svc, a) = await StartedGameAsync();
+        var hand = (await svc.GetHandStateAsync(a)).Cards.Select(c => c.Slug).ToList();
+
+        await Assert.ThrowsAsync<GameRuleException>(() => svc.SpendAsync(a, ["not-a-card"]));
+        await Assert.ThrowsAsync<GameRuleException>(() => svc.SpendAsync(a, [hand[0], hand[0]]));
+        await Assert.ThrowsAsync<GameRuleException>(() => svc.SpendAsync(a, []));
+    }
+
+    [Fact]
+    public async Task Spent_cards_stay_discarded_across_requests()
+    {
+        var (svc, a) = await StartedGameAsync();
+        var spent = (await svc.GetHandStateAsync(a)).Cards.Take(1).Select(c => c.Slug).ToList();
+        await svc.SpendAsync(a, spent);
+
+        var again = await svc.GetHandStateAsync(a);
+
+        Assert.Equal(spent, again.Discard.Select(c => c.Slug));
+    }
+
+    // ---- Moving: Move -> Action -> automatic redraw ----
+
+    // Tile 1: plains primary (celyddon, costs 1)   Tile 2: plains town (costs 2)
+    // Tile 3: hills secondary (camlann, costs 1)   Tile 4: hills citizens fight (costs 5)
+    private static readonly string[] TestBoard = ["plains:primary", "plains:town", "hills:secondary", "hills:citizens"];
+    private static readonly string[] TestTokens = ["avalon", "camlann", "albion", "camelot"];
+
+    /// <summary>A started game with a known board and tokens, and the given players holding the given hands.</summary>
+    private async Task<(GameService Svc, AppDbContext Db, string[] Users)> RiggedGameAsync(params string[][] hands)
+    {
+        var db = await NewContextAsync();
+        var svc = new GameService(db);
+        var heroes = new[] { "arthur", "merlin", "lancelot", "gawain", "isolde", "tristan", "nimue", "elaine", "enid", "lynette" };
+        var users = new List<string>();
+        for (var i = 0; i < hands.Length; i++)
+        {
+            var user = await AddUserAsync(db, $"knight{i}{Guid.NewGuid().ToString("N")[..5]}");
+            await svc.JoinAsync(user);
+            await svc.PickAsync(user, heroes[i * 2]);
+            await svc.PickAsync(user, heroes[i * 2 + 1]);
+            users.Add(user);
+        }
+        await svc.StartAsync(users[0]);
+
+        var game = await db.Games.SingleAsync(g => g.IsActive == true);
+        game.BoardBiomes = [.. TestBoard];
+        game.BoardTokens = [.. TestTokens];
+        var players = await db.GamePlayers.OrderBy(p => p.JoinedUtc).ThenBy(p => p.Id).ToListAsync();
+        var all = new[] { "forest-road", "swift-blade", "shield-of-cornwall", "royal-bidding", "healing-draught", "hunters-stride", "bane-of-morholt" };
+        for (var i = 0; i < hands.Length; i++)
+        {
+            players[i].HandCardSlugs = [.. hands[i]];
+            players[i].DrawPileSlugs = all.Except(hands[i]).ToList();
+            players[i].DiscardSlugs = [];
+            players[i].Loot = new int[5];
+        }
+        await db.SaveChangesAsync();
+        return (svc, db, [.. users]);
+    }
+
+    private static readonly string[] FiveCards = ["forest-road", "swift-blade", "shield-of-cornwall", "royal-bidding", "healing-draught"];
+
+    private static PlayerState Me(GameState state, string user) => state.Players.Single(p => p.UserId == user);
+
+    [Fact]
+    public async Task Moving_moves_the_knight_pays_with_the_cards_and_collects_the_tile_and_the_token()
+    {
+        var (svc, _, users) = await RiggedGameAsync(FiveCards);
+
+        // Tile 1 is 1 space + cost 1 = 2 Move: forest-road is Move 2.
+        var gained = await svc.MoveAsync(users[0], "arthur", 1, ["forest-road"]);
+        var state = await svc.GetStateAsync(users[0]);
+
+        Assert.Equal(["celyddon", "avalon"], gained); // the tile's own resource, then the random token
+        Assert.Equal(1, Me(state, users[0]).Positions["arthur"]);
+        Assert.Equal(0, Me(state, users[0]).Positions["merlin"]);
+        Assert.Equal(1, Me(state, users[0]).Resources["celyddon"]);
+        Assert.Equal(1, Me(state, users[0]).Resources["avalon"]);
+        Assert.Null(state.Board[0].Token); // taken
+        Assert.Equal("camlann", state.Board[1].Token); // the others are still there
+    }
+
+    [Fact]
+    public async Task After_the_move_the_cards_are_discarded_and_the_hand_is_drawn_back_up_to_five()
+    {
+        var (svc, _, users) = await RiggedGameAsync(FiveCards);
+
+        await svc.MoveAsync(users[0], "arthur", 1, ["forest-road"]);
+        var hand = await svc.GetHandStateAsync(users[0]);
+
+        Assert.Equal(["forest-road"], hand.Discard.Select(c => c.Slug));
+        Assert.Equal(5, hand.Cards.Count);
+        Assert.Equal(1, hand.DrawCount); // 2 were waiting, 1 was drawn
+    }
+
+    [Fact]
+    public async Task A_move_costs_one_for_every_space_plus_the_tile_cost()
+    {
+        var (svc, _, users) = await RiggedGameAsync(FiveCards);
+
+        // Tile 2 is 2 spaces + cost 2 = 4 Move. forest-road alone is only 2.
+        await Assert.ThrowsAsync<GameRuleException>(() => svc.MoveAsync(users[0], "arthur", 2, ["forest-road"]));
+        // forest-road (2) + shield-of-cornwall played sideways (1) is still only 3.
+        await Assert.ThrowsAsync<GameRuleException>(() => svc.MoveAsync(users[0], "arthur", 2, ["forest-road", "shield-of-cornwall"]));
+        // Add a third sideways card: 2 + 1 + 1 = 4.
+        await svc.MoveAsync(users[0], "arthur", 2, ["forest-road", "shield-of-cornwall", "swift-blade"]);
+
+        Assert.Equal(2, Me(await svc.GetStateAsync(users[0]), users[0]).Positions["arthur"]);
+    }
+
+    [Fact]
+    public async Task A_knight_only_moves_forward_and_only_one_of_my_knights_can_be_moved()
+    {
+        var (svc, _, users) = await RiggedGameAsync(FiveCards);
+        await svc.MoveAsync(users[0], "arthur", 1, ["forest-road"]);
+
+        await Assert.ThrowsAsync<GameRuleException>(() => svc.MoveAsync(users[0], "arthur", 1, ["swift-blade", "shield-of-cornwall"]));
+        await Assert.ThrowsAsync<GameRuleException>(() => svc.MoveAsync(users[0], "lancelot", 1, ["swift-blade", "shield-of-cornwall"]));
+        await Assert.ThrowsAsync<GameRuleException>(() => svc.MoveAsync(users[0], "merlin", 9, ["swift-blade", "shield-of-cornwall"]));
+    }
+
+    [Fact]
+    public async Task The_cards_played_must_be_in_the_hand_once_each()
+    {
+        var (svc, _, users) = await RiggedGameAsync(FiveCards);
+
+        await Assert.ThrowsAsync<GameRuleException>(() => svc.MoveAsync(users[0], "arthur", 1, ["hunters-stride"])); // in the deck, not the hand
+        await Assert.ThrowsAsync<GameRuleException>(() => svc.MoveAsync(users[0], "arthur", 1, ["forest-road", "forest-road"]));
+        await Assert.ThrowsAsync<GameRuleException>(() => svc.MoveAsync(users[0], "arthur", 1, []));
+    }
+
+    [Fact]
+    public async Task Landing_on_a_site_gives_only_the_token()
+    {
+        var (svc, _, users) = await RiggedGameAsync(FiveCards);
+
+        var gained = await svc.MoveAsync(users[0], "arthur", 2, ["forest-road", "shield-of-cornwall", "swift-blade"]);
+
+        Assert.Equal(["camlann"], gained);
+    }
+
+    [Fact]
+    public async Task Landing_on_a_secondary_resource_gives_the_biomes_secondary_loot()
+    {
+        var (svc, _, users) = await RiggedGameAsync(["forest-road", "hunters-stride", "swift-blade", "royal-bidding", "healing-draught"]);
+
+        // Tile 3 is 3 spaces + cost 1 = 4: forest-road (2) + hunters-stride (2).
+        var gained = await svc.MoveAsync(users[0], "arthur", 3, ["forest-road", "hunters-stride"]);
+
+        Assert.Equal(["camlann", "albion"], gained); // hills' secondary is camlann; the token was albion
+    }
+
+    [Fact]
+    public async Task A_token_goes_to_the_first_player_to_land_but_the_tiles_own_resource_is_there_every_time()
+    {
+        var (svc, _, users) = await RiggedGameAsync(FiveCards, FiveCards);
+
+        var first = await svc.MoveAsync(users[0], "arthur", 1, ["forest-road"]);
+        var second = await svc.MoveAsync(users[1], "lancelot", 1, ["forest-road"]);
+
+        Assert.Equal(["celyddon", "avalon"], first);
+        Assert.Equal(["celyddon"], second); // the token is already gone
+    }
+
+    [Fact]
+    public async Task Everyone_sees_where_every_knight_is_and_what_they_carry()
+    {
+        var (svc, _, users) = await RiggedGameAsync(FiveCards, FiveCards);
+        await svc.MoveAsync(users[0], "arthur", 1, ["forest-road"]); // arthur is first to move
+        await svc.MoveAsync(users[1], "lancelot", 1, ["forest-road"]);
+
+        var seenByFirst = await svc.GetStateAsync(users[0]);
+
+        Assert.Equal(1, Me(seenByFirst, users[1]).Positions["lancelot"]);
+        Assert.Equal(1, Me(seenByFirst, users[1]).Resources["celyddon"]);
+    }
+
+    [Fact]
+    public async Task A_player_carries_at_most_five_loot_and_the_rest_is_lost()
+    {
+        var (svc, db, users) = await RiggedGameAsync(FiveCards);
+        var player = await db.GamePlayers.SingleAsync();
+        player.Loot = [2, 2, 0, 0, 0]; // 4 carried
+        await db.SaveChangesAsync();
+
+        var gained = await svc.MoveAsync(users[0], "arthur", 1, ["forest-road"]); // would give celyddon and avalon
+
+        Assert.Equal(["celyddon"], gained); // only one fits
+        var state = await svc.GetStateAsync(users[0]);
+        Assert.Equal(5, Me(state, users[0]).Resources.Values.Sum());
+        Assert.Null(state.Board[0].Token); // the token is still taken
+    }
+
+    [Fact]
+    public async Task Only_players_in_a_running_game_can_move()
+    {
+        var db = await NewContextAsync();
+        var svc = new GameService(db);
+        var stranger = await AddUserAsync(db, "stranger");
+
+        await Assert.ThrowsAsync<GameRuleException>(() => svc.MoveAsync(stranger, "arthur", 1, ["forest-road"]));
+    }
+
+    // ---- Turn order: the knight furthest back always moves next ----
+
+    [Fact]
+    public async Task At_the_start_turns_go_in_seat_order_each_players_first_knight_then_each_players_second()
+    {
+        var (svc, _, users) = await RiggedGameAsync(FiveCards, FiveCards);
+        var order = new List<(string User, string Hero)>();
+
+        async Task Step(string user, string hero)
+        {
+            var turn = (await svc.GetStateAsync(user)).Turn!;
+            order.Add((turn.UserId, turn.Hero));
+            await svc.MoveAsync(user, hero, 1, ["forest-road"]);
+        }
+        await Step(users[0], "arthur");
+        await Step(users[1], "lancelot");
+        // Both first knights are now on tile 1; the second knights are still at the start.
+        var next = (await svc.GetStateAsync(users[0])).Turn!;
+
+        Assert.Equal([(users[0], "arthur"), (users[1], "lancelot")], order);
+        Assert.Equal((users[0], "merlin"), (next.UserId, next.Hero));
+    }
+
+    [Fact]
+    public async Task Only_the_knight_furthest_back_can_move()
+    {
+        var (svc, _, users) = await RiggedGameAsync(FiveCards, FiveCards);
+
+        // Arthur is first. Merlin (same player) and lancelot (other player) have to wait.
+        await Assert.ThrowsAsync<GameRuleException>(() => svc.MoveAsync(users[0], "merlin", 1, ["forest-road"]));
+        await Assert.ThrowsAsync<GameRuleException>(() => svc.MoveAsync(users[1], "lancelot", 1, ["forest-road"]));
+        await svc.MoveAsync(users[0], "arthur", 1, ["forest-road"]);
+
+        // Now arthur is ahead, so he cannot go again; lancelot is next.
+        await Assert.ThrowsAsync<GameRuleException>(() => svc.MoveAsync(users[0], "arthur", 2, ["forest-road", "swift-blade", "shield-of-cornwall"]));
+    }
+
+    [Fact]
+    public async Task The_turn_passes_to_whoever_is_furthest_back_and_it_is_in_the_state_for_everyone()
+    {
+        var (svc, _, users) = await RiggedGameAsync(FiveCards, FiveCards);
+        await svc.MoveAsync(users[0], "arthur", 1, ["forest-road"]);
+
+        var seenBySecond = (await svc.GetStateAsync(users[1])).Turn!;
+
+        Assert.Equal((users[1], "lancelot"), (seenBySecond.UserId, seenBySecond.Hero));
+    }
+
+    [Fact]
+    public async Task When_knights_share_a_tile_the_one_that_arrived_last_moves_first()
+    {
+        var (svc, _, users) = await RiggedGameAsync(FiveCards);
+        await svc.MoveAsync(users[0], "arthur", 1, ["forest-road"]); // arthur to tile 1
+        await svc.MoveAsync(users[0], "merlin", 1, ["hunters-stride"]); // merlin joins him there, arriving last
+
+        var turn = (await svc.GetStateAsync(users[0])).Turn!;
+
+        Assert.Equal("merlin", turn.Hero);
+    }
+
+    [Fact]
+    public async Task Nobody_has_a_turn_before_the_game_starts()
+    {
+        var db = await NewContextAsync();
+        var svc = new GameService(db);
+        var a = await AddUserAsync(db, "early");
+        await svc.JoinAsync(a);
+
+        Assert.Null((await svc.GetStateAsync(a)).Turn);
+    }
 }

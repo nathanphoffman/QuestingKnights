@@ -94,6 +94,45 @@ public static class MoveCosts
     }
 }
 
+/// <summary>How the game counts and limits Loot.</summary>
+public static class LootRules
+{
+    /// <summary>A player carries at most this many Loot in total.</summary>
+    public const int MaxCarried = 5;
+
+    public static int IndexOf(string name) => (int)Enum.Parse<LootKind>(name, ignoreCase: true);
+    public static string NameOf(int index) => ((LootKind)index).ToString().ToLowerInvariant();
+
+    /// <summary>The Loot a resource tile gives: its biome's primary or secondary Loot. Null for any other tile.</summary>
+    public static string? FromTile(Biome biome, string content) => content switch
+    {
+        TileContent.Primary => biome.Primary.ToString().ToLowerInvariant(),
+        TileContent.Secondary => biome.Secondary.ToString().ToLowerInvariant(),
+        _ => null,
+    };
+
+    /// <summary>Adds Loot up to the limit. Returns the new holdings and the Loot that fitted (the rest is lost).</summary>
+    public static (int[] Loot, List<string> Kept) Add(int[] loot, IEnumerable<string> gains)
+    {
+        var next = new int[5];
+        loot.CopyTo(next, 0);
+        var kept = new List<string>();
+        foreach (var gain in gains)
+        {
+            if (next.Sum() >= MaxCarried) break;
+            next[IndexOf(gain)]++;
+            kept.Add(gain);
+        }
+        return (next, kept);
+    }
+}
+
+/// <summary>What a card is worth when played for Move: a Move card counts what it says; any other card played sideways counts 1.</summary>
+public static class MoveRules
+{
+    public static int ValueOf(ActionCard card) => card.Effects.FirstOrDefault(e => e.Type == ActionType.Move)?.Value ?? 1;
+}
+
 /// <summary>One tile of the board. Stored as "biome:content", e.g. "plains:town".</summary>
 public record BoardTile(string Biome, string Content)
 {
@@ -126,6 +165,10 @@ public static class PathGenerator
     }
 
     public const int TilesCutPerEmptySeat = 2;
+
+    /// <summary>A random resource token for every board tile: a Loot name such as "camlann".</summary>
+    public static List<string> RollTokens(int count, Random rng) =>
+        Enumerable.Range(0, count).Select(_ => Enum.GetValues<LootKind>()[rng.Next(5)].ToString().ToLowerInvariant()).ToList();
     public const int MinBoardTiles = 4;
 
     /// <summary>

@@ -17,56 +17,63 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     // Lets login cookies survive redeploys (keys live in the database, not the container).
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
 
+    private const int SlugLength = 64;
+    private const int NameLength = 128;
+    private const int EnumTextLength = 16;
+    private const int HeroSlugLength = 32;
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);
 
-        builder.Entity<MonsterCard>(card =>
+        // Each block below sets up one table. The inner lambdas just name the property being configured.
+
+        builder.Entity<MonsterCard>(cardBuilder =>
         {
-            card.HasIndex(c => c.Slug).IsUnique();
-            card.Property(c => c.Slug).HasMaxLength(64);
-            card.Property(c => c.Name).HasMaxLength(128);
+            cardBuilder.HasIndex(card => card.Slug).IsUnique();
+            cardBuilder.Property(card => card.Slug).HasMaxLength(SlugLength);
+            cardBuilder.Property(card => card.Name).HasMaxLength(NameLength);
 
             // Small lists are stored as jsonb columns on the card row.
-            card.OwnsMany(c => c.ArmourMods, b => b.ToJson());
-            card.OwnsMany(c => c.AttackMods, b => b.ToJson());
-            card.OwnsMany(c => c.Keywords, b => b.ToJson());
+            cardBuilder.OwnsMany(card => card.ArmourMods, owned => owned.ToJson());
+            cardBuilder.OwnsMany(card => card.AttackMods, owned => owned.ToJson());
+            cardBuilder.OwnsMany(card => card.Keywords, owned => owned.ToJson());
         });
 
-        builder.Entity<Game>(game =>
+        builder.Entity<Game>(gameBuilder =>
         {
-            game.Property(g => g.Status).HasConversion<string>().HasMaxLength(16);
-            game.Property(g => g.TurnPhase).HasConversion<string>().HasMaxLength(16);
-            game.Property(g => g.TurnKnight).HasMaxLength(32);
+            gameBuilder.Property(game => game.Status).HasConversion<string>().HasMaxLength(EnumTextLength);
+            gameBuilder.Property(game => game.TurnPhase).HasConversion<string>().HasMaxLength(EnumTextLength);
+            gameBuilder.Property(game => game.TurnKnight).HasMaxLength(HeroSlugLength);
 
             // Only one game can be active at a time (finished games have IsActive = null, which is allowed many times).
-            game.HasIndex(g => g.IsActive).IsUnique();
-            game.HasMany(g => g.Players).WithOne().HasForeignKey(p => p.GameId).OnDelete(DeleteBehavior.Cascade);
+            gameBuilder.HasIndex(game => game.IsActive).IsUnique();
+            gameBuilder.HasMany(game => game.Players).WithOne().HasForeignKey(player => player.GameId).OnDelete(DeleteBehavior.Cascade);
         });
 
-        builder.Entity<GamePlayer>(player =>
+        builder.Entity<GamePlayer>(playerBuilder =>
         {
-            player.HasIndex(p => new { p.GameId, p.UserId }).IsUnique();
-            player.HasOne(p => p.User).WithMany().HasForeignKey(p => p.UserId).OnDelete(DeleteBehavior.Cascade);
-            player.HasMany(p => p.Picks).WithOne().HasForeignKey(c => c.GamePlayerId).OnDelete(DeleteBehavior.Cascade);
+            playerBuilder.HasIndex(player => new { player.GameId, player.UserId }).IsUnique();
+            playerBuilder.HasOne(player => player.User).WithMany().HasForeignKey(player => player.UserId).OnDelete(DeleteBehavior.Cascade);
+            playerBuilder.HasMany(player => player.Picks).WithOne().HasForeignKey(pick => pick.GamePlayerId).OnDelete(DeleteBehavior.Cascade);
         });
 
-        builder.Entity<CharacterPick>(pick =>
+        builder.Entity<CharacterPick>(pickBuilder =>
         {
-            pick.Property(c => c.CharacterSlug).HasMaxLength(32);
+            pickBuilder.Property(pick => pick.CharacterSlug).HasMaxLength(HeroSlugLength);
 
             // The lock: a hero can be picked once per game, enforced by the database even if two players click at once.
-            pick.HasIndex(c => new { c.GameId, c.CharacterSlug }).IsUnique();
+            pickBuilder.HasIndex(pick => new { pick.GameId, pick.CharacterSlug }).IsUnique();
         });
 
-        builder.Entity<ActionCard>(card =>
+        builder.Entity<ActionCard>(cardBuilder =>
         {
-            card.HasIndex(c => c.Slug).IsUnique();
-            card.Property(c => c.Slug).HasMaxLength(64);
-            card.Property(c => c.Name).HasMaxLength(128);
-            card.Property(c => c.Variant).HasConversion<string>().HasMaxLength(16);
-            card.Property(c => c.Packet).HasConversion<string>().HasMaxLength(16);
-            card.OwnsMany(c => c.Effects, b => b.ToJson());
+            cardBuilder.HasIndex(card => card.Slug).IsUnique();
+            cardBuilder.Property(card => card.Slug).HasMaxLength(SlugLength);
+            cardBuilder.Property(card => card.Name).HasMaxLength(NameLength);
+            cardBuilder.Property(card => card.Variant).HasConversion<string>().HasMaxLength(EnumTextLength);
+            cardBuilder.Property(card => card.Packet).HasConversion<string>().HasMaxLength(EnumTextLength);
+            cardBuilder.OwnsMany(card => card.Effects, owned => owned.ToJson());
         });
     }
 }

@@ -12,7 +12,7 @@ public class HandDealerTests
         var hand = HandDealer.Deal(Pool, 5, new Random(1));
         Assert.Equal(5, hand.Count);
         Assert.Equal(5, hand.Distinct().Count());
-        Assert.All(hand, c => Assert.Contains(c, Pool));
+        Assert.All(hand, card => Assert.Contains(card, Pool));
     }
 
     [Fact]

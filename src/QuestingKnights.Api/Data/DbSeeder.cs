@@ -5,17 +5,18 @@ namespace QuestingKnights.Api.Data;
 
 public static class DbSeeder
 {
-    public static async Task SeedAsync(AppDbContext db)
+    public static async Task SeedAsync(AppDbContext database)
     {
-        await SeedMonstersAsync(db);
-        await SeedActionCardsAsync(db);
+        await SeedMonstersAsync(database);
+        await SeedActionCardsAsync(database);
     }
 
-    private static async Task SeedActionCardsAsync(AppDbContext db)
+    private static async Task SeedActionCardsAsync(AppDbContext database)
     {
-        static List<CardEffect> One(ActionType t, int v) => [new() { Type = t, Value = v }];
+        static List<CardEffect> One(ActionType type, int value) => [new() { Type = type, Value = value }];
 
-        static List<CardEffect> Two(ActionType t, int v, ActionType t2, int v2) => [new() { Type = t, Value = v }, new() { Type = t2, Value = v2 }];
+        static List<CardEffect> Two(ActionType firstType, int firstValue, ActionType secondType, int secondValue) =>
+            [new() { Type = firstType, Value = firstValue }, new() { Type = secondType, Value = secondValue }];
 
         // Order here is the order the hand is dealt in. Each card is listed once; a packet's extra copies come with real packet decks.
         var cards = new List<ActionCard>
@@ -69,23 +70,23 @@ public static class DbSeeder
             new() { Slug = "potion-of-love", Name = "The Potion of Love", Packet = Packet.Isolde, Variant = CardVariant.Ultimate,
                 Effects = One(ActionType.Recover, 4), BasicText = "Recover 4.", PoweredText = "Recover 6. Your ally draws 2 cards.", CanPlaySideways = false },
 
-            new() { Slug = "wound", Name = "Wound", Variant = CardVariant.Wound, CanPlaySideways = false },
+            new() { Slug = ActionCard.WoundSlug, Name = "Wound", Variant = CardVariant.Wound, CanPlaySideways = false },
         };
 
         // Add only the cards the database doesn't have yet, so an existing database picks up new cards.
-        var have = (await db.ActionCards.Select(c => c.Slug).ToListAsync()).ToHashSet();
-        var missing = cards.Where(c => !have.Contains(c.Slug)).ToList();
+        var have = (await database.ActionCards.Select(card => card.Slug).ToListAsync()).ToHashSet();
+        var missing = cards.Where(card => !have.Contains(card.Slug)).ToList();
 
         if (missing.Count == 0) return;
-        db.ActionCards.AddRange(missing);
-        await db.SaveChangesAsync();
+        database.ActionCards.AddRange(missing);
+        await database.SaveChangesAsync();
     }
 
-    private static async Task SeedMonstersAsync(AppDbContext db)
+    private static async Task SeedMonstersAsync(AppDbContext database)
     {
-        if (await db.MonsterCards.AnyAsync(c => c.Slug == "red-dragon")) return;
+        if (await database.MonsterCards.AnyAsync(card => card.Slug == "red-dragon")) return;
 
-        db.MonsterCards.Add(new MonsterCard
+        database.MonsterCards.Add(new MonsterCard
         {
             Slug = "red-dragon",
             Name = "The Red Dragon",
@@ -112,6 +113,6 @@ public static class DbSeeder
             ],
         });
 
-        await db.SaveChangesAsync();
+        await database.SaveChangesAsync();
     }
 }

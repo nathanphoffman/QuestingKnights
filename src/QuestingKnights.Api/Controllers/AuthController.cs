@@ -28,7 +28,7 @@ public class AuthController(
 
         if (!result.Succeeded)
         {
-            foreach (var e in result.Errors) ModelState.AddModelError(e.Code, e.Description);
+            foreach (var error in result.Errors) ModelState.AddModelError(error.Code, error.Description);
 
             return ValidationProblem(ModelState);
         }
@@ -52,7 +52,7 @@ public class AuthController(
 
         var result = await signIn.PasswordSignInAsync(user, request.Password, isPersistent: true, lockoutOnFailure: true);
 
-        if (result.IsLockedOut) return StatusCode(429, new { message = "Too many attempts. Try again in a few minutes." });
+        if (result.IsLockedOut) return StatusCode(StatusCodes.Status429TooManyRequests, new { message = "Too many attempts. Try again in a few minutes." });
 
         if (!result.Succeeded) return Unauthorized(new { message = "Wrong name or password." });
 
@@ -78,13 +78,13 @@ public class AuthController(
         return user is null ? Unauthorized() : Ok(ToDto(user));
     }
 
-    private static UserDto ToDto(AppUser u) => new(u.Id, u.UserName!, u.Email!);
+    private static UserDto ToDto(AppUser user) => new(user.Id, user.UserName!, user.Email!);
 
     private ModelStateDictionary ToModelState(FluentValidation.Results.ValidationResult result)
     {
         var state = new ModelStateDictionary();
 
-        foreach (var f in result.Errors) state.AddModelError(f.PropertyName, f.ErrorMessage);
+        foreach (var failure in result.Errors) state.AddModelError(failure.PropertyName, failure.ErrorMessage);
 
         return state;
     }

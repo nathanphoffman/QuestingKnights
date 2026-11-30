@@ -10,12 +10,12 @@ public class PathTests
     {
         for (var seed = 0; seed < 50; seed++)
         {
-            var route = PathGenerator.Roll(new Random(seed)).Select(k => Biomes.Find(k)!).ToList();
+            var route = PathGenerator.Roll(new Random(seed)).Select(key => Biomes.Find(key)!).ToList();
 
             Assert.Equal(5, route.Count);
-            Assert.Equal(5, route.Select(b => b.Key).Distinct().Count());
-            Assert.All(route.Take(3), b => Assert.Equal(BiomeTier.Easy, b.Tier));
-            Assert.All(route.Skip(3), b => Assert.NotEqual(BiomeTier.Easy, b.Tier));
+            Assert.Equal(5, route.Select(biome => biome.Key).Distinct().Count());
+            Assert.All(route.Take(3), biome => Assert.Equal(BiomeTier.Easy, biome.Tier));
+            Assert.All(route.Skip(3), biome => Assert.NotEqual(BiomeTier.Easy, biome.Tier));
         }
     }
 
@@ -26,7 +26,7 @@ public class PathTests
 
         Assert.Equal(
             ["plains+hills", "hills+forest", "forest+swamp", "swamp+wasteland"],
-            tiles.Select(t => $"{t.From.Key}+{t.To.Key}"));
+            tiles.Select(tile => $"{tile.From.Key}+{tile.To.Key}"));
     }
 
     [Fact]
@@ -38,12 +38,12 @@ public class PathTests
     [Fact]
     public void Each_loot_is_primary_once_and_secondary_once_in_both_groups()
     {
-        foreach (var group in new[] { Biomes.All.Where(b => b.Tier == BiomeTier.Easy), Biomes.All.Where(b => b.Tier != BiomeTier.Easy) })
+        foreach (var group in new[] { Biomes.All.Where(biome => biome.Tier == BiomeTier.Easy), Biomes.All.Where(biome => biome.Tier != BiomeTier.Easy) })
         {
             var biomes = group.ToList();
-            Assert.Equal(5, biomes.Select(b => b.Primary).Distinct().Count());
-            Assert.Equal(5, biomes.Select(b => b.Secondary).Distinct().Count());
-            Assert.All(biomes, b => Assert.NotEqual(b.Primary, b.Secondary));
+            Assert.Equal(5, biomes.Select(biome => biome.Primary).Distinct().Count());
+            Assert.Equal(5, biomes.Select(biome => biome.Secondary).Distinct().Count());
+            Assert.All(biomes, biome => Assert.NotEqual(biome.Primary, biome.Secondary));
         }
     }
 
@@ -53,8 +53,8 @@ public class PathTests
         for (var seed = 0; seed < 50; seed++)
         {
             var board = PathGenerator.RollBoard(["plains", "hills", "forest", "swamp", "wasteland"], 0, new Random(seed));
-            var plains = board.Count(t => t.Biome == "plains");
-            var hills = board.Count(t => t.Biome == "hills");
+            var plains = board.Count(tile => tile.Biome == "plains");
+            var hills = board.Count(tile => tile.Biome == "hills");
 
             Assert.Equal(11, board.Count);
             Assert.Equal(11, plains + hills);
@@ -66,7 +66,7 @@ public class PathTests
     public void Either_biome_can_lose_the_removed_tile()
     {
         var lost = Enumerable.Range(0, 50)
-            .Select(seed => PathGenerator.RollBoard(["plains", "hills"], 0, new Random(seed)).Count(t => t.Biome == "plains"))
+            .Select(seed => PathGenerator.RollBoard(["plains", "hills"], 0, new Random(seed)).Count(tile => tile.Biome == "plains"))
             .Distinct();
 
         Assert.Equal([5, 6], lost.Order());
@@ -76,7 +76,7 @@ public class PathTests
     public void The_board_order_is_random()
     {
         var orders = Enumerable.Range(0, 20)
-            .Select(seed => string.Join(",", PathGenerator.RollBoard(["plains", "hills"], 0, new Random(seed)).Select(t => t.ToString())))
+            .Select(seed => string.Join(",", PathGenerator.RollBoard(["plains", "hills"], 0, new Random(seed)).Select(tile => tile.ToString())))
             .Distinct();
 
         Assert.True(orders.Count() > 1);
@@ -100,7 +100,7 @@ public class PathTests
         var board = PathGenerator.RollBoard(["plains", "hills"], GameService.MaxPlayers - players, new Random(7));
 
         Assert.Equal(expectedTiles, board.Count);
-        Assert.All(board, t => Assert.Contains(t.Biome, new[] { "plains", "hills" }));
+        Assert.All(board, tile => Assert.Contains(tile.Biome, new[] { "plains", "hills" }));
     }
 
     [Fact]
@@ -112,16 +112,16 @@ public class PathTests
     [Fact]
     public void Every_biome_has_three_site_tiles()
     {
-        var full = Biomes.All.Select(b => (b.Key, Sites: Biomes.SitesOf(b.Key))).ToList();
+        var full = Biomes.All.Select(biome => (biome.Key, Sites: Biomes.SitesOf(biome.Key))).ToList();
 
-        Assert.All(full, x => Assert.Equal(3, x.Sites.Count));
-        Assert.All(full, x => Assert.All(x.Sites, c => Assert.DoesNotContain(c, new[] { TileContent.Primary, TileContent.Secondary })));
+        Assert.All(full, entry => Assert.Equal(3, entry.Sites.Count));
+        Assert.All(full, entry => Assert.All(entry.Sites, content => Assert.DoesNotContain(content, new[] { TileContent.Primary, TileContent.Secondary })));
     }
 
     [Fact]
     public void Only_harsh_biomes_have_beast_fights()
     {
-        var withBeasts = Biomes.All.Where(b => Biomes.SitesOf(b.Key).Contains(TileContent.Beasts)).Select(b => b.Tier);
+        var withBeasts = Biomes.All.Where(biome => Biomes.SitesOf(biome.Key).Contains(TileContent.Beasts)).Select(biome => biome.Tier);
 
         Assert.All(withBeasts, tier => Assert.NotEqual(BiomeTier.Easy, tier));
     }
@@ -139,8 +139,8 @@ public class PathTests
     {
         var board = GameService.ToBoard(["plains", "hills"]);
 
-        Assert.Equal([TileContent.Primary, TileContent.Primary], board.Select(t => t.Content));
-        Assert.Equal(["plains", "hills"], board.Select(t => t.Biome.Key));
+        Assert.Equal([TileContent.Primary, TileContent.Primary], board.Select(tile => tile.Content));
+        Assert.Equal(["plains", "hills"], board.Select(tile => tile.Biome.Key));
     }
 
     [Fact]
@@ -149,9 +149,9 @@ public class PathTests
         var boards = Enumerable.Range(0, 30).Select(seed => PathGenerator.RollBoard(["plains", "hills"], 0, new Random(seed))).ToList();
 
         // Two biomes make 6 resource tiles (2 primary + 1 secondary each) and 6 site tiles; exactly one tile is removed.
-        Assert.All(boards, b => Assert.Equal(11, b.Count));
-        Assert.All(boards, b => Assert.InRange(b.Count(t => t.Content is TileContent.Primary or TileContent.Secondary), 5, 6));
-        Assert.All(boards, b => Assert.InRange(b.Count(t => t.Content is not (TileContent.Primary or TileContent.Secondary)), 5, 6));
+        Assert.All(boards, generated => Assert.Equal(11, generated.Count));
+        Assert.All(boards, generated => Assert.InRange(generated.Count(tile => tile.Content is TileContent.Primary or TileContent.Secondary), 5, 6));
+        Assert.All(boards, generated => Assert.InRange(generated.Count(tile => tile.Content is not (TileContent.Primary or TileContent.Secondary)), 5, 6));
     }
 
     [Fact]
@@ -164,7 +164,7 @@ public class PathTests
         };
 
         foreach (var biome in Biomes.All)
-            Assert.All(contents, c => Assert.InRange(MoveCosts.For(biome, c), ranges[biome.Tier].Min, ranges[biome.Tier].Max));
+            Assert.All(contents, content => Assert.InRange(MoveCosts.For(biome, content), ranges[biome.Tier].Min, ranges[biome.Tier].Max));
     }
 
     [Fact]
@@ -173,7 +173,7 @@ public class PathTests
         var contents = new[] { TileContent.Primary, TileContent.Town, TileContent.Village, TileContent.Castle, TileContent.WitchTower, TileContent.Citizens, TileContent.Hollows, TileContent.Beasts };
 
         foreach (var biome in Biomes.All)
-            Assert.All(contents, c => Assert.True(MoveCosts.For(biome, TileContent.Secondary) <= MoveCosts.For(biome, c)));
+            Assert.All(contents, content => Assert.True(MoveCosts.For(biome, TileContent.Secondary) <= MoveCosts.For(biome, content)));
     }
 
     [Theory]
@@ -196,7 +196,7 @@ public class PathTests
     {
         foreach (var biome in Biomes.All)
         {
-            var cheapestSite = Biomes.SitesOf(biome.Key).Min(c => MoveCosts.For(biome, c));
+            var cheapestSite = Biomes.SitesOf(biome.Key).Min(content => MoveCosts.For(biome, content));
             Assert.True(MoveCosts.For(biome, TileContent.Primary) <= cheapestSite);
         }
     }
@@ -206,6 +206,6 @@ public class PathTests
     {
         var board = GameService.ToBoard(["tundra:secondary", "tundra:beasts", "road:primary"]);
 
-        Assert.Equal([2, 5, 0], board.Select(t => t.Cost));
+        Assert.Equal([2, 5, 0], board.Select(tile => tile.Cost));
     }
 }

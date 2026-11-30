@@ -55,7 +55,7 @@ public class GamePlayer
     public List<string> DiscardSlugs { get; set; } = [];
 
     /// <summary>How much of each Loot this player carries, in LootKind order (Albion, Camlann, Celyddon, Camelot, Avalon).</summary>
-    public int[] Loot { get; set; } = new int[5];
+    public int[] Loot { get; set; } = new int[LootRules.KindCount];
 }
 
 /// <summary>A hero a player has chosen. Each hero can be chosen by only one player per game.</summary>

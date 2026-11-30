@@ -16,6 +16,9 @@ public class CardEffect
 
 public class ActionCard
 {
+    /// <summary>The slug of the Wound card, which every player's deck can hold.</summary>
+    public const string WoundSlug = "wound";
+
     public int Id { get; set; }
     public string Slug { get; set; } = "";
     public string Name { get; set; } = "";

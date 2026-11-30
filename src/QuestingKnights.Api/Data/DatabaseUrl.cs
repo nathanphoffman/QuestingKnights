@@ -4,6 +4,11 @@ namespace QuestingKnights.Api.Data;
 
 public static class DatabaseUrl
 {
+    private const int DefaultPostgresPort = 5432;
+
+    /// <summary>The user info is "user:password", so it has two parts.</summary>
+    private const int UserInfoParts = 2;
+
     /// <summary>
     /// Railway gives us DATABASE_URL like postgresql://user:pass@host:5432/db.
     /// Npgsql wants a key=value connection string, so convert when needed.
@@ -14,16 +19,16 @@ public static class DatabaseUrl
 
             return value;
 
-        var uri = new Uri(value);
-        var userInfo = uri.UserInfo.Split(':', 2);
+        var databaseUri = new Uri(value);
+        var userInfo = databaseUri.UserInfo.Split(':', UserInfoParts);
 
         return new NpgsqlConnectionStringBuilder
         {
-            Host = uri.Host,
-            Port = uri.Port > 0 ? uri.Port : 5432,
+            Host = databaseUri.Host,
+            Port = databaseUri.Port > 0 ? databaseUri.Port : DefaultPostgresPort,
             Username = Uri.UnescapeDataString(userInfo[0]),
             Password = userInfo.Length > 1 ? Uri.UnescapeDataString(userInfo[1]) : null,
-            Database = uri.AbsolutePath.TrimStart('/'),
+            Database = databaseUri.AbsolutePath.TrimStart('/'),
         }.ConnectionString;
     }
 }

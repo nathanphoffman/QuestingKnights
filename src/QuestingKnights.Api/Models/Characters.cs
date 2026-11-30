@@ -21,5 +21,5 @@ public static class Characters
         new("enid", "Enid", "F", "Steadfast wife of Geraint", "Endurance; bears wounds"),
     ];
 
-    public static Character? Find(string slug) => All.FirstOrDefault(c => c.Slug == slug);
+    public static Character? Find(string slug) => All.FirstOrDefault(character => character.Slug == slug);
 }

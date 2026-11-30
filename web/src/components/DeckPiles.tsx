@@ -4,7 +4,7 @@ import './deckPiles.css'
 
 /** Your draw pile (face down, how many are left) and your discard pile (the last card used on top). */
 export default function DeckPiles({ drawCount, discard }: { drawCount: number; discard: ActionCardData[] }) {
-  const top = discard[discard.length - 1]
+  const topCard = discard[discard.length - 1]
 
   return (
     <section className="piles" aria-label="Your deck and discard pile">
@@ -14,11 +14,11 @@ export default function DeckPiles({ drawCount, discard }: { drawCount: number; d
       </div>
       <div
         className="pile"
-        title={discard.length ? `Discarded: ${discard.map((c) => c.name).join(', ')}` : 'Nothing discarded yet'}
+        title={discard.length ? `Discarded: ${discard.map((card) => card.name).join(', ')}` : 'Nothing discarded yet'}
         aria-label={`Discard pile: ${discard.length} cards`}
       >
-        <div className={`pile-slot${top ? '' : ' empty'}`} aria-hidden="true">
-          {top && <span className="pile-face"><ActionCard card={top} /></span>}
+        <div className={`pile-slot${topCard ? '' : ' empty'}`} aria-hidden="true">
+          {topCard && <span className="pile-face"><ActionCard card={topCard} /></span>}
         </div>
         <span className="pile-label">Discard <b>{discard.length}</b></span>
       </div>

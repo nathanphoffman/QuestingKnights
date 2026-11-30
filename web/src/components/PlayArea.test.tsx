@@ -50,12 +50,12 @@ describe('dragging a played card', () => {
   beforeEach(() => vi.useFakeTimers())
   afterEach(() => vi.useRealTimers())
 
-  const drag = (to: { x: number; y: number }, release: { x: number; y: number }) => {
+  const drag = (target: { x: number; y: number }, release: { x: number; y: number }) => {
     const onTakeBack = vi.fn()
     render(<PlayArea played={played} onTakeBack={onTakeBack} confirmEnabled={false} onConfirm={() => {}} />)
     const button = screen.getByRole('button', { name: 'Take back Swift Blade' })
     fireEvent.pointerDown(button, { clientX: 0, clientY: 0, button: 0 })
-    fireEvent.pointerMove(button, { clientX: to.x, clientY: to.y })
+    fireEvent.pointerMove(button, { clientX: target.x, clientY: target.y })
     fireEvent.pointerUp(button, { clientX: release.x, clientY: release.y })
     fireEvent.click(button) // the browser sends a click after a drag too
 

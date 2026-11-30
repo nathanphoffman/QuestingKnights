@@ -8,7 +8,7 @@ import './monsterCard.css'
 const ELEMENT_GLYPH: Record<ElementType, GlyphName> = { physical: 'fist', fire: 'flame', ice: 'ice' }
 const ELEMENT_LABEL: Record<ElementType, string> = { physical: 'Physical', fire: 'Fire', ice: 'Ice' }
 
-const signed = (n: number) => (n < 0 ? `−${Math.abs(n)}` : `+${n}`)
+const signed = (value: number) => (value < 0 ? `−${Math.abs(value)}` : `+${value}`)
 
 function Roundel(props: {
   kind: string
@@ -35,14 +35,14 @@ function Mods({ mods, prefix }: { mods: StatModifier[]; prefix: string }) {
 
   return (
     <div className="gq-mods">
-      {mods.map((m) => (
+      {mods.map((modifier) => (
         <div
-          key={m.type}
-          className={`gq-mod ${m.type}`}
-          title={`${signed(m.value)} ${prefix}against ${ELEMENT_LABEL[m.type]}`}
+          key={modifier.type}
+          className={`gq-mod ${modifier.type}`}
+          title={`${signed(modifier.value)} ${prefix}against ${ELEMENT_LABEL[modifier.type]}`}
         >
-          {signed(m.value)}
-          <Glyph name={ELEMENT_GLYPH[m.type]} />
+          {signed(modifier.value)}
+          <Glyph name={ELEMENT_GLYPH[modifier.type]} />
         </div>
       ))}
 
@@ -51,10 +51,14 @@ function Mods({ mods, prefix }: { mods: StatModifier[]; prefix: string }) {
 }
 
 /** Puts the blood icon in front of the word "wounds" in rules text. */
+// split() keeps the matched word because of the brackets, so the word stays in the list; WOUND_WORD then spots it again.
+const WOUND_SPLIT = /(wounds?)/
+const WOUND_WORD = /^wounds?$/
+
 function rulesText(text: string): ReactNode {
-  return text.split(/(wounds?)/).map((part, i) =>
-    /^wounds?$/.test(part) ? (
-      <span key={i}>
+  return text.split(WOUND_SPLIT).map((part, index) =>
+    WOUND_WORD.test(part) ? (
+      <span key={index}>
         <Glyph name="blood" /> {part}
       </span>
     ) : (
@@ -65,8 +69,9 @@ function rulesText(text: string): ReactNode {
 
 export default function MonsterCard({ card }: { card: MonsterCardData }) {
   // Unique per card on the page so SVG gradients/patterns don't collide.
-  const uid = `gq${useId().replace(/[^a-zA-Z0-9]/g, '')}`
-  const Art = ART[card.artKey]
+  // useId() can contain colons, which are not safe inside an SVG id, so keep only letters and digits.
+  const uniqueId = `gq${useId().replace(/[^a-zA-Z0-9]/g, '')}`
+  const CardArt = ART[card.artKey]
 
   return (
     <div className="gq-card" role="img" aria-label={`Enemy card: ${card.name}`}>
@@ -97,22 +102,22 @@ export default function MonsterCard({ card }: { card: MonsterCardData }) {
         </div>
 
         <div className="gq-art">
-          {Art && <Art uid={uid} />}
+          {CardArt && <CardArt uid={uniqueId} />}
           <span className="gq-site">Site: {card.site}</span>
         </div>
 
         <div className="gq-rules">
           <div className="gq-kw">
-            {card.keywords.map((k) => (
-              <span key={k.name} title={`${k.name}: ${k.rules}`}>
-                {k.name}
+            {card.keywords.map((keyword) => (
+              <span key={keyword.name} title={`${keyword.name}: ${keyword.rules}`}>
+                {keyword.name}
               </span>
             ))}
 
           </div>
-          {card.keywords.map((k) => (
-            <p key={k.name}>
-              <b className="gq-kwd">{k.name}</b> — {rulesText(k.rules)}
+          {card.keywords.map((keyword) => (
+            <p key={keyword.name}>
+              <b className="gq-kwd">{keyword.name}</b> — {rulesText(keyword.rules)}
             </p>
           ))}
 
@@ -124,7 +129,7 @@ export default function MonsterCard({ card }: { card: MonsterCardData }) {
       <div className="gq-seal" title={`Flee: lose ${card.fleeRenownLoss} renown to run away`} role="img" aria-label={`Flee, lose ${card.fleeRenownLoss} renown`}>
         <svg viewBox="0 0 66 66">
           <defs>
-            <radialGradient id={`${uid}-wax`} cx="40%" cy="35%" r="70%">
+            <radialGradient id={`${uniqueId}-wax`} cx="40%" cy="35%" r="70%">
               <stop offset="0" stopColor="#c8392a" />
               <stop offset=".7" stopColor="#8e1f15" />
               <stop offset="1" stopColor="#5e120b" />
@@ -132,7 +137,7 @@ export default function MonsterCard({ card }: { card: MonsterCardData }) {
           </defs>
           <polygon
             points="66.2,33.0 62.3,38.2 62.7,43.8 61.8,49.6 55.8,52.2 53.3,57.2 49.6,61.8 43.2,61.0 38.5,64.1 33.0,66.2 27.8,62.3 22.2,62.7 16.4,61.8 13.8,55.8 8.8,53.3 4.2,49.6 5.0,43.2 1.9,38.5 -0.2,33.0 3.7,27.8 3.3,22.2 4.2,16.4 10.2,13.8 12.7,8.8 16.4,4.2 22.8,5.0 27.5,1.9 33.0,-0.2 38.2,3.7 43.8,3.3 49.6,4.2 52.2,10.2 57.2,12.7 61.8,16.4 61.0,22.8 64.1,27.5"
-            fill={`url(#${uid}-wax)`}
+            fill={`url(#${uniqueId}-wax)`}
             stroke="#4a0e08"
             strokeWidth=".8"
           />

@@ -6,6 +6,9 @@ import { errorMessage, login, register } from '../api/client'
 import { meKey, useMe } from '../auth/useMe'
 import { TABLE_BACKGROUND, vellumTheme } from '../theme'
 
+const MIN_USER_NAME_LENGTH = 3
+const MIN_PASSWORD_LENGTH = 8
+
 interface FormValues {
   userName: string
   email: string
@@ -24,8 +27,8 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
   } = useForm<FormValues>()
 
   const submit = useMutation({
-    mutationFn: (v: FormValues) =>
-      isLogin ? login(v.userName, v.password) : register(v.userName, v.email, v.password),
+    mutationFn: (values: FormValues) =>
+      isLogin ? login(values.userName, values.password) : register(values.userName, values.email, values.password),
     onSuccess: (user) => {
       queryClient.setQueryData(meKey, user)
       navigate('/', { replace: true })
@@ -45,7 +48,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
       <ThemeProvider theme={vellumTheme}>
       <Paper
         component="form"
-        onSubmit={handleSubmit((v) => submit.mutate(v))}
+        onSubmit={handleSubmit((values) => submit.mutate(values))}
         noValidate
         elevation={8}
         sx={{ p: 4, width: '100%', maxWidth: 400, color: '#2b1d12', border: '3px double #b8892b' }}
@@ -68,7 +71,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
             helperText={errors.userName?.message}
             {...field('userName', {
               required: 'Required',
-              ...(!isLogin && { minLength: { value: 3, message: 'At least 3 characters' } }),
+              ...(!isLogin && { minLength: { value: MIN_USER_NAME_LENGTH, message: `At least ${MIN_USER_NAME_LENGTH} characters` } }),
             })}
 
           />
@@ -93,7 +96,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
             helperText={errors.password?.message}
             {...field('password', {
               required: 'Required',
-              ...(!isLogin && { minLength: { value: 8, message: 'At least 8 characters' } }),
+              ...(!isLogin && { minLength: { value: MIN_PASSWORD_LENGTH, message: `At least ${MIN_PASSWORD_LENGTH} characters` } }),
             })}
 
           />

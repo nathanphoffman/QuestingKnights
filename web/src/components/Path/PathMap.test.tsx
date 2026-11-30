@@ -31,9 +31,9 @@ it('shows nothing before the game has a path', () => {
 it('draws a scene behind every biome the server can roll', () => {
   const keys = ['road', 'plains', 'hills', 'forest', 'coast', 'desert', 'mountains', 'swamp', 'tundra', 'wasteland']
 
-  const biome = (key: string): BiomeData => ({ key, name: key, tier: 'easy', primary: 'albion', secondary: 'avalon' })
-  const tiles = keys.slice(1).map((key, i) => ({ from: biome(keys[i]), to: biome(key) }))
+  const biome = (biomeKey: string): BiomeData => ({ key: biomeKey, name: biomeKey, tier: 'easy', primary: 'albion', secondary: 'avalon' })
+  const tiles = keys.slice(1).map((biomeKey, index) => ({ from: biome(keys[index]), to: biome(biomeKey) }))
   const { container } = render(<PathMap path={tiles} />)
   expect(container.querySelectorAll('.path-art')).toHaveLength(tiles.length * 2)
-  expect([...container.querySelectorAll('.path-art')].every((a) => a.childElementCount > 0)).toBe(true)
+  expect([...container.querySelectorAll('.path-art')].every((value) => value.childElementCount > 0)).toBe(true)
 })

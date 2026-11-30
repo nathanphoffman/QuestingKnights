@@ -46,10 +46,10 @@ export const HERO_PALETTE: Record<string, { fig: string; lt: string; mt: string;
 
 /** CSS variables that recolour a card frame to a hero's palette. */
 export function paletteStyle(slug: string | null | undefined): React.CSSProperties | undefined {
-  const c = slug ? HERO_PALETTE[slug] : undefined
+  const colours = slug ? HERO_PALETTE[slug] : undefined
 
-  return c
-    ? ({ '--fig': c.fig, '--fig-lt': c.lt, '--fig-mt': c.mt, '--fig-wash': c.wash } as React.CSSProperties)
+  return colours
+    ? ({ '--fig': colours.fig, '--fig-lt': colours.lt, '--fig-mt': colours.mt, '--fig-wash': colours.wash } as React.CSSProperties)
     : undefined
 }
 
@@ -83,3 +83,6 @@ export const HERO_SKILLS: Record<string, string[]> = {
   lynette: ['move'],
   enid: ['endurance', 'wounds'],
 }
+
+/** Who has a hero in the lobby: me, another player, or nobody. */
+export const STATUS = { MINE: 'mine', TAKEN: 'taken', FREE: 'free' } as const

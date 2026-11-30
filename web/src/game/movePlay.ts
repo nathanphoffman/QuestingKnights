@@ -1,4 +1,5 @@
 import type { ActionCardData } from '../api/types'
+import { PHASE } from './constants'
 
 export interface MovePlay {
   /** How much Move the card adds. */
@@ -13,7 +14,25 @@ export interface MovePlay {
  * can be played sideways and counts as 1.
  */
 export function moveValue(card: ActionCardData): MovePlay {
-  const move = card.effects.find((e) => e.type === 'move')
+  const move = card.effects.find((effect) => effect.type === 'move')
 
   return move ? { value: move.value, sideways: false } : { value: 1, sideways: true }
+}
+
+/** Adds up a list of numbers. */
+export function sumOf(values: number[]): number {
+  let total = 0
+
+  for (const value of values) total += value
+
+  return total
+}
+
+/** What a card in the bar is worth in a phase: Move for the move, its Recover for recovering, and just 1 to discard it. */
+export function playFor(card: ActionCardData, phase: string): MovePlay {
+  if (phase === PHASE.DISCARD) return { value: 1, sideways: false }
+
+  if (phase === PHASE.RECOVER) return { value: sumOf(card.effects.filter((effect) => effect.type === 'recover').map((effect) => effect.value)), sideways: false }
+
+  return moveValue(card)
 }

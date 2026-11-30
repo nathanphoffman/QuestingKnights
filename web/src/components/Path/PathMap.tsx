@@ -9,9 +9,9 @@ export default function PathMap({ path }: { path: PathTileData[] }) {
 
   return (
     <nav className="path-map" aria-label="The Quest ahead">
-      {path.map((tile, i) => (
+      {path.map((tile, index) => (
         <Fragment key={`${tile.from.key}-${tile.to.key}`}>
-          {i > 0 && <span className="path-arrow" aria-hidden="true">→</span>}
+          {index > 0 && <span className="path-arrow" aria-hidden="true">→</span>}
           <div className="path-tile" aria-label={`${tile.from.name} and ${tile.to.name}`}>
             <BiomeFace biome={tile.from} />
             <BiomeFace biome={tile.to} />

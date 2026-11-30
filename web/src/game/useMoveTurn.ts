@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import type { ActionCardData, BoardTileData } from '../api/types'
 import type { PlayedCard } from '../components/PlayArea'
-import { moveValue } from './movePlay'
-import { moveCost, tileStates, type TileState } from './movement'
+import { PHASE } from './constants'
+import { playFor, sumOf } from './movePlay'
+import { moveCost, TILE, tileStates, type TileState } from './movement'
 
 /** My turn: which knight has it, and where it is. Undefined when it is someone else's turn. */
 export interface MyTurn {
@@ -45,24 +46,25 @@ export function useMoveTurn(
   const [pending, setPending] = useState<{ hero: string; to: number } | null>(null)
   const [wander, setWander] = useState(false)
 
-  const phase = myTurn?.phase ?? 'move'
+  const phase = myTurn?.phase ?? PHASE.MOVE
   const endTile = board.length + 1
-  const inHand = (hand ?? []).filter((c) => !played.some((p) => p.card.slug === c.slug))
-  const recoverPoints = played.reduce((sum, p) => sum + (phase === 'recover' ? p.play.value : 0), 0)
-  const moveAvailable = phase !== 'move' ? 0 : played.reduce((sum, p) => sum + p.play.value, 0)
+  const inHand = (hand ?? []).filter((handCard) => !played.some((playedCard) => playedCard.card.slug === handCard.slug))
+  const barTotal = sumOf(played.map((playedCard) => playedCard.play.value))
+  const recoverPoints = phase === PHASE.RECOVER ? barTotal : 0
+  const moveAvailable = phase === PHASE.MOVE ? barTotal : 0
   const cardsPlayed = played.length > 0
 
   // Only the knight furthest back moves, and only on its owner's turn, in the move phase.
   // It stays locked until cards are played (a paid move) or Wander is chosen.
-  const mover = myTurn?.phase === 'move' ? myTurn.hero : undefined
+  const mover = myTurn?.phase === PHASE.MOVE ? myTurn.hero : undefined
   const wandering = wander && !cardsPlayed
   const unlocked = !!mover && (cardsPlayed || wandering)
-  const closed = { tiles: board.map((): TileState => 'none'), end: 'none' as TileState }
+  const closed = { tiles: board.map((): TileState => TILE.NONE), end: TILE.NONE as TileState }
   const open = mover && unlocked ? tileStates(positions[mover] ?? 0, board, moveAvailable, cardsPlayed, occupied) : closed
   // The end tile is a free move, so it is only offered when wandering, not when paying with cards.
-  const states = { tiles: open.tiles, end: wandering ? open.end : ('none' as TileState) }
+  const states = { tiles: open.tiles, end: wandering ? open.end : (TILE.NONE as TileState) }
 
-  const stateOf = (tile: number): TileState => (tile === endTile ? states.end : (states.tiles[tile - 1] ?? 'none'))
+  const stateOf = (tile: number): TileState => (tile === endTile ? states.end : (states.tiles[tile - 1] ?? TILE.NONE))
 
   /** What the placed move costs in Move: nothing for a wander or the end tile. */
   const costOfPending = pending
@@ -73,33 +75,31 @@ export function useMoveTurn(
   const toggleWander = () => {
     if (cardsPlayed || !mover) return
     setPending(null)
-    setWander((w) => !w)
+    setWander((current) => !current)
   }
 
-  const pendingReady = pending !== null && stateOf(pending.to) !== 'none'
+  const pendingReady = pending !== null && stateOf(pending.to) !== TILE.NONE
 
   const playCard = (slug: string) => {
-    const card = inHand.find((c) => c.slug === slug)
+    const card = inHand.find((handCard) => handCard.slug === slug)
 
     if (!card) return
     setPending(null)
     setWander(false)
 
     // In the recover phase only Recover cards count, for what they say. In the discard phase the cards are just the ones to discard.
-    if (phase === 'recover' && !card.effects.some((e) => e.type === 'recover')) return
-    const recoverValue = card.effects.filter((e) => e.type === 'recover').reduce((sum, e) => sum + e.value, 0)
-    const play = phase === 'discard' ? { value: 1, sideways: false } : phase === 'recover' ? { value: recoverValue, sideways: false } : moveValue(card)
-    setPlayed((p) => [...p, { card, play }])
+    if (phase === PHASE.RECOVER && !card.effects.some((effect) => effect.type === 'recover')) return
+    setPlayed((current) => [...current, { card, play: playFor(card, phase) }])
   }
 
   const takeBack = (slug: string) => {
     setPending(null)
-    setPlayed((p) => p.filter((x) => x.card.slug !== slug))
+    setPlayed((current) => current.filter((playedCard) => playedCard.card.slug !== slug))
   }
 
   /** One of my knights was dropped on a tile. Returns true (keep it there) only if that tile is open to it. */
   const dropPawn = (hero: string, tile: number) => {
-    if (!mover || hero !== mover || stateOf(tile) === 'none') return false
+    if (!mover || hero !== mover || stateOf(tile) === TILE.NONE) return false
     setPending({ hero, to: tile })
 
     return true
@@ -109,16 +109,16 @@ export function useMoveTurn(
   const confirmMove = () => {
     if (!pending || !pendingReady) return
     // The end tile doesn't use the cards, so none are sent.
-    onMove(pending.hero, pending.to, pending.to === endTile ? [] : played.map((p) => p.card.slug))
+    onMove(pending.hero, pending.to, pending.to === endTile ? [] : played.map((playedCard) => playedCard.card.slug))
   }
 
   /** Spend the Recover in the bar on drawing or removing wounds. */
-  const spendRecover = (mode: 'draw' | 'wounds') => onRecover(mode, played.map((p) => p.card.slug))
+  const spendRecover = (mode: 'draw' | 'wounds') => onRecover(mode, played.map((playedCard) => playedCard.card.slug))
 
   const skipRecover = () => onRecover('skip', [])
 
   /** End the turn, discarding the cards in the bar. */
-  const endTurn = () => onEndTurn(played.map((p) => p.card.slug))
+  const endTurn = () => onEndTurn(played.map((playedCard) => playedCard.card.slug))
 
   /** Empty the bar and put the placed knight down: the move or the turn is done. */
   const clear = () => {

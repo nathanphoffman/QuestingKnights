@@ -6,10 +6,10 @@ import type { BoardTileData } from '../api/types'
  * So landing on a tile costing 5 three spaces ahead costs 3 + 5 = 8, and a tile of cost 0 one space ahead costs just 1.
  * You can only move forward. Returns null when a paid move is not allowed (the end tile is not paid for, see `tileStates`).
  */
-export function moveCost(from: number, to: number, tiles: BoardTileData[]): number | null {
-  if (to <= from || to < 1 || to > tiles.length) return null
+export function moveCost(from: number, target: number, tiles: BoardTileData[]): number | null {
+  if (target <= from || target < 1 || target > tiles.length) return null
 
-  return to - from + tiles[to - 1].cost
+  return target - from + tiles[target - 1].cost
 }
 
 /**
@@ -19,6 +19,9 @@ export function moveCost(from: number, to: number, tiles: BoardTileData[]): numb
  * - 'none': it can't be landed on (behind, blocked by another knight, or too dear for the cards played).
  */
 export type TileState = 'pay' | 'free' | 'none'
+
+/** The three tile states, so the words are written once. */
+export const TILE = { PAY: 'pay', FREE: 'free', NONE: 'none' } as const
 
 export interface TileStates {
   /** One per board tile (index 0 is tile 1). */
@@ -33,16 +36,16 @@ export interface TileStates {
  */
 export function tileStates(from: number, tiles: BoardTileData[], available: number, cardsPlayed: boolean, occupied: ReadonlySet<number>): TileStates {
   return {
-    tiles: tiles.map((_, i): TileState => {
-      const position = i + 1
+    tiles: tiles.map((_, index): TileState => {
+      const position = index + 1
 
-      if (position <= from || occupied.has(position)) return 'none'
+      if (position <= from || occupied.has(position)) return TILE.NONE
 
-      if (!cardsPlayed) return 'free'
+      if (!cardsPlayed) return TILE.FREE
       const cost = moveCost(from, position, tiles)
 
-      return cost !== null && cost <= available ? 'pay' : 'none'
+      return cost !== null && cost <= available ? TILE.PAY : TILE.NONE
     }),
-    end: from <= tiles.length ? 'free' : 'none',
+    end: from <= tiles.length ? TILE.FREE : TILE.NONE,
   }
 }

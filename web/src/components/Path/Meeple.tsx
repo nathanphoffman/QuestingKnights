@@ -18,7 +18,7 @@ function Figure({ colour }: { colour: string }) {
   )
 }
 
-interface Drag { x: number; y: number; w: number; h: number; home: { x: number; y: number }; returning: boolean }
+interface Drag { left: number; top: number; width: number; height: number; home: { left: number; top: number }; returning: boolean }
 
 /**
  * A little knight pawn in a player's colour. Pick it up and drag it anywhere on screen. When you let go,
@@ -32,51 +32,51 @@ export default function Meeple({ colour, label, draggable = true, active = false
   /** True for the knight that moves next: it glows. */
   active?: boolean
   /** Called with where the pointer was let go. Return true if the pawn was placed there; otherwise it slides back. */
-  onRelease?: (x: number, y: number) => boolean
+  onRelease?: (pointerX: number, pointerY: number) => boolean
 }) {
-  const ref = useRef<SVGSVGElement>(null)
-  const grab = useRef({ dx: 0, dy: 0 })
+  const elementRef = useRef<SVGSVGElement>(null)
+  const grab = useRef({ offsetX: 0, offsetY: 0 })
   const timer = useRef<number>(undefined)
   const [drag, setDrag] = useState<Drag | null>(null)
 
   useEffect(() => () => window.clearTimeout(timer.current), [])
 
-  const down = (e: React.PointerEvent<SVGSVGElement>) => {
-    if (!draggable || e.button !== 0 || drag) return
-    const r = ref.current!.getBoundingClientRect()
-    grab.current = { dx: e.clientX - r.left, dy: e.clientY - r.top }
-    e.currentTarget.setPointerCapture?.(e.pointerId)
-    setDrag({ x: r.left, y: r.top, w: r.width, h: r.height, home: { x: r.left, y: r.top }, returning: false })
+  const down = (pointerEvent: React.PointerEvent<SVGSVGElement>) => {
+    if (!draggable || pointerEvent.button !== 0 || drag) return
+    const rect = elementRef.current!.getBoundingClientRect()
+    grab.current = { offsetX: pointerEvent.clientX - rect.left, offsetY: pointerEvent.clientY - rect.top }
+    pointerEvent.currentTarget.setPointerCapture?.(pointerEvent.pointerId)
+    setDrag({ left: rect.left, top: rect.top, width: rect.width, height: rect.height, home: { left: rect.left, top: rect.top }, returning: false })
   }
 
-  const move = (e: React.PointerEvent<SVGSVGElement>) => {
-    setDrag((d) => (d && !d.returning ? { ...d, x: e.clientX - grab.current.dx, y: e.clientY - grab.current.dy } : d))
+  const move = (pointerEvent: React.PointerEvent<SVGSVGElement>) => {
+    setDrag((dragState) => (dragState && !dragState.returning ? { ...dragState, left: pointerEvent.clientX - grab.current.offsetX, top: pointerEvent.clientY - grab.current.offsetY } : dragState))
   }
 
-  const release = (x?: number, y?: number) => {
+  const release = (pointerX?: number, pointerY?: number) => {
     if (!drag || drag.returning) return
 
-    if (x !== undefined && y !== undefined && onRelease?.(x, y)) {
+    if (pointerX !== undefined && pointerY !== undefined && onRelease?.(pointerX, pointerY)) {
       setDrag(null)
 
       return
     }
 
-    setDrag({ ...drag, x: drag.home.x, y: drag.home.y, returning: true })
+    setDrag({ ...drag, left: drag.home.left, top: drag.home.top, returning: true })
     timer.current = window.setTimeout(() => setDrag(null), RETURN_MS)
   }
 
   return (
     <>
       <svg
-        ref={ref}
-        className={`meeple${drag ? ' lifted' : ''}${draggable ? '' : ' fixed'}${active ? ' active' : ''}`}
+        ref={elementRef}
+        className={['meeple', drag && 'lifted', !draggable && 'fixed', active && 'active'].filter(Boolean).join(' ')}
         viewBox="0 0 30 40"
         role="img"
         aria-label={label}
         onPointerDown={down}
         onPointerMove={move}
-        onPointerUp={(e) => release(e.clientX, e.clientY)}
+        onPointerUp={(pointerEvent) => release(pointerEvent.clientX, pointerEvent.clientY)}
         onPointerCancel={() => release()}
       >
         <title>{label}</title>
@@ -89,7 +89,7 @@ export default function Meeple({ colour, label, draggable = true, active = false
             viewBox="0 0 30 40"
             aria-hidden="true"
             style={{
-              left: drag.x, top: drag.y, width: drag.w, height: drag.h,
+              left: drag.left, top: drag.top, width: drag.width, height: drag.height,
               transition: drag.returning ? `left ${RETURN_MS}ms ease-out, top ${RETURN_MS}ms ease-out` : undefined,
             }}
 

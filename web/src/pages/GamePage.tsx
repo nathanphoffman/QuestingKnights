@@ -12,7 +12,7 @@ export default function GamePage() {
   useGameLive()
   const queryClient = useQueryClient()
   const { data: game, isPending, isError, refetch } = useGame()
-  const join = useMutation({ mutationFn: joinGame, onSuccess: (g) => queryClient.setQueryData(gameKey, g) })
+  const join = useMutation({ mutationFn: joinGame, onSuccess: (nextGame) => queryClient.setQueryData(gameKey, nextGame) })
 
   // Being on the lobby screen means you are in the game.
   const needsJoin = game?.status === 'lobby' && !game.joined

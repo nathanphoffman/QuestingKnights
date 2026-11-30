@@ -9,7 +9,7 @@ const tile = (biome: BiomeData, content: TileContent = 'primary', cost = 1, toke
 
 it('shows the tiles in the order given, left to right', () => {
   render(<Board tiles={[tile(plains), tile(plains, 'town'), tile(hills), tile(plains, 'secondary'), tile(hills, 'citizens'), tile(hills, 'castle')]} />)
-  expect(screen.getAllByRole('listitem').map((li) => li.getAttribute('aria-label')))
+  expect(screen.getAllByRole('listitem').map((listItem) => listItem.getAttribute('aria-label')))
     .toEqual(['Start', 'Plains: primary', 'Plains: town', 'Hills: primary', 'Plains: secondary', 'Hills: citizens', 'Hills: castle', 'Great Deed'])
 })
 
@@ -23,15 +23,15 @@ describe('the random resource token on each tile', () => {
 
 describe('knights follow the server', () => {
   it('stands each knight on the tile the server says it is on', () => {
-    const ann = { ...player('1', 'Ann', 0, ['arthur', 'merlin']), positions: { arthur: 1, merlin: 0 } }
-    render(<Board tiles={[tile(plains), tile(hills)]} players={[ann]} />)
+    const seatedPlayer = { ...player('1', 'Ann', 0, ['arthur', 'merlin']), positions: { arthur: 1, merlin: 0 } }
+    render(<Board tiles={[tile(plains), tile(hills)]} players={[seatedPlayer]} />)
     expect(screen.getByLabelText('Start').querySelectorAll('.meeple')).toHaveLength(1)
     expect(screen.getByLabelText('Plains: primary').querySelector('[aria-label="Ann: Arthur"]')).not.toBeNull()
   })
 
   it('shows a placed knight on its new tile instead of where the server has it', () => {
-    const ann = { ...player('1', 'Ann', 0, ['arthur', 'merlin']), positions: { arthur: 0, merlin: 0 } }
-    render(<Board tiles={[tile(plains), tile(hills)]} players={[ann]} positions={{ arthur: 2 }} />)
+    const seatedPlayer = { ...player('1', 'Ann', 0, ['arthur', 'merlin']), positions: { arthur: 0, merlin: 0 } }
+    render(<Board tiles={[tile(plains), tile(hills)]} players={[seatedPlayer]} positions={{ arthur: 2 }} />)
     expect(screen.getByLabelText('Hills: primary').querySelector('[aria-label="Ann: Arthur"]')).not.toBeNull()
   })
 })
@@ -45,8 +45,8 @@ describe('the Move cost on each tile', () => {
 })
 
 describe('the icon on each tile', () => {
-  const iconOf = (t: BoardTileData) => {
-    render(<Board tiles={[t]} />)
+  const iconOf = (dragged: BoardTileData) => {
+    render(<Board tiles={[dragged]} />)
 
     return screen.getAllByRole('listitem')[1].querySelector('.tile-disc svg')!
   }
@@ -131,29 +131,29 @@ it('always ends the board with the Great Deed tile', () => {
 })
 
 describe('the Great Deeds on the ending tile', () => {
-  const deedsAt = (day?: number) => {
-    render(<Board tiles={[tile(hills), tile(plains)]} players={[]} day={day} />)
+  const deedsAt = (questDay?: number) => {
+    render(<Board tiles={[tile(hills), tile(plains)]} players={[]} day={questDay} />)
 
     return screen.getByLabelText('Great Deed')
   }
 
   it('offers the same four deeds, scaled to day 1 by default', () => {
-    const end = deedsAt()
-    expect(end).toHaveTextContent('Fight monsters lvl 1+2')
-    expect(end).toHaveTextContent('Offering: 5 random resources')
-    expect(end).toHaveTextContent('2 Events')
-    expect(end).toHaveTextContent('Rest: free deck reshuffle')
+    const endTile = deedsAt()
+    expect(endTile).toHaveTextContent('Fight monsters lvl 1+2')
+    expect(endTile).toHaveTextContent('Offering: 5 random resources')
+    expect(endTile).toHaveTextContent('2 Events')
+    expect(endTile).toHaveTextContent('Rest: free deck reshuffle')
   })
 
   it('scales the offering and the events with the day', () => {
-    const end = deedsAt(3)
-    expect(end).toHaveTextContent('Offering: 15 random resources')
-    expect(end).toHaveTextContent('6 Events')
+    const endTile = deedsAt(3)
+    expect(endTile).toHaveTextContent('Offering: 15 random resources')
+    expect(endTile).toHaveTextContent('6 Events')
   })
 
   it.each([[1, '1+2'], [2, '1+2+3'], [3, '1+1+2+2+3'], [4, '1+1+2+2+3+3'], [5, '1+1+2+2+3+3']])(
-    'lines up the monsters for day %i as %s', (day, monsters) => {
-      expect(deedsAt(day)).toHaveTextContent(`Fight monsters lvl ${monsters}`)
+    'lines up the monsters for day %i as %s', (questDay, monsters) => {
+      expect(deedsAt(questDay)).toHaveTextContent(`Fight monsters lvl ${monsters}`)
     })
 })
 
@@ -187,7 +187,7 @@ describe('reach and knights on tiles', () => {
   it('shows every tile normally when there is no reach information', () => {
     render(<Board tiles={tiles} />)
     const slots = screen.getAllByRole('listitem').slice(1, 4)
-    slots.forEach((s) => { expect(s).not.toHaveClass('dim'); expect(s).not.toHaveClass('reach') })
+    slots.forEach((slot) => { expect(slot).not.toHaveClass('dim'); expect(slot).not.toHaveClass('reach') })
   })
 
   it('stands a knight on the tile it has moved to, and off the start tile', () => {
@@ -253,8 +253,8 @@ describe('the end tile', () => {
   const tiles = [tile(plains), tile(hills)]
 
   it('shows the knights that have reached it', () => {
-    const ann = { ...player('1', 'Ann', 0, ['arthur', 'merlin']), positions: { arthur: 3, merlin: 0 } } // 2 board tiles, so the end is 3
-    render(<Board tiles={tiles} players={[ann]} />)
+    const seatedPlayer = { ...player('1', 'Ann', 0, ['arthur', 'merlin']), positions: { arthur: 3, merlin: 0 } } // 2 board tiles, so the end is 3
+    render(<Board tiles={tiles} players={[seatedPlayer]} />)
     expect(screen.getByLabelText('Great Deed').querySelector('[aria-label="Ann: Arthur"]')).not.toBeNull()
     expect(screen.getByLabelText('Start').querySelector('[aria-label="Ann: Merlin"]')).not.toBeNull()
   })
@@ -263,8 +263,8 @@ describe('the end tile', () => {
     const onPawnDrop = vi.fn(() => true)
     const mine = { ...player('1', 'Ann', 0, ['arthur', 'merlin']), isMe: true }
     render(<Board tiles={tiles} players={[mine]} onPawnDrop={onPawnDrop} turnHero="arthur" />)
-    const end = screen.getByLabelText('Great Deed')
-    document.elementsFromPoint = () => [end]
+    const endTile = screen.getByLabelText('Great Deed')
+    document.elementsFromPoint = () => [endTile]
     const knight = screen.getByLabelText('Ann: Arthur')
     fireEvent.pointerDown(knight, { clientX: 0, clientY: 0, button: 0 })
     fireEvent.pointerMove(knight, { clientX: 400, clientY: 50 })

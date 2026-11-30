@@ -10,12 +10,21 @@ const Icon = ({ id, className }: { id: string; className?: string }) => (
   </svg>
 )
 
+// Sizes of the art's drawing box and how big it is shown, for an ordinary card and for an Ultimate.
+const ART_BOX = 120
+const ART_PX = 118
+const ULTIMATE_ART_BOX = 160
+const ULTIMATE_ART_PX = 162
+
+// Matches {name} or *word*. The brackets make split() keep what it matched, so the markers stay in the list of parts.
+const RULES_MARKUP = /(\{\w+\}|\*[^*]+\*)/
+
 /** Turns rules text into elements: {blood} -> icon, *word* -> italics. */
 function richText(text: string): ReactNode {
-  return text.split(/(\{\w+\}|\*[^*]+\*)/).map((part, i) => {
-    if (part.startsWith('{')) return <Icon key={i} id={`a-${part.slice(1, -1)}`} className="in" />
+  return text.split(RULES_MARKUP).map((part, index) => {
+    if (part.startsWith('{')) return <Icon key={index} id={`a-${part.slice(1, -1)}`} className="in" />
 
-    if (part.startsWith('*')) return <i key={i}>{part.slice(1, -1)}</i>
+    if (part.startsWith('*')) return <i key={index}>{part.slice(1, -1)}</i>
 
     return part
   })
@@ -45,8 +54,10 @@ export default function ActionCard({ card }: { card: ActionCardData }) {
   const secondMeta = second ? TYPE_META[second.type] : null
   const packet = card.packet ? { name: HERO_NAME[card.packet] ?? card.packet, glyph: HERO_EMBLEM[card.packet] ?? 'a-harp' } : null
   const artId = (isUltimate && ULTIMATE_ART[first.type]) || meta.art
-  const artSize = isUltimate && ULTIMATE_ART[first.type] ? 160 : 120
-  const roundelTitle = card.effects.map((e) => `${TYPE_META[e.type].label} ${e.value}`).join(' or ')
+  const hasUltimateArt = isUltimate && !!ULTIMATE_ART[first.type]
+  const artSize = hasUltimateArt ? ULTIMATE_ART_BOX : ART_BOX
+  const artPx = hasUltimateArt ? ULTIMATE_ART_PX : ART_PX
+  const roundelTitle = card.effects.map((effect) => `${TYPE_META[effect.type].label} ${effect.value}`).join(' or ')
 
   return (
     <div className={classes} style={style} role="img" aria-label={card.name}>
@@ -93,7 +104,7 @@ export default function ActionCard({ card }: { card: ActionCardData }) {
           ) : (
             <svg
               viewBox={`0 0 ${artSize} ${artSize}`}
-              style={{ width: artSize === 160 ? 162 : 118, height: artSize === 160 ? 162 : 118 }}
+              style={{ width: artPx, height: artPx }}
             >
               <use href={`#${artId}`} />
             </svg>

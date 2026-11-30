@@ -92,45 +92,45 @@ it('plays the focused card with Enter', () => {
 
 describe('snapping to the play bar', () => {
   // A bar whose bottom edge is at y = 300.
-  const bar = () => {
-    const el = document.createElement('section')
-    el.getBoundingClientRect = () => ({ bottom: 300, top: 200, left: 0, right: 800, width: 800, height: 100, x: 0, y: 200, toJSON: () => ({}) })
-    const ref = createRef<HTMLElement>() as { current: HTMLElement | null }
-    ref.current = el
+  const playBar = () => {
+    const element = document.createElement('section')
+    element.getBoundingClientRect = () => ({ bottom: 300, top: 200, left: 0, right: 800, width: 800, height: 100, x: 0, y: 200, toJSON: () => ({}) })
+    const elementRef = createRef<HTMLElement>() as { current: HTMLElement | null }
+    elementRef.current = element
 
-    return { el, ref }
+    return { el: element, ref: elementRef }
   }
 
-  const dragTo = (x: number, y: number, onPlay = vi.fn(), ref = bar()) => {
-    render(<Hand cards={cards} onPlay={onPlay} dropZone={ref.ref} />)
+  const dragTo = (pointerX: number, pointerY: number, onPlay = vi.fn(), elementRef = playBar()) => {
+    render(<Hand cards={cards} onPlay={onPlay} dropZone={elementRef.ref} />)
     const first = screen.getByLabelText('Swift Blade').closest('.hand-card')!
     fireEvent.pointerDown(first, { clientX: 100, clientY: 600, button: 0 })
-    fireEvent.pointerMove(first, { clientX: x, clientY: y })
+    fireEvent.pointerMove(first, { clientX: pointerX, clientY: pointerY })
 
-    return { first, onPlay, ...ref, release: () => fireEvent.pointerUp(first, { clientX: x, clientY: y }) }
+    return { first, onPlay, ...elementRef, release: () => fireEvent.pointerUp(first, { clientX: pointerX, clientY: pointerY }) }
   }
 
   it('plays a card let go a little below the bar', () => {
-    const t = dragTo(100, 360) // 60px below the bar, inside the 80px margin
-    t.release()
-    expect(t.onPlay).toHaveBeenCalledWith('a')
+    const dragged = dragTo(100, 360) // 60px below the bar, inside the 80px margin
+    dragged.release()
+    expect(dragged.onPlay).toHaveBeenCalledWith('a')
   })
 
   it('does not play a card let go well below the bar', () => {
-    const t = dragTo(100, 450)
-    t.release()
-    expect(t.onPlay).not.toHaveBeenCalled()
+    const dragged = dragTo(100, 450)
+    dragged.release()
+    expect(dragged.onPlay).not.toHaveBeenCalled()
   })
 
   it('lights up the bar while a card is close enough, and stops when let go', () => {
-    const t = dragTo(100, 340)
-    expect(t.el).toHaveClass('drop-ready')
-    t.release()
-    expect(t.el).not.toHaveClass('drop-ready')
+    const dragged = dragTo(100, 340)
+    expect(dragged.el).toHaveClass('drop-ready')
+    dragged.release()
+    expect(dragged.el).not.toHaveClass('drop-ready')
   })
 
   it('does not light up the bar when the card is far from it', () => {
-    const t = dragTo(100, 500)
-    expect(t.el).not.toHaveClass('drop-ready')
+    const dragged = dragTo(100, 500)
+    expect(dragged.el).not.toHaveClass('drop-ready')
   })
 })

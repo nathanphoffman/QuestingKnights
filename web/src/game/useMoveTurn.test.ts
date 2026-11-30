@@ -7,7 +7,7 @@ const biome = { key: 'plains', name: 'Plains', tier: 'easy', primary: 'celyddon'
 const tile = (cost: number): BoardTileData => ({ biome, content: 'primary', cost, token: null })
 // Costs from the start: 2, 4, 8. The end tile is position 4.
 const board = [tile(1), tile(2), tile(5)]
-const END = 4
+const END_POSITION = 4
 
 const card = (slug: string, type: 'move' | 'attack', value: number): ActionCardData => ({
   id: 1, slug, name: slug, packet: 'tristan', variant: 'standard', effects: [{ type, value }],
@@ -177,11 +177,11 @@ describe('the end tile', () => {
     const { result } = setup()
     act(() => result.current.toggleWander())
     let kept = false
-    act(() => { kept = result.current.dropPawn('arthur', END) })
+    act(() => { kept = result.current.dropPawn('arthur', END_POSITION) })
     expect(kept).toBe(true)
     expect(result.current.costOfPending).toBe(0)
     act(() => result.current.confirmMove())
-    expect(onMove).toHaveBeenCalledWith('arthur', END, [])
+    expect(onMove).toHaveBeenCalledWith('arthur', END_POSITION, [])
   })
 })
 

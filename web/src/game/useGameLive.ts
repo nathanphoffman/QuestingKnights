@@ -1,6 +1,7 @@
 import { HubConnectionBuilder, LogLevel } from '@microsoft/signalr'
 import { useQueryClient } from '@tanstack/react-query'
 import { useEffect } from 'react'
+import { RECONNECT_DELAYS_MS, RESTART_DELAY_MS } from './constants'
 import { gameKey } from './useGame'
 
 /**
@@ -15,7 +16,7 @@ export function useGameLive() {
     let retry: ReturnType<typeof setTimeout> | undefined
     const connection = new HubConnectionBuilder()
       .withUrl('/hubs/game')
-      .withAutomaticReconnect([0, 1000, 3000, 5000, 10000])
+      .withAutomaticReconnect(RECONNECT_DELAYS_MS)
       .configureLogging(LogLevel.Warning)
       .build()
 
@@ -30,7 +31,7 @@ export function useGameLive() {
     // The first connect can fail if the API is still starting; keep trying.
     const start = () =>
       connection.start().catch(() => {
-        if (!disposed) retry = setTimeout(start, 2000)
+        if (!disposed) retry = setTimeout(start, RESTART_DELAY_MS)
       })
 
     void start()

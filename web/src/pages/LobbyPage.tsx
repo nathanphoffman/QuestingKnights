@@ -3,19 +3,26 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { errorMessage, leaveGame, logout, pickHero, startGame, unpickHero } from '../api/client'
 import type { GameState } from '../api/types'
 import CharacterCard from '../components/Character/CharacterCard'
-import { seatColour } from '../components/Character/heroMeta'
+import { seatColour, STATUS } from '../components/Character/heroMeta'
 import { meKey, useMe } from '../auth/useMe'
 import { gameKey } from '../game/useGame'
 import { TABLE_BACKGROUND } from '../theme'
 
 const NEED = 2
 
+/** Who has a hero: me, someone else, or nobody. */
+function statusOf(mine: boolean, takenBy: string | null | undefined) {
+  if (mine) return STATUS.MINE
+
+  return takenBy ? STATUS.TAKEN : STATUS.FREE
+}
+
 /** Everyone chooses 2 heroes here. Heroes other players have taken are locked. */
 export default function LobbyPage({ game }: { game: GameState }) {
   const queryClient = useQueryClient()
   const { data: me } = useMe()
 
-  const setGame = (g: GameState) => queryClient.setQueryData(gameKey, g)
+  const setGame = (nextGame: GameState) => queryClient.setQueryData(gameKey, nextGame)
 
   const toggle = useMutation({
     mutationFn: ({ slug, mine }: { slug: string; mine: boolean }) => (mine ? unpickHero(slug) : pickHero(slug)),
@@ -36,15 +43,15 @@ export default function LobbyPage({ game }: { game: GameState }) {
     },
   })
 
-  const myself = game.players.find((p) => p.isMe)
+  const myself = game.players.find((player) => player.isMe)
   const myHeroes = myself?.heroes ?? []
   const full = myHeroes.length >= NEED
-  const owners = new Map(game.players.map((p) => [p.userId, p]))
-  const waitingOn = game.players.filter((p) => !p.ready && !p.isMe)
+  const owners = new Map(game.players.map((player) => [player.userId, player]))
+  const waitingOn = game.players.filter((player) => !player.ready && !player.isMe)
 
   const hint = !game.joined ? 'Joining the game...'
     : myHeroes.length < NEED ? `Choose ${NEED - myHeroes.length} more hero${NEED - myHeroes.length === 1 ? '' : 'es'}.`
-    : waitingOn.length > 0 ? `Waiting for ${waitingOn.map((p) => p.userName).join(', ')} to choose.`
+    : waitingOn.length > 0 ? `Waiting for ${waitingOn.map((player) => player.userName).join(', ')} to choose.`
     : 'Everyone is ready.'
 
   const error = toggle.error ?? start.error
@@ -92,7 +99,7 @@ export default function LobbyPage({ game }: { game: GameState }) {
                 <CharacterCard
                   key={hero.slug}
                   hero={hero}
-                  status={mine ? 'mine' : hero.takenBy ? 'taken' : 'free'}
+                  status={statusOf(mine, hero.takenBy)}
                   takenByName={owner?.userName}
                   takenByColour={owner ? seatColour(owner.seat) : undefined}
                   full={full}
@@ -116,21 +123,21 @@ export default function LobbyPage({ game }: { game: GameState }) {
             {game.players.length} of {game.maxPlayers} players have joined
           </Typography>
 
-          {game.players.map((p) => (
-            <Box key={p.userId} sx={{ display: 'flex', alignItems: 'center', gap: 1.2, py: 1, borderBottom: '1px solid #d9c393' }}>
-              <Box sx={{ width: 14, height: 14, borderRadius: '50%', bgcolor: seatColour(p.seat), flex: 'none' }} />
+          {game.players.map((player) => (
+            <Box key={player.userId} sx={{ display: 'flex', alignItems: 'center', gap: 1.2, py: 1, borderBottom: '1px solid #d9c393' }}>
+              <Box sx={{ width: 14, height: 14, borderRadius: '50%', bgcolor: seatColour(player.seat), flex: 'none' }} />
               <Box sx={{ flexGrow: 1, minWidth: 0 }}>
                 <Typography sx={{ fontWeight: 600 }} noWrap>
-                  {p.userName}{p.isMe ? ' (you)' : ''}
+                  {player.userName}{player.isMe ? ' (you)' : ''}
                 </Typography>
                 <Typography variant="body2" sx={{ opacity: 0.85 }}>
-                  {p.heroes.length === 0
+                  {player.heroes.length === 0
                     ? 'choosing...'
-                    : p.heroes.map((s) => game.characters.find((c) => c.slug === s)?.name).join(' & ')}
+                    : player.heroes.map((cardSlug) => game.characters.find((hero) => hero.slug === cardSlug)?.name).join(' & ')}
                 </Typography>
               </Box>
-              <Typography aria-label={p.ready ? 'Ready' : 'Not ready'} sx={{ color: p.ready ? '#2f5130' : '#8e2318' }}>
-                {p.ready ? '✓' : '…'}
+              <Typography aria-label={player.ready ? 'Ready' : 'Not ready'} sx={{ color: player.ready ? '#2f5130' : '#8e2318' }}>
+                {player.ready ? '✓' : '…'}
               </Typography>
             </Box>
           ))}

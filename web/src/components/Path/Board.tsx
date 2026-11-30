@@ -1,5 +1,5 @@
 import type { BoardTileData, PlayerState } from '../../api/types'
-import type { TileStates } from '../../game/movement'
+import { TILE, type TileStates } from '../../game/movement'
 import { HERO_NAME, seatColour } from '../Character/heroMeta'
 import LootIcon from '../Loot/LootIcon'
 import { LOOT } from '../Loot/lootMeta'
@@ -18,10 +18,23 @@ interface Pawn {
   position: number
 }
 
+/** The extra class each tile state gives its slot: lit gold (pay), lit white (free) or greyed out (none). */
+const TILE_CLASS = { [TILE.PAY]: ' reach', [TILE.FREE]: ' free', [TILE.NONE]: ' dim' }
+
+/** The slot class for a board tile. No states at all means show every tile normally. */
+const tileClass = (states: TileStates | undefined, index: number) => (states === undefined ? '' : TILE_CLASS[states.tiles[index]])
+
+/** The slot class for the end tile, which is either free to move to or greyed out. */
+function endClass(states: TileStates | undefined): string {
+  if (states === undefined) return ''
+
+  return states.end === TILE.FREE ? ' free' : ' dim'
+}
+
 /** The board tile under a screen point, as its position (1 is the first board tile), or null. */
-function tileAt(x: number, y: number): number | null {
-  for (const el of document.elementsFromPoint?.(x, y) ?? []) {
-    const tile = el.closest('[data-tile]')
+function tileAt(pointerX: number, pointerY: number): number | null {
+  for (const element of document.elementsFromPoint?.(pointerX, pointerY) ?? []) {
+    const tile = element.closest('[data-tile]')
 
     if (tile) return Number(tile.getAttribute('data-tile'))
   }
@@ -41,17 +54,17 @@ interface PawnProps {
 function Pawns({ pawns, canMove, onDrop, glowHero, className }: PawnProps & { pawns: Pawn[]; className: string }) {
   return (
     <div className={className}>
-      {pawns.map((p) => (
+      {pawns.map((pawn) => (
         <Meeple
-          key={p.key}
-          colour={p.colour}
-          label={p.label}
-          draggable={canMove(p)}
-          active={p.hero === glowHero}
-          onRelease={(x, y) => {
-            const tile = tileAt(x, y)
+          key={pawn.key}
+          colour={pawn.colour}
+          label={pawn.label}
+          draggable={canMove(pawn)}
+          active={pawn.hero === glowHero}
+          onRelease={(pointerX, pointerY) => {
+            const tile = tileAt(pointerX, pointerY)
 
-            return tile !== null && !!onDrop?.(p.hero, tile)
+            return tile !== null && !!onDrop?.(pawn.hero, tile)
           }}
 
         />
@@ -107,25 +120,25 @@ interface BoardProps {
 
 /** The game board: a start tile, then tiles from the first two biomes of the Quest in random order, then the ending tile. */
 export default function Board({ tiles, players = [], day = 1, positions = {}, states, onPawnDrop, pendingHero, turnHero, locked = false }: BoardProps) {
-  const pawns: Pawn[] = players.flatMap((p) =>
-    p.heroes.map((hero) => ({
+  const pawns: Pawn[] = players.flatMap((player) =>
+    player.heroes.map((hero) => ({
       hero,
-      key: `${p.userId}-${hero}`,
-      colour: seatColour(p.seat),
-      label: `${p.userName}: ${HERO_NAME[hero] ?? hero}`,
-      mine: p.isMe,
-      position: positions[hero] ?? p.positions?.[hero] ?? 0,
+      key: `${player.userId}-${hero}`,
+      colour: seatColour(player.seat),
+      label: `${player.userName}: ${HERO_NAME[hero] ?? hero}`,
+      mine: player.isMe,
+      position: positions[hero] ?? player.positions?.[hero] ?? 0,
     })),
   )
 
   // With no drop handler every knight can be picked up and just slides back. With one, only your knight that moves next can, and not while locked.
   const pawnProps: PawnProps = {
-    canMove: (p) => !onPawnDrop || (!locked && p.mine && p.hero === turnHero),
+    canMove: (pawn) => !onPawnDrop || (!locked && pawn.mine && pawn.hero === turnHero),
     onDrop: onPawnDrop,
     glowHero: turnHero,
   }
 
-  const at = (position: number) => pawns.filter((p) => p.position === position)
+  const pawnsAt = (position: number) => pawns.filter((pawn) => pawn.position === position)
 
   return (
     <main className="board-area">
@@ -133,14 +146,14 @@ export default function Board({ tiles, players = [], day = 1, positions = {}, st
         <p className="board-empty">The table awaits...</p>
       ) : (
         <ol className="board" aria-label="The board">
-          <StartTile pawns={at(0)} {...pawnProps} />
-          {tiles.map((tile, i) => {
-            const here = at(i + 1)
-            const state = states === undefined ? '' : states.tiles[i] === 'pay' ? ' reach' : states.tiles[i] === 'free' ? ' free' : ' dim'
+          <StartTile pawns={pawnsAt(0)} {...pawnProps} />
+          {tiles.map((tile, index) => {
+            const here = pawnsAt(index + 1)
+            const state = tileClass(states, index)
 
             return (
-              <li key={i} className={`board-slot${state}`} data-tile={i + 1} aria-label={`${tile.biome.name}: ${tile.content}`}>
-                <div className={`path-half board-tile${here.some((p) => p.hero === pendingHero) ? ' pending' : ''}`} data-tier={tile.biome.tier}>
+              <li key={index} className={`board-slot${state}`} data-tile={index + 1} aria-label={`${tile.biome.name}: ${tile.content}`}>
+                <div className={`path-half board-tile${here.some((pawn) => pawn.hero === pendingHero) ? ' pending' : ''}`} data-tier={tile.biome.tier}>
                   <BiomeArt biomeKey={tile.biome.key} />
                   {tile.token && (
                     <span className="tile-token" title={`Random resource token: ${LOOT[tile.token].name}`}>
@@ -159,8 +172,8 @@ export default function Board({ tiles, players = [], day = 1, positions = {}, st
           <EndTile
             day={day}
             position={tiles.length + 1}
-            pawns={at(tiles.length + 1)}
-            state={states === undefined ? '' : states.end === 'free' ? ' free' : ' dim'}
+            pawns={pawnsAt(tiles.length + 1)}
+            state={endClass(states)}
             {...pawnProps}
           />
         </ol>

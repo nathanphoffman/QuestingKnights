@@ -9,9 +9,12 @@ public class GameRuleException(string message) : Exception(message);
 
 public record PlayerState(string UserId, string UserName, bool IsMe, int Seat, string[] Heroes, bool Ready);
 public record CharacterState(string Slug, string Name, string Gender, string Epithet, string Focus, string? TakenBy);
+public record BiomeState(string Key, string Name, string Tier, string Primary, string Secondary);
+/// <summary>One tile of the path map: a biome and the one after it. The last biome has no tile of its own.</summary>
+public record PathTileState(BiomeState From, BiomeState To);
 public record GameState(
     Guid Id, string Status, bool Joined, string MyUserId, int MaxPlayers, bool CanStart,
-    PlayerState[] Players, CharacterState[] Characters);
+    PlayerState[] Players, CharacterState[] Characters, PathTileState[] Path, BiomeState[] Board);
 
 public static class HandDealer
 {
@@ -120,6 +123,8 @@ public class GameService(AppDbContext db)
         foreach (var player in game.Players)
             player.HandCardSlugs = HandDealer.Deal(pool, HandDealer.StartingHandSize, Random.Shared);
 
+        game.RouteBiomes = PathGenerator.Roll(Random.Shared);
+        game.BoardBiomes = PathGenerator.RollBoard(game.RouteBiomes, Random.Shared);
         game.Status = GameStatus.Started;
         await db.SaveChangesAsync(ct);
     }
@@ -184,6 +189,20 @@ public class GameService(AppDbContext db)
                 p.Picks.OrderBy(c => c.PickedUtc).Select(c => c.CharacterSlug).ToArray(),
                 p.Picks.Count == HeroesPerPlayer)).ToArray(),
             Characters.All.Select(c => new CharacterState(
-                c.Slug, c.Name, c.Gender, c.Epithet, c.Focus, owner.GetValueOrDefault(c.Slug))).ToArray());
+                c.Slug, c.Name, c.Gender, c.Epithet, c.Focus, owner.GetValueOrDefault(c.Slug))).ToArray(),
+            ToPath(game.RouteBiomes),
+            ToBiomes(game.BoardBiomes));
     }
+
+    /// <summary>Overlapping pairs of the route: Plains, Hills, Forest, Swamp, Wasteland gives Plains+Hills, Hills+Forest, Forest+Swamp, Swamp+Wasteland.</summary>
+    public static PathTileState[] ToPath(IReadOnlyList<string> route)
+    {
+        var biomes = ToBiomes(route);
+        return biomes.Zip(biomes.Skip(1), (from, to) => new PathTileState(from, to)).ToArray();
+    }
+
+    public static BiomeState[] ToBiomes(IReadOnlyList<string> keys) =>
+        keys.Select(Biomes.Find).OfType<Biome>().Select(b =>
+            new BiomeState(b.Key, b.Name, b.Tier.ToString().ToLowerInvariant(),
+                b.Primary.ToString().ToLowerInvariant(), b.Secondary.ToString().ToLowerInvariant())).ToArray();
 }

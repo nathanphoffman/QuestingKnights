@@ -32,6 +32,11 @@ export default function CharacterCard({ hero, status, takenByName, takenByColour
       aria-label={label}
       title={label}
     >
+      {status === 'mine' && (
+        <span className="hero-check" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5" /></svg>
+        </span>
+      )}
       <span className="hero-frame">
         <span className="hero-emblem" aria-hidden="true">
           <svg><use href={`#${HERO_EMBLEM[hero.slug] ?? 'gq-crown'}`} /></svg>

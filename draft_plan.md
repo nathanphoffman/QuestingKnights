@@ -1,4 +1,4 @@
-# Grail Quest: Draft Plan (working title)
+# Questing Knights: Draft Plan (working title)
 
 Reference only. This is the game brief as given, with open questions collected in one place and notes on how it maps to the current code. Nothing here is built unless the "Where the code is today" section says so.
 
@@ -34,11 +34,30 @@ Five types. A player carries at most 5 in total. Loot carries over between maps.
 - Sites are laid out as a path. The rearmost pawn always takes the next turn. Ties: **OPEN**.
 - On your turn, move one pawn forward to any space by paying that space's Move cost, then take that space's action.
 - Spaces cost more in harsher biomes (three costs per biome):
-  - Gentle (Farmland, Meadows): 1, 2, 5
-  - Middling (Forest, Hills): 2, 4, 7
-  - Dire (Mountains, Fens): 3, 5, 10 at most
+  - Easy (Road, Plains, Hills, Forest, Coast): 1, 2, 5
+  - Middling (Desert, Mountains, Swamp): 2, 4, 7
+  - Ultra (Tundra, Wasteland): 3, 5, 10 at most
+- Each biome has a primary and a secondary Loot colour (see Biomes below).
 - A space no one has visited yet carries a free Loot for the first visitor.
 - Dangers block the path until cleared. They are never placed on a biome's steepest space.
+
+### Biomes
+Each Loot colour is the primary of exactly one biome and the secondary of exactly one biome in each group (easy, and middling plus ultra).
+
+| Tier | Biome | Primary | Secondary |
+|---|---|---|---|
+| Easy | Road | Camelot (gold, Command) | Celyddon (green, Move) |
+| Easy | Plains | Celyddon (green, Move) | Camelot (gold, Command) |
+| Easy | Hills | Albion (white, Block) | Camlann (red, Attack) |
+| Easy | Forest | Camlann (red, Attack) | Avalon (blue, Recover) |
+| Easy | Coast | Avalon (blue, Recover) | Albion (white, Block) |
+| Middling | Desert | Camelot (gold, Command) | Camlann (red, Attack) |
+| Middling | Mountains | Albion (white, Block) | Camelot (gold, Command) |
+| Middling | Swamp | Celyddon (green, Move) | Avalon (blue, Recover) |
+| Ultra | Tundra | Avalon (blue, Recover) | Albion (white, Block) |
+| Ultra | Wasteland | Camlann (red, Attack) | Celyddon (green, Move) |
+
+**Path map:** when the game starts, roll 3 different easy biomes then 2 different hard ones (middling or ultra), in that order. The map shows overlapping pairs, so Plains, Hills, Forest, Swamp, Wasteland gives Plains & Hills, Hills & Forest, Forest & Swamp, Swamp & Wasteland. Each tile shows each biome's primary Loot big on top and its secondary small below.
 
 ## Sites
 Full list **OPEN**.
@@ -83,15 +102,17 @@ The fellowship wins if its total renown meets the target for its player count. T
 6. Celyddon's name is tentative.
 7. Number of maps in a Quest, and what a "Great Deed" is mechanically.
 8. Spaces per biome beyond the three costs listed, and how Dangers are placed.
+9. Whether the path map's 5 biomes are one map or the whole Quest (see question 7).
 
 ## Where the code is today
 Built so far (see the repo):
 
 - Login, a database, and a hand of cards on screen with drag-to-reorder and hold-Shift full-screen view.
+- A path map under the header when a game starts, showing the biome pairs and their Loot colours. Nothing is playable on it yet.
 - A card template for action cards (standard, hybrid, Ultimate, Wound) and one monster card (the Red Dragon).
 - The hand is **5 random cards from 7 sample cards**. It is not yet drawn from a real 30-card deck.
 
-Not built: decks and discards, turns, the map and pawns, Loot, combat, Recover, wounds and scars, companions, scoring, rooms or multiplayer.
+Not built: decks and discards, turns, pawns on the map, Loot, combat, Recover, wounds and scars, companions, scoring, rooms or multiplayer.
 
 ## Rough implications for the codebase (suggestions, not decisions)
 - **Game state lives on the server.** Hand, deck, discard, wounds, Loot, pawn positions and the Scar pile should be server-owned so players cannot cheat. Clients send intents ("play this card sideways", "move pawn 2 to space 5") and receive the new state.

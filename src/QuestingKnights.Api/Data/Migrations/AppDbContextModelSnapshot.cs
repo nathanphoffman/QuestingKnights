@@ -325,11 +325,19 @@ namespace QuestingKnights.Api.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.PrimitiveCollection<List<string>>("BoardBiomes")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
                     b.Property<DateTime>("CreatedUtc")
                         .HasColumnType("timestamp with time zone");
 
                     b.Property<bool?>("IsActive")
                         .HasColumnType("boolean");
+
+                    b.PrimitiveCollection<List<string>>("RouteBiomes")
+                        .IsRequired()
+                        .HasColumnType("text[]");
 
                     b.Property<string>("Status")
                         .IsRequired()

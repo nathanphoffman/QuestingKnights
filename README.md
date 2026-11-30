@@ -1,4 +1,4 @@
-# Grail Quest
+# Questing Knights
 
 ASP.NET Core (.NET 10) + EF Core + PostgreSQL backend, React + TypeScript (Vite) frontend, one Docker image.
 

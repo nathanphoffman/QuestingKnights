@@ -45,6 +45,14 @@
 .hero-mine { transform: translateY(-6px); box-shadow: 0 0 0 3px #7bc67a, 0 12px 28px rgba(0, 0, 0, .55); }
 .hero-mine .hero-foot { background: #2f5130; color: #e6c867; border-top-color: #e6c867; }
 
+/* Big tick in the corner so a chosen hero is obvious at a glance. */
+.hero-check {
+  position: absolute; top: -14px; right: -14px; z-index: 2; width: 52px; height: 52px; border-radius: 50%;
+  background: #2f8f3a; border: 3px solid #f7eed6; box-shadow: 0 3px 8px rgba(0, 0, 0, .5);
+  display: grid; place-items: center;
+}
+.hero-check svg { width: 32px; height: 32px; fill: none; stroke: #fff; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+
 /* Taken by someone else: dimmed and locked, with their colour on the foot. */
 .hero-taken { cursor: not-allowed; filter: saturate(.4) brightness(.7); box-shadow: 0 0 0 3px var(--owner), 0 5px 14px rgba(0, 0, 0, .35); }
 .hero-taken .hero-foot { background: #3a3a3a; color: #f1f1f1; border-top-color: #777; }

@@ -51,7 +51,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
       >
         <Stack spacing={2.5}>
           <Typography variant="h3" component="h1" align="center" sx={{ color: '#8e2318' }}>
-            Grail Quest
+            Questing Knights
           </Typography>
           <Typography align="center" sx={{ fontStyle: 'italic', mt: '-8px !important' }}>
             {isLogin ? 'Sign in to join the table' : 'Create your knight'}

@@ -75,6 +75,22 @@ export interface HeroState {
   takenBy: string | null
 }
 
+export type LootKind = 'albion' | 'camlann' | 'celyddon' | 'camelot' | 'avalon'
+
+export interface BiomeData {
+  key: string
+  name: string
+  tier: 'easy' | 'middling' | 'ultra'
+  primary: LootKind
+  secondary: LootKind
+}
+
+/** One tile of the path map: a biome and the one that follows it. */
+export interface PathTileData {
+  from: BiomeData
+  to: BiomeData
+}
+
 export interface GameState {
   id: string
   status: 'lobby' | 'started' | 'finished'
@@ -84,4 +100,8 @@ export interface GameState {
   canStart: boolean
   players: PlayerState[]
   characters: HeroState[]
+  /** The Quest's route as overlapping pairs of biomes. Empty until the game starts. */
+  path: PathTileData[]
+  /** The 12 board tiles, left to right: 6 of the Quest's first biome and 6 of its second, shuffled. */
+  board: BiomeData[]
 }

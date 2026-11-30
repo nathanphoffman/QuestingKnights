@@ -4,6 +4,8 @@ import { endGame, errorMessage, fetchHand, logout } from '../api/client'
 import type { GameState } from '../api/types'
 import { meKey, useMe } from '../auth/useMe'
 import Hand from '../components/Hand'
+import Board from '../components/Path/Board'
+import PathMap from '../components/Path/PathMap'
 import { gameKey } from '../game/useGame'
 import { TABLE_BACKGROUND } from '../theme'
 
@@ -47,7 +49,7 @@ export default function TablePage({ game }: { game: GameState }) {
       <AppBar position="static" color="transparent" elevation={0} sx={{ borderBottom: '1px solid #b8892b' }}>
         <Toolbar sx={{ gap: 2 }}>
           <Typography variant="h5" sx={{ flexGrow: 1, fontFamily: "'UnifrakturMaguntia', serif" }}>
-            Grail Quest
+            Questing Knights
           </Typography>
           <Typography>{myHeroes}</Typography>
           <Typography sx={{ opacity: 0.7 }}>Sir {me?.userName}</Typography>
@@ -60,10 +62,9 @@ export default function TablePage({ game }: { game: GameState }) {
         </Toolbar>
       </AppBar>
 
-      {/* The table. Nothing happens here yet. */}
-      <Box sx={{ flexGrow: 1, display: 'grid', placeItems: 'center', opacity: 0.5 }}>
-        <Typography sx={{ fontStyle: 'italic' }}>The table awaits...</Typography>
-      </Box>
+      <PathMap path={game.path} />
+
+      <Board tiles={game.board} />
 
       {hand.isPending && <CircularProgress sx={{ alignSelf: 'center', mb: 4 }} />}
       {hand.isError && <Alert severity="error" sx={{ m: 2 }}>{errorMessage(hand.error)}</Alert>}

@@ -2,7 +2,7 @@ namespace QuestingKnights.Api.Models;
 
 public enum GameStatus { Lobby, Started, Finished }
 
-/// <summary>One game of Grail Quest. For now there is a single shared game at a time.</summary>
+/// <summary>One game of Questing Knights. For now there is a single shared game at a time.</summary>
 public class Game
 {
     public Guid Id { get; set; }
@@ -11,6 +11,10 @@ public class Game
     public bool? IsActive { get; set; } = true;
     public DateTime CreatedUtc { get; set; } = DateTime.UtcNow;
     public List<GamePlayer> Players { get; set; } = [];
+    /// <summary>Keys of the biomes on this game's Quest, in order. Empty until the game starts.</summary>
+    public List<string> RouteBiomes { get; set; } = [];
+    /// <summary>Biome of each of the 12 board tiles, left to right. Empty until the game starts.</summary>
+    public List<string> BoardBiomes { get; set; } = [];
 }
 
 public class GamePlayer

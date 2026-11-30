@@ -57,7 +57,7 @@ export default function LobbyPage({ game }: { game: GameState }) {
       <AppBar position="static" color="transparent" elevation={0} sx={{ borderBottom: '1px solid #b8892b' }}>
         <Toolbar>
           <Typography variant="h5" sx={{ flexGrow: 1, fontFamily: "'UnifrakturMaguntia', serif" }}>
-            Grail Quest
+            Questing Knights
           </Typography>
           <Typography sx={{ mr: 2 }}>Sir {me?.userName}</Typography>
           <Button color="primary" variant="outlined" onClick={() => leave.mutate()}>

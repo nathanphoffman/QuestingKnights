@@ -1,0 +1,76 @@
+using QuestingKnights.Api.Models;
+using QuestingKnights.Api.Services;
+
+namespace QuestingKnights.Tests;
+
+public class PathTests
+{
+    [Fact]
+    public void A_roll_has_three_different_easy_biomes_then_two_different_hard_ones()
+    {
+        for (var seed = 0; seed < 50; seed++)
+        {
+            var route = PathGenerator.Roll(new Random(seed)).Select(k => Biomes.Find(k)!).ToList();
+
+            Assert.Equal(5, route.Count);
+            Assert.Equal(5, route.Select(b => b.Key).Distinct().Count());
+            Assert.All(route.Take(3), b => Assert.Equal(BiomeTier.Easy, b.Tier));
+            Assert.All(route.Skip(3), b => Assert.NotEqual(BiomeTier.Easy, b.Tier));
+        }
+    }
+
+    [Fact]
+    public void Tiles_are_overlapping_pairs_of_the_route()
+    {
+        var tiles = GameService.ToPath(["plains", "hills", "forest", "swamp", "wasteland"]);
+
+        Assert.Equal(
+            ["plains+hills", "hills+forest", "forest+swamp", "swamp+wasteland"],
+            tiles.Select(t => $"{t.From.Key}+{t.To.Key}"));
+    }
+
+    [Fact]
+    public void An_unstarted_game_has_no_path()
+    {
+        Assert.Empty(GameService.ToPath([]));
+    }
+
+    [Fact]
+    public void Each_loot_is_primary_once_and_secondary_once_in_both_groups()
+    {
+        foreach (var group in new[] { Biomes.All.Where(b => b.Tier == BiomeTier.Easy), Biomes.All.Where(b => b.Tier != BiomeTier.Easy) })
+        {
+            var biomes = group.ToList();
+            Assert.Equal(5, biomes.Select(b => b.Primary).Distinct().Count());
+            Assert.Equal(5, biomes.Select(b => b.Secondary).Distinct().Count());
+            Assert.All(biomes, b => Assert.NotEqual(b.Primary, b.Secondary));
+        }
+    }
+
+    [Fact]
+    public void The_board_has_six_tiles_of_each_of_the_first_two_biomes()
+    {
+        var board = PathGenerator.RollBoard(["plains", "hills", "forest", "swamp", "wasteland"], new Random(3));
+
+        Assert.Equal(12, board.Count);
+        Assert.Equal(6, board.Count(k => k == "plains"));
+        Assert.Equal(6, board.Count(k => k == "hills"));
+    }
+
+    [Fact]
+    public void The_board_order_is_random()
+    {
+        var orders = Enumerable.Range(0, 20)
+            .Select(seed => string.Join(",", PathGenerator.RollBoard(["plains", "hills"], new Random(seed))))
+            .Distinct();
+
+        Assert.True(orders.Count() > 1);
+    }
+
+    [Fact]
+    public void An_unstarted_game_has_no_board()
+    {
+        Assert.Empty(PathGenerator.RollBoard([], new Random(1)));
+        Assert.Empty(GameService.ToBiomes([]));
+    }
+}

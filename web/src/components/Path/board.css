@@ -1,0 +1,19 @@
+/* The middle of the screen: 12 thin tall tiles in one row, read left to right. Two rows of six on narrow screens. */
+.board-area { flex: 1 1 0; min-height: 0; overflow: auto; display: grid; place-items: center; padding: 16px; }
+.board-empty { font-style: italic; opacity: .5; }
+.board {
+  list-style: none; margin: 0; padding: 0; width: min(1400px, 100%);
+  display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 10px;
+}
+@media (max-width: 900px) { .board { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
+.board-slot { display: block; }
+
+/* Big tiles show just the scene with the two Loot icons small at the bottom. The name is on the list item for screen readers. */
+.path-half.board-tile {
+  width: 100%; min-height: 0; aspect-ratio: 3 / 5; padding: 0 0 8px;
+  flex-direction: row; justify-content: center; align-items: flex-end; gap: 4px;
+  border: 3px solid #b8892b; border-radius: 10px; overflow: hidden; box-shadow: 0 6px 16px rgba(0, 0, 0, .5);
+}
+.board-tile .path-primary { width: 36%; height: auto; aspect-ratio: 1; padding: 5%; margin: 0; }
+.board-tile .path-secondary { width: 26%; height: auto; aspect-ratio: 1; padding: 4%; margin: 0; }
+.board-tile .path-name { display: none; }

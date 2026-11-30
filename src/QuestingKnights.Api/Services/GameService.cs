@@ -12,9 +12,11 @@ public record CharacterState(string Slug, string Name, string Gender, string Epi
 public record BiomeState(string Key, string Name, string Tier, string Primary, string Secondary);
 /// <summary>One tile of the path map: a biome and the one after it. The last biome has no tile of its own.</summary>
 public record PathTileState(BiomeState From, BiomeState To);
+/// <summary>One board tile: its biome and what it holds (primary, secondary, or a site such as town).</summary>
+public record BoardTileState(BiomeState Biome, string Content, int Cost);
 public record GameState(
     Guid Id, string Status, bool Joined, string MyUserId, int MaxPlayers, bool CanStart,
-    PlayerState[] Players, CharacterState[] Characters, PathTileState[] Path, BiomeState[] Board);
+    PlayerState[] Players, CharacterState[] Characters, PathTileState[] Path, BoardTileState[] Board);
 
 public static class HandDealer
 {
@@ -124,7 +126,8 @@ public class GameService(AppDbContext db)
             player.HandCardSlugs = HandDealer.Deal(pool, HandDealer.StartingHandSize, Random.Shared);
 
         game.RouteBiomes = PathGenerator.Roll(Random.Shared);
-        game.BoardBiomes = PathGenerator.RollBoard(game.RouteBiomes, MaxPlayers - game.Players.Count, Random.Shared);
+        game.BoardBiomes = PathGenerator.RollBoard(game.RouteBiomes, MaxPlayers - game.Players.Count, Random.Shared)
+            .Select(t => t.ToString()).ToList();
         game.Status = GameStatus.Started;
         await db.SaveChangesAsync(ct);
     }
@@ -191,7 +194,7 @@ public class GameService(AppDbContext db)
             Characters.All.Select(c => new CharacterState(
                 c.Slug, c.Name, c.Gender, c.Epithet, c.Focus, owner.GetValueOrDefault(c.Slug))).ToArray(),
             ToPath(game.RouteBiomes),
-            ToBiomes(game.BoardBiomes));
+            ToBoard(game.BoardBiomes));
     }
 
     /// <summary>Overlapping pairs of the route: Plains, Hills, Forest, Swamp, Wasteland gives Plains+Hills, Hills+Forest, Forest+Swamp, Swamp+Wasteland.</summary>
@@ -200,6 +203,12 @@ public class GameService(AppDbContext db)
         var biomes = ToBiomes(route);
         return biomes.Zip(biomes.Skip(1), (from, to) => new PathTileState(from, to)).ToArray();
     }
+
+    public static BoardTileState[] ToBoard(IReadOnlyList<string> stored) =>
+        stored.Select(BoardTile.Parse)
+            .Select(t => (Tile: t, Biome: Biomes.Find(t.Biome)))
+            .Where(x => x.Biome is not null)
+            .Select(x => new BoardTileState(ToBiomes([x.Tile.Biome])[0], x.Tile.Content, MoveCosts.For(x.Biome!, x.Tile.Content))).ToArray();
 
     public static BiomeState[] ToBiomes(IReadOnlyList<string> keys) =>
         keys.Select(Biomes.Find).OfType<Biome>().Select(b =>

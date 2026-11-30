@@ -29,6 +29,82 @@ public static class Biomes
     ];
 
     public static Biome? Find(string key) => All.FirstOrDefault(b => b.Key == key);
+
+    /// <summary>The 3 site tiles each biome has (see draft_plan.md). The other 3 of its 6 tiles are resources.</summary>
+    public static IReadOnlyList<string> SitesOf(string biomeKey) => Sites.GetValueOrDefault(biomeKey, []);
+
+    private static readonly Dictionary<string, string[]> Sites = new()
+    {
+        ["road"] = [TileContent.Village, TileContent.Citizens, TileContent.Town],
+        ["plains"] = [TileContent.Town, TileContent.Village, TileContent.Citizens],
+        ["hills"] = [TileContent.Castle, TileContent.Hollows, TileContent.Citizens],
+        ["forest"] = [TileContent.Citizens, TileContent.Town, TileContent.Hollows],
+        ["coast"] = [TileContent.Village, TileContent.Citizens, TileContent.Castle],
+        ["desert"] = [TileContent.Town, TileContent.Hollows, TileContent.Citizens],
+        ["mountains"] = [TileContent.Castle, TileContent.Beasts, TileContent.Town],
+        ["swamp"] = [TileContent.WitchTower, TileContent.Hollows, TileContent.Village],
+        ["tundra"] = [TileContent.Beasts, TileContent.Village, TileContent.Town],
+        ["wasteland"] = [TileContent.Castle, TileContent.Beasts, TileContent.WitchTower],
+    };
+}
+
+/// <summary>What a board tile holds. Resource tiles carry a free Loot; the rest are sites.</summary>
+public static class TileContent
+{
+    public const string Primary = "primary";
+    public const string Secondary = "secondary";
+    public const string Town = "town";
+    public const string Village = "village";
+    public const string Castle = "castle";
+    public const string WitchTower = "witch-tower";
+    public const string Citizens = "citizens";
+    public const string Hollows = "hollows";
+    public const string Beasts = "beasts";
+}
+
+/// <summary>
+/// What it costs to move onto a tile. Each tier of biome has three costs (see draft_plan.md); a tile uses one of them by what it holds.
+/// </summary>
+public static class MoveCosts
+{
+    /// <summary>The cost of a secondary resource tile in every biome: the cheapest thing on the board.</summary>
+    public const int SecondaryResource = 1;
+
+    private static int[] TierCosts(BiomeTier tier) => tier switch
+    {
+        BiomeTier.Easy => [1, 2, 5],
+        BiomeTier.Middling => [2, 4, 7],
+        _ => [3, 5, 10],
+    };
+
+    /// <summary>
+    /// Secondary resource: always 1. Primary resource: the biome's lowest cost. Friendly sites (Town, Village, Castle):
+    /// its middle cost. Fights and the Witch Tower: its highest cost.
+    /// </summary>
+    public static int For(Biome biome, string content)
+    {
+        var costs = TierCosts(biome.Tier);
+        return content switch
+        {
+            TileContent.Secondary => SecondaryResource,
+            TileContent.Primary => costs[0],
+            TileContent.Town or TileContent.Village or TileContent.Castle => costs[1],
+            _ => costs[2],
+        };
+    }
+}
+
+/// <summary>One tile of the board. Stored as "biome:content", e.g. "plains:town".</summary>
+public record BoardTile(string Biome, string Content)
+{
+    public override string ToString() => $"{Biome}:{Content}";
+
+    /// <summary>Reads a stored tile. Older games stored just the biome, which is treated as a primary resource tile.</summary>
+    public static BoardTile Parse(string stored)
+    {
+        var parts = stored.Split(':', 2);
+        return new BoardTile(parts[0], parts.Length > 1 ? parts[1] : TileContent.Primary);
+    }
 }
 
 public static class PathGenerator
@@ -49,20 +125,23 @@ public static class PathGenerator
         return [.. easy.Take(EasyCount), .. hard.Take(HardCount)];
     }
 
-    public const int TilesPerBiome = 5;
     public const int TilesCutPerEmptySeat = 2;
     public const int MinBoardTiles = 4;
 
     /// <summary>
-    /// The game board: 5 tiles of the Quest's first biome and 5 of its second, in a random order
-    /// (so the same biome can come several times in a row or be spread out). One random tile is removed,
-    /// then 2 more for every empty seat (a seat nobody is playing), but never going below 4 tiles.
-    /// With every seat full that leaves 9 tiles.
+    /// The game board. Each of the Quest's first two biomes has 6 tiles: 2 primary resource, 1 secondary resource
+    /// and its 3 sites. All 12 are shuffled together (so a biome can come several times in a row or be spread out).
+    /// One random tile is removed, then 2 more for every empty seat (a seat nobody is playing), but never going
+    /// below 4 tiles. With every seat full that leaves 11 tiles.
     /// </summary>
-    public static List<string> RollBoard(IReadOnlyList<string> route, int emptySeats, Random rng)
+    public static List<BoardTile> RollBoard(IReadOnlyList<string> route, int emptySeats, Random rng)
     {
         if (route.Count < 2) return [];
-        var tiles = Enumerable.Repeat(route[0], TilesPerBiome).Concat(Enumerable.Repeat(route[1], TilesPerBiome)).ToList();
+        var tiles = route.Take(2)
+            .SelectMany(biome => new[] { TileContent.Primary, TileContent.Primary, TileContent.Secondary }
+                .Concat(Biomes.SitesOf(biome))
+                .Select(content => new BoardTile(biome, content)))
+            .ToList();
         rng.Shuffle(CollectionsMarshal.AsSpan(tiles));
 
         var cut = 1 + TilesCutPerEmptySeat * Math.Max(0, emptySeats);

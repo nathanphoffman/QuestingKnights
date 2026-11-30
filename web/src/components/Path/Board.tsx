@@ -1,9 +1,9 @@
-import type { BiomeData, PlayerState } from '../../api/types'
+import type { BoardTileData, PlayerState } from '../../api/types'
 import { HERO_NAME, seatColour } from '../Character/heroMeta'
 import BiomeArt from './BiomeArt'
-import BiomeFace from './BiomeFace'
 import GreatDeeds from './GreatDeeds'
 import Meeple from './Meeple'
+import TileIcon from './TileIcon'
 import './board.css'
 
 /** The first tile: a campfire, with two knights (one per hero) for every player waiting on it. */
@@ -36,9 +36,9 @@ function EndTile({ day }: { day: number }) {
   )
 }
 
-/** The game board: a start tile, then the first two biomes of the Quest, 5 tiles each in random order with one removed, left to right. */
+/** The game board: a start tile, then tiles from the first two biomes of the Quest in random order, then the ending tile. */
 /** `day` is how far along the Quest the fellowship is. It is always 1 for now. */
-export default function Board({ tiles, players = [], day = 1 }: { tiles: BiomeData[]; players?: PlayerState[]; day?: number }) {
+export default function Board({ tiles, players = [], day = 1 }: { tiles: BoardTileData[]; players?: PlayerState[]; day?: number }) {
   return (
     <main className="board-area">
       {tiles.length === 0 ? (
@@ -46,9 +46,13 @@ export default function Board({ tiles, players = [], day = 1 }: { tiles: BiomeDa
       ) : (
         <ol className="board" aria-label="The board">
           <StartTile players={players} />
-          {tiles.map((biome, i) => (
-            <li key={i} className="board-slot" aria-label={biome.name}>
-              <BiomeFace biome={biome} className="board-tile" />
+          {tiles.map((tile, i) => (
+            <li key={i} className="board-slot" aria-label={`${tile.biome.name}: ${tile.content}`}>
+              <div className="path-half board-tile" data-tier={tile.biome.tier}>
+                <BiomeArt biomeKey={tile.biome.key} />
+                <span className="tile-cost" role="img" aria-label={`Move cost ${tile.cost}`} title={`Move cost ${tile.cost}`}>{tile.cost}</span>
+                <span className="tile-disc"><TileIcon tile={tile} /></span>
+              </div>
             </li>
           ))}
           <EndTile day={day} />

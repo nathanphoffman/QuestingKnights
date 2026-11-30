@@ -48,17 +48,17 @@ public class PathTests
     }
 
     [Fact]
-    public void The_board_has_nine_tiles_from_five_of_each_of_the_first_two_biomes_minus_one()
+    public void The_board_has_eleven_tiles_from_six_of_each_of_the_first_two_biomes_minus_one()
     {
         for (var seed = 0; seed < 50; seed++)
         {
             var board = PathGenerator.RollBoard(["plains", "hills", "forest", "swamp", "wasteland"], 0, new Random(seed));
-            var plains = board.Count(k => k == "plains");
-            var hills = board.Count(k => k == "hills");
+            var plains = board.Count(t => t.Biome == "plains");
+            var hills = board.Count(t => t.Biome == "hills");
 
-            Assert.Equal(9, board.Count);
-            Assert.Equal(9, plains + hills);
-            Assert.Contains((plains, hills), new[] { (4, 5), (5, 4) });
+            Assert.Equal(11, board.Count);
+            Assert.Equal(11, plains + hills);
+            Assert.Contains((plains, hills), new[] { (5, 6), (6, 5) });
         }
     }
 
@@ -66,17 +66,17 @@ public class PathTests
     public void Either_biome_can_lose_the_removed_tile()
     {
         var lost = Enumerable.Range(0, 50)
-            .Select(seed => PathGenerator.RollBoard(["plains", "hills"], 0, new Random(seed)).Count(k => k == "plains"))
+            .Select(seed => PathGenerator.RollBoard(["plains", "hills"], 0, new Random(seed)).Count(t => t.Biome == "plains"))
             .Distinct();
 
-        Assert.Equal([4, 5], lost.Order());
+        Assert.Equal([5, 6], lost.Order());
     }
 
     [Fact]
     public void The_board_order_is_random()
     {
         var orders = Enumerable.Range(0, 20)
-            .Select(seed => string.Join(",", PathGenerator.RollBoard(["plains", "hills"], 0, new Random(seed))))
+            .Select(seed => string.Join(",", PathGenerator.RollBoard(["plains", "hills"], 0, new Random(seed)).Select(t => t.ToString())))
             .Distinct();
 
         Assert.True(orders.Count() > 1);
@@ -86,26 +86,118 @@ public class PathTests
     public void An_unstarted_game_has_no_board()
     {
         Assert.Empty(PathGenerator.RollBoard([], 0, new Random(1)));
-        Assert.Empty(GameService.ToBiomes([]));
+        Assert.Empty(GameService.ToBoard([]));
     }
 
     [Theory]
-    [InlineData(5, 9)]
-    [InlineData(4, 7)]
-    [InlineData(3, 5)]
-    [InlineData(2, 4)]
+    [InlineData(5, 11)]
+    [InlineData(4, 9)]
+    [InlineData(3, 7)]
+    [InlineData(2, 5)]
     [InlineData(1, 4)]
     public void Two_tiles_go_for_every_empty_seat_down_to_a_minimum_of_four(int players, int expectedTiles)
     {
         var board = PathGenerator.RollBoard(["plains", "hills"], GameService.MaxPlayers - players, new Random(7));
 
         Assert.Equal(expectedTiles, board.Count);
-        Assert.All(board, k => Assert.Contains(k, new[] { "plains", "hills" }));
+        Assert.All(board, t => Assert.Contains(t.Biome, new[] { "plains", "hills" }));
     }
 
     [Fact]
     public void Five_players_is_the_maximum()
     {
         Assert.Equal(5, GameService.MaxPlayers);
+    }
+
+    [Fact]
+    public void Every_biome_has_three_site_tiles()
+    {
+        var full = Biomes.All.Select(b => (b.Key, Sites: Biomes.SitesOf(b.Key))).ToList();
+
+        Assert.All(full, x => Assert.Equal(3, x.Sites.Count));
+        Assert.All(full, x => Assert.All(x.Sites, c => Assert.DoesNotContain(c, new[] { TileContent.Primary, TileContent.Secondary })));
+    }
+
+    [Fact]
+    public void Only_harsh_biomes_have_beast_fights()
+    {
+        var withBeasts = Biomes.All.Where(b => Biomes.SitesOf(b.Key).Contains(TileContent.Beasts)).Select(b => b.Tier);
+
+        Assert.All(withBeasts, tier => Assert.NotEqual(BiomeTier.Easy, tier));
+    }
+
+    [Fact]
+    public void Tiles_are_stored_as_biome_and_content_and_read_back()
+    {
+        Assert.Equal("plains:town", new BoardTile("plains", TileContent.Town).ToString());
+        Assert.Equal(new BoardTile("plains", TileContent.Town), BoardTile.Parse("plains:town"));
+        Assert.Equal(new BoardTile("witch", TileContent.WitchTower), BoardTile.Parse("witch:witch-tower"));
+    }
+
+    [Fact]
+    public void A_game_stored_before_tiles_had_content_reads_as_primary_resource_tiles()
+    {
+        var board = GameService.ToBoard(["plains", "hills"]);
+
+        Assert.Equal([TileContent.Primary, TileContent.Primary], board.Select(t => t.Content));
+        Assert.Equal(["plains", "hills"], board.Select(t => t.Biome.Key));
+    }
+
+    [Fact]
+    public void A_full_board_has_six_resource_tiles_and_six_sites_minus_the_one_removed()
+    {
+        var boards = Enumerable.Range(0, 30).Select(seed => PathGenerator.RollBoard(["plains", "hills"], 0, new Random(seed))).ToList();
+
+        // Two biomes make 6 resource tiles (2 primary + 1 secondary each) and 6 site tiles; exactly one tile is removed.
+        Assert.All(boards, b => Assert.Equal(11, b.Count));
+        Assert.All(boards, b => Assert.InRange(b.Count(t => t.Content is TileContent.Primary or TileContent.Secondary), 5, 6));
+        Assert.All(boards, b => Assert.InRange(b.Count(t => t.Content is not (TileContent.Primary or TileContent.Secondary)), 5, 6));
+    }
+
+    [Fact]
+    public void A_secondary_resource_always_costs_1_the_lowest_on_the_board()
+    {
+        Assert.All(Biomes.All, b => Assert.Equal(1, MoveCosts.For(b, TileContent.Secondary)));
+    }
+
+    [Fact]
+    public void A_secondary_resource_is_never_dearer_than_anything_else_in_its_biome()
+    {
+        var contents = new[] { TileContent.Primary, TileContent.Town, TileContent.Village, TileContent.Castle, TileContent.WitchTower, TileContent.Citizens, TileContent.Hollows, TileContent.Beasts };
+
+        foreach (var biome in Biomes.All)
+            Assert.All(contents, c => Assert.True(MoveCosts.For(biome, TileContent.Secondary) <= MoveCosts.For(biome, c)));
+    }
+
+    [Theory]
+    [InlineData("plains", TileContent.Primary, 1)]
+    [InlineData("plains", TileContent.Town, 2)]
+    [InlineData("plains", TileContent.Citizens, 5)]
+    [InlineData("swamp", TileContent.Primary, 2)]
+    [InlineData("swamp", TileContent.WitchTower, 7)]
+    [InlineData("tundra", TileContent.Primary, 3)]
+    [InlineData("tundra", TileContent.Village, 5)]
+    [InlineData("wasteland", TileContent.Beasts, 10)]
+    public void Costs_follow_the_biome_tier_and_what_the_tile_holds(string biome, string content, int cost)
+    {
+        Assert.Equal(cost, MoveCosts.For(Biomes.Find(biome)!, content));
+    }
+
+    [Fact]
+    public void Resources_are_cheaper_than_any_site_in_the_same_biome()
+    {
+        foreach (var biome in Biomes.All)
+        {
+            var cheapestSite = Biomes.SitesOf(biome.Key).Min(c => MoveCosts.For(biome, c));
+            Assert.True(MoveCosts.For(biome, TileContent.Primary) <= cheapestSite);
+        }
+    }
+
+    [Fact]
+    public void The_board_state_carries_each_tiles_cost()
+    {
+        var board = GameService.ToBoard(["tundra:secondary", "tundra:beasts", "road:primary"]);
+
+        Assert.Equal([1, 10, 1], board.Select(t => t.Cost));
     }
 }

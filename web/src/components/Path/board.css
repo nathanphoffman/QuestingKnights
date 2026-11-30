@@ -1,4 +1,4 @@
-/* The middle of the screen: a start tile and 4 to 9 thin tall tiles in one row, read left to right. Wraps on narrow screens. */
+/* The middle of the screen: a start tile and 4 to 11 thin tall tiles in one row, read left to right. Wraps on narrow screens. */
 .board-area { flex: 1 1 0; min-height: 0; overflow: auto; display: grid; place-items: center; padding: 16px; }
 .board-empty { font-style: italic; opacity: .5; }
 .board {
@@ -15,9 +15,15 @@
   flex-direction: row; justify-content: center; align-items: flex-end; gap: 4px;
   border: 3px solid #b8892b; border-radius: 10px; overflow: hidden; box-shadow: 0 6px 16px rgba(0, 0, 0, .5);
 }
-.board-tile .path-primary { width: 36%; height: auto; aspect-ratio: 1; padding: 5%; margin: 0; }
-.board-tile .path-secondary { width: 26%; height: auto; aspect-ratio: 1; padding: 4%; margin: 0; }
-.board-tile .path-name { display: none; }
+/* The tile's one icon sits in a round backing at the bottom, tinted to its Loot when it is a resource. */
+.tile-disc {
+  position: relative; display: grid; place-items: center; min-width: 46px; min-height: 46px; padding: 6px; border-radius: 28px;
+  background: rgba(247, 238, 214, .9); box-shadow: 0 2px 5px rgba(0, 0, 0, .5);
+}
+.tile-icon-loot { box-sizing: border-box; width: 42px; height: 42px; padding: 6px; border-radius: 50%; background: var(--loot-tint); box-shadow: 0 2px 5px rgba(0, 0, 0, .5); }
+.tile-disc:has(.tile-icon-loot) { min-width: 0; min-height: 0; padding: 0; background: none; box-shadow: none; }
+.tile-icon-deck { width: 32px; height: auto; }
+.tile-icon-site { height: auto; } /* width comes from the icon's own proportions */
 
 /* Start tile: the house, with the knights standing in front of it. */
 .path-half.board-tile.start-tile { align-items: flex-end; }
@@ -60,3 +66,11 @@
 }
 .path-half.board-tile.end-tile { padding-left: calc(var(--p) + 2px); padding-right: calc(var(--p) + 2px); }
 .start-tile .start-meeples { padding-right: var(--p); }
+
+/* The Move cost of a tile, top right. It sits left of the chevron point so the corner isn't clipped. */
+.tile-cost {
+  position: absolute; top: 6px; right: calc(var(--p) + 4px); z-index: 1; display: grid; place-items: center;
+  min-width: 28px; height: 28px; padding: 0 4px; box-sizing: border-box; border-radius: 14px;
+  background: #1d2b1f; border: 2px solid #e6c867; color: #f7eed6; box-shadow: 0 2px 5px rgba(0, 0, 0, .6);
+  font-family: 'UnifrakturMaguntia', serif; font-size: 20px; line-height: 1;
+}

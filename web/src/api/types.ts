@@ -85,6 +85,19 @@ export interface BiomeData {
   secondary: LootKind
 }
 
+/** What a board tile holds: a free resource (primary or secondary Loot of its biome) or a site. */
+export type TileContent =
+  | 'primary' | 'secondary'
+  | 'town' | 'village' | 'castle' | 'witch-tower'
+  | 'citizens' | 'hollows' | 'beasts'
+
+export interface BoardTileData {
+  biome: BiomeData
+  content: TileContent
+  /** Move needed to go onto this tile. */
+  cost: number
+}
+
 /** One tile of the path map: a biome and the one that follows it. */
 export interface PathTileData {
   from: BiomeData
@@ -102,6 +115,6 @@ export interface GameState {
   characters: HeroState[]
   /** The Quest's route as overlapping pairs of biomes. Empty until the game starts. */
   path: PathTileData[]
-  /** The board tiles, left to right: 5 + 5 of the Quest's first two biomes, shuffled, then trimmed (1 random, plus 2 per empty seat, minimum 4 left). */
-  board: BiomeData[]
+  /** The board tiles, left to right: the Quest's first two biomes, shuffled, then trimmed (1 random, plus 2 per empty seat, minimum 4 left). */
+  board: BoardTileData[]
 }

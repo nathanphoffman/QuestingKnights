@@ -38,8 +38,14 @@ Five types. A player carries at most 5 in total. Loot carries over between maps.
   - Middling (Desert, Mountains, Swamp): 2, 4, 7
   - Ultra (Tundra, Wasteland): 3, 5, 10 at most
 - Each biome has a primary and a secondary Loot colour (see Biomes below).
+- Each tile's cost is one of its biome's three costs, depending on what it holds (my proposal; confirm):
+  - **Secondary resource:** always 1, the cheapest on the board.
+  - **Primary resource:** the biome's lowest cost.
+  - **Town, Village, Castle:** the biome's middle cost.
+  - **Fights and the Witch Tower:** the biome's highest cost.
+- The cost shows in the top right of each board tile.
 - A space no one has visited yet carries a free Loot for the first visitor.
-- Dangers block the path until cleared. They are never placed on a biome's steepest space.
+- Nothing blocks the path. You can move past any tile.
 
 ### Biomes
 Each Loot colour is the primary of exactly one biome and the secondary of exactly one biome in each group (easy, and middling plus ultra).
@@ -59,7 +65,7 @@ Each Loot colour is the primary of exactly one biome and the secondary of exactl
 
 **Path map:** when the game starts, roll 3 different easy biomes then 2 different hard ones (middling or ultra), in that order. The map shows overlapping pairs, so Plains, Hills, Forest, Swamp, Wasteland gives Plains & Hills, Hills & Forest, Forest & Swamp, Swamp & Wasteland. Each tile shows each biome's primary Loot big on top and its secondary small below.
 
-**Board:** at setup, take the first two biomes of the path and lay out 5 tiles of each in random order, then remove 1 tile at random, leaving 9. Then remove 2 more tiles at random for every empty seat (the game is for 1 to 5 players), but never go below 4 tiles. So 5 players play on 9 tiles, 4 on 7, 3 on 5, and 2 or 1 on 4. A start tile (a campfire) sits before them, with 2 knight pawns per player, and an ending tile (a castle, the Great Deed) sits after them. 
+**Board:** at setup, take the first two biomes of the path and lay out 6 tiles of each in random order, then remove 1 tile at random, leaving 11. Then remove 2 more tiles at random for every empty seat (the game is for 1 to 5 players), but never go below 4 tiles. So 5 players play on 11 tiles, 4 on 9, 3 on 7, 2 on 5, and 1 on 4. A start tile (a campfire) sits before them, with 2 knight pawns per player, and an ending tile (a castle, the Great Deed) sits after them. 
 
 **Great Deeds:** the ending tile always offers the same four options. When everyone has reached it, the players decide together who does which; it is the one team part of the game. `Day` is how far along the Quest the fellowship is (1 at this stage).
 - **Fight monsters** by monster level ("lvl"), by day: Day 1 is 1+2, Day 2 is 1+2+3, Day 3 is 1+1+2+2+3, Day 4 is 1+1+2+2+3+3. (Past Day 4 the screen repeats Day 4; what really happens is **OPEN**.)
@@ -70,12 +76,42 @@ Each Loot colour is the primary of exactly one biome and the secondary of exactl
 How a team picks and resolves these is **OPEN** (question 7).
 
 ## Sites
-Full list **OPEN**.
+Each biome has 6 tiles: 2 show its primary resource, 1 its secondary resource, and 3 are sites. (Some tiles are removed at setup, see Board above.)
 
-- **Delves:** monsters are hidden. The first visitor reveals them and they stay face up afterwards. Fleeing costs 1 renown per monster left undefeated.
-- **Inns:** discard your hand and redraw for free.
-- **Healing towns, castles (e.g. Respite, Errand), the Witch Tower:** details **OPEN**.
+**Visiting a tile:** you draw what is there, like anything else. As I understand it this is true of every tile; the exact rules per tile type are **OPEN**.
+
+**Site types** (tiles show a generic icon, not a name):
+- **Town:** grants 2 Recover. The tile shows "2" with the Recover symbol (the goblet, as on Recover cards). Other details **OPEN**.
+- **Village:** where you hire companions (recruited with Command). The tile shows the Command crown, an arrow, the Companions deck card and a "1": 1 companion card can be hired here. Costs **OPEN**.
+- **Castle:** also a place to hire companions, but more: the Command crown, an arrow, the Companions deck card and a "3" (up to 3 companion cards). Castle names such as Respite and Errand, and anything else a castle does, are **OPEN**.
+- **Witch Tower:** details **OPEN**.
+- **Citizens fight:** foes from the Citizens deck (bandits and the like), found overland. Shown with that deck's card icon (a masked, hooded face, on a brown card).
+- **Hollows fight:** foes from the Hollows deck: ghosts, hollow armour and other weird, undead things. Shown with that deck's card icon (a skull with glowing eyes, on a purple card).
+- **Beast fight:** foes from the Beasts deck, the highest tier (like the Red Dragon). Only in harsh biomes. Shown with that deck's card icon (thin, scratchy claw marks, on a red card).
+- **Delves:** monsters are hidden. The first visitor reveals them and they stay face up afterwards. Fleeing costs 1 renown per monster left undefeated. Whether fight sites work this way is **OPEN**.
 - Monsters come printed with their site.
+- **Events:** you draw one when you visit a location. They are interactions with locals that can turn sour, and can be answered with various symbols, including Command. Which symbols, and what "turning sour" costs, is **OPEN**.
+
+There are no Inns.
+
+**Suggested sites for each biome's 3 site tiles:**
+
+| Biome | Site 1 | Site 2 | Site 3 |
+|---|---|---|---|
+| Road | Village | Citizens fight | Town |
+| Plains | Town | Village | Citizens fight |
+| Hills | Castle | Hollows fight | Citizens fight |
+| Forest | Citizens fight | Town | Hollows fight |
+| Coast | Village | Citizens fight | Castle |
+| Desert | Town | Hollows fight | Citizens fight |
+| Mountains | Castle | Beast fight | Town |
+| Swamp | Witch Tower | Hollows fight | Village |
+| Tundra | Beast fight | Village | Town |
+| Wasteland | Castle | Beast fight | Witch Tower |
+
+**On the board:** each tile shows one icon. A resource tile shows its biome's primary or secondary Loot (a free Loot for the first visitor). A site tile shows that site's icon: a goblet with 2 for a Town, the Command crown, an arrow, the Companions deck card and 1 for a Village, the same with 3 for a Castle, 2 Hollows cards, an arrow and an artifact for a Witch Tower, and the deck's card icon for fights.
+
+Fewer fights early lets players reach the end with fewer wounds, but with less Loot and Renown from monsters. That trade-off is intended.
 
 ## Hand and deck
 - Hand size: 5.
@@ -96,7 +132,7 @@ Full list **OPEN**.
 - At the end of the game, every wound still in hands and decks becomes a scar.
 
 ## Companions
-Recruited with Command. Costs, abilities and readying: **OPEN**.
+Companions are units you hire. They come from one Companions deck (a single deck, not tiered). Recruited with Command at Villages (1 card) and Castles (up to 3 cards). The deck's card icon is a blue card with a shield under the Command crown. Costs, abilities and readying: **OPEN**.
 
 ## Winning
 The fellowship wins if its total renown meets the target for its player count. The renown table and any outright loss conditions are **OPEN**.
@@ -105,14 +141,15 @@ The fellowship wins if its total renown meets the target for its player count. T
 
 ## Open questions (collected)
 1. Turn-order ties when pawns share the rearmost position.
-2. The full list of sites, and the rules for healing towns, castles (Respite, Errand) and the Witch Tower.
+2. The rules for Towns, Villages, Castles (Respite, Errand), the Witch Tower and fight sites, and the Hollows deck's rules.
 3. Companions: costs, abilities, readying.
 4. Fall penalties beyond losing the turn (e.g. pawn moved to the back).
 5. Renown target per player count, and any outright loss conditions.
 6. Celyddon's name is tentative.
 7. Number of maps in a Quest, and what a "Great Deed" is mechanically.
-8. Spaces per biome beyond the three costs listed, and how Dangers are placed.
-9. Whether the path map's 5 biomes are one map or the whole Quest (see question 7).
+8. Spaces per biome beyond the three costs listed.
+9. Events: which symbols answer them, and what turning sour costs.
+10. Whether the path map's 5 biomes are one map or the whole Quest (see question 7).
 
 ## Where the code is today
 Built so far (see the repo):
@@ -129,13 +166,13 @@ Not built: decks and discards, turns, pawns on the map, Loot, combat, Recover, w
 - **Real-time updates:** the SignalR hub already exists as an empty placeholder and is the natural channel for turn changes and other players' moves.
 - **Shared deck per player:** the 30-card deck is built from two 15-card packets, so packets should be data (a Packet has 15 cards, one of them an Ultimate), and a player's deck is an ordered list of card instances. The current `ActionCard` rows are card definitions; the game will also need per-game card instances.
 - **Turn order from positions:** "rearmost pawn goes next" is derived from pawn positions, so it needs a deterministic rule for ties (open question 1).
-- **Sites and monsters as data:** the Red Dragon card already carries Armour, Attack, Renown, Loot, Relics and Flee. Delves and Inns can follow the same pattern, with the rules text kept as data and the behaviour in code.
+- **Sites and monsters as data:** the Red Dragon card already carries Armour, Attack, Renown, Loot, Relics and Flee. Fight sites and Towns can follow the same pattern, with the rules text kept as data and the behaviour in code.
 - **Rules before UI:** most of the open questions affect data shape (sites, companions, Great Deeds). Settling those before building the map and turn flow avoids reworking tables.
 
 ## Suggested order of work (for discussion)
 1. Per-player deck, draw, discard, end-of-turn redraw to 5, and the wound/scar mechanics. These need no map.
 2. A room or game object that holds the shared state, with a second player joining over SignalR.
 3. The path and pawns: costs, turn order, first-visit Loot.
-4. Sites, starting with Delves (monster combat) and Inns.
+4. Sites, starting with fight sites (monster combat) and Towns.
 5. Recover, Press On and falling.
 6. Companions, scoring and end-of-game once their rules are settled.

@@ -159,11 +159,27 @@ describe('reach and knights on tiles', () => {
   const tiles = [tile(plains, 'primary', 1), tile(plains, 'town', 2), tile(hills, 'citizens', 5)]
 
   it('greys out tiles that cannot be reached and lights up the ones that can', () => {
-    render(<Board tiles={tiles} reach={[true, false, true]} />)
+    render(<Board tiles={tiles} states={{ tiles: ['pay', 'none', 'pay'], end: 'free' }} />)
     const slots = screen.getAllByRole('listitem').slice(1, 4)
     expect(slots[0]).toHaveClass('reach')
     expect(slots[1]).toHaveClass('dim')
     expect(slots[2]).toHaveClass('reach')
+  })
+
+  it('lights a wander tile differently from a tile the cards can pay for', () => {
+    render(<Board tiles={tiles} states={{ tiles: ['free', 'pay', 'none'], end: 'free' }} />)
+    const slots = screen.getAllByRole('listitem').slice(1, 4)
+    expect(slots[0]).toHaveClass('free')
+    expect(slots[0]).not.toHaveClass('reach')
+    expect(slots[1]).toHaveClass('reach')
+  })
+
+  it('lights up or greys out the end tile too', () => {
+    const { unmount } = render(<Board tiles={tiles} states={{ tiles: ['none', 'none', 'none'], end: 'free' }} />)
+    expect(screen.getByLabelText('Great Deed')).toHaveClass('free')
+    unmount()
+    render(<Board tiles={tiles} states={{ tiles: ['none', 'none', 'none'], end: 'none' }} />)
+    expect(screen.getByLabelText('Great Deed')).toHaveClass('dim')
   })
 
   it('shows every tile normally when there is no reach information', () => {
@@ -209,6 +225,17 @@ describe('reach and knights on tiles', () => {
     expect(screen.getByLabelText('Ann: Merlin')).not.toHaveClass('active')
   })
 
+  it('locks every knight until you have chosen how to move', () => {
+    const onPawnDrop = vi.fn(() => true)
+    const mine = { ...player('1', 'Ann', 0, ['arthur', 'merlin']), isMe: true }
+    render(<Board tiles={tiles} players={[mine]} onPawnDrop={onPawnDrop} turnHero="arthur" locked />)
+    const knight = screen.getByLabelText('Ann: Arthur')
+    fireEvent.pointerDown(knight, { clientX: 0, clientY: 0, button: 0 })
+    fireEvent.pointerMove(knight, { clientX: 200, clientY: 50 })
+    expect(document.querySelector('.meeple-float')).toBeNull()
+    expect(knight).toHaveClass('active') // it still glows, so you can see whose move it is
+  })
+
   it('does not let you pick up another player\'s knight', () => {
     const onPawnDrop = vi.fn(() => true)
     const theirs = { ...player('2', 'Bob', 1, ['isolde', 'tristan']), isMe: false }
@@ -217,5 +244,29 @@ describe('reach and knights on tiles', () => {
     fireEvent.pointerDown(knight, { clientX: 0, clientY: 0, button: 0 })
     fireEvent.pointerMove(knight, { clientX: 200, clientY: 50 })
     expect(document.querySelector('.meeple-float')).toBeNull()
+  })
+})
+
+describe('the end tile', () => {
+  const tiles = [tile(plains), tile(hills)]
+
+  it('shows the knights that have reached it', () => {
+    const ann = { ...player('1', 'Ann', 0, ['arthur', 'merlin']), positions: { arthur: 3, merlin: 0 } } // 2 board tiles, so the end is 3
+    render(<Board tiles={tiles} players={[ann]} />)
+    expect(screen.getByLabelText('Great Deed').querySelector('[aria-label="Ann: Arthur"]')).not.toBeNull()
+    expect(screen.getByLabelText('Start').querySelector('[aria-label="Ann: Merlin"]')).not.toBeNull()
+  })
+
+  it('takes a dropped knight like any tile, as the position after the last board tile', () => {
+    const onPawnDrop = vi.fn(() => true)
+    const mine = { ...player('1', 'Ann', 0, ['arthur', 'merlin']), isMe: true }
+    render(<Board tiles={tiles} players={[mine]} onPawnDrop={onPawnDrop} turnHero="arthur" />)
+    const end = screen.getByLabelText('Great Deed')
+    document.elementsFromPoint = () => [end]
+    const knight = screen.getByLabelText('Ann: Arthur')
+    fireEvent.pointerDown(knight, { clientX: 0, clientY: 0, button: 0 })
+    fireEvent.pointerMove(knight, { clientX: 400, clientY: 50 })
+    fireEvent.pointerUp(knight, { clientX: 400, clientY: 50 })
+    expect(onPawnDrop).toHaveBeenCalledWith('arthur', 3)
   })
 })

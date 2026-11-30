@@ -2,77 +2,119 @@ import { useState } from 'react'
 import type { ActionCardData, BoardTileData } from '../api/types'
 import type { PlayedCard } from '../components/PlayArea'
 import { moveValue } from './movePlay'
-import { moveCost, reachable } from './movement'
+import { moveCost, tileStates, type TileState } from './movement'
+
+/** My turn: which knight has it, and where it is. Undefined when it is someone else's turn. */
+export interface MyTurn {
+  hero: string
+  phase: 'move' | 'discard'
+}
 
 /**
- * Playing cards for Move and moving my knight with them. Only the knight furthest back moves (see `mover`).
- * The cards played add up to the Move available; a tile is reachable if that knight can land on it
- * for that much (1 per space plus the tile's cost).
- * A knight dropped on a reachable tile is only placed; Confirm sends the move to the server, which checks it,
- * discards the cards, gives the Loot on the tile and redraws. The cards in the bar and the placed knight live on this screen only.
+ * My turn, in its two halves.
+ *
+ * Move phase: knights are locked until you choose how to move.
+ * - Play cards: they add up to the Move available, and a tile is open if they can pay for it (1 per space plus the tile's cost).
+ * - Or choose Wander (only with no cards in the bar): any open tile ahead, or the end tile, is free, but only the token is taken.
+ * A knight dropped on an open tile is only placed; Confirm sends the move to the server.
+ * Changing the cards in the bar, or the wander choice, puts a placed knight back, since that could change what the move is.
+ *
+ * Discard phase: cards put in the bar are the ones to discard. Ending the turn sends them, and the server draws the hand back up.
+ *
+ * The cards in the bar and the placed knight live on this screen only until the server is told.
  */
 export function useMoveTurn(
   hand: ActionCardData[] | undefined,
   board: BoardTileData[],
-  /** The knight of mine that moves next (the one furthest back), or undefined when it is someone else's turn. */
-  mover: string | undefined,
+  myTurn: MyTurn | undefined,
   /** Where my knights stand, from the server: 0 is the start tile. */
   positions: Record<string, number>,
-  /** Called when a move is confirmed, with the hero, the tile and the cards played. The page sends it to the server. */
-  onConfirm: (hero: string, tile: number, slugs: string[]) => void,
+  /** The board positions every knight is standing on, mine and everyone else's. */
+  occupied: ReadonlySet<number>,
+  /** A move was confirmed: the hero, the tile and the cards played. The page sends it to the server. */
+  onMove: (hero: string, tile: number, slugs: string[]) => void,
+  /** The turn was ended with these cards to discard. The page sends it to the server. */
+  onEndTurn: (slugs: string[]) => void,
 ) {
   const [played, setPlayed] = useState<PlayedCard[]>([])
   const [pending, setPending] = useState<{ hero: string; to: number } | null>(null)
+  const [wander, setWander] = useState(false)
 
+  const phase = myTurn?.phase ?? 'move'
+  const endTile = board.length + 1
   const inHand = (hand ?? []).filter((c) => !played.some((p) => p.card.slug === c.slug))
-  const total = (cards: PlayedCard[]) => cards.reduce((sum, p) => sum + p.play.value, 0)
-  const moveAvailable = total(played)
+  const moveAvailable = played.reduce((sum, p) => sum + p.play.value, 0)
+  const cardsPlayed = played.length > 0
 
-  const costOfPending = pending ? moveCost(positions[pending.hero] ?? 0, pending.to, board) : null
-  const pendingReady = pending !== null && costOfPending !== null && costOfPending <= moveAvailable
+  // Only the knight furthest back moves, and only on its owner's turn, in the move phase.
+  // It stays locked until cards are played (a paid move) or Wander is chosen.
+  const mover = myTurn?.phase === 'move' ? myTurn.hero : undefined
+  const wandering = wander && !cardsPlayed
+  const unlocked = !!mover && (cardsPlayed || wandering)
+  const closed = { tiles: board.map((): TileState => 'none'), end: 'none' as TileState }
+  const open = mover && unlocked ? tileStates(positions[mover] ?? 0, board, moveAvailable, cardsPlayed, occupied) : closed
+  // The end tile is a free move, so it is only offered when wandering, not when paying with cards.
+  const states = { tiles: open.tiles, end: wandering ? open.end : ('none' as TileState) }
+  const stateOf = (tile: number): TileState => (tile === endTile ? states.end : (states.tiles[tile - 1] ?? 'none'))
 
-  // Only the knight furthest back can move, and only on its owner's turn.
-  const reach = mover ? reachable(positions[mover] ?? 0, board, moveAvailable) : board.map(() => false)
+  /** What the placed move costs in Move: nothing for a wander or the end tile. */
+  const costOfPending = pending
+    ? pending.to === endTile || !cardsPlayed ? 0 : moveCost(positions[pending.hero] ?? 0, pending.to, board)
+    : null
+
+  /** Choose, or stop choosing, to wander. Only possible with no cards in the bar. */
+  const toggleWander = () => {
+    if (cardsPlayed || !mover) return
+    setPending(null)
+    setWander((w) => !w)
+  }
+  const pendingReady = pending !== null && stateOf(pending.to) !== 'none'
 
   const playCard = (slug: string) => {
     const card = inHand.find((c) => c.slug === slug)
-    if (card) setPlayed((p) => [...p, { card, play: moveValue(card) }])
+    if (!card) return
+    setPending(null)
+    setWander(false)
+    // In the discard phase the cards in the bar are just the ones to discard.
+    const play = phase === 'discard' ? { value: 1, sideways: false } : moveValue(card)
+    setPlayed((p) => [...p, { card, play }])
   }
 
   const takeBack = (slug: string) => {
-    const remaining = played.filter((x) => x.card.slug !== slug)
-    setPlayed(remaining)
-    // Taking a card back can leave the placed move unaffordable: the knight goes back to where it was.
-    if (pending) {
-      const cost = moveCost(positions[pending.hero] ?? 0, pending.to, board)
-      if (cost === null || cost > total(remaining)) setPending(null)
-    }
+    setPending(null)
+    setPlayed((p) => p.filter((x) => x.card.slug !== slug))
   }
 
-  /** One of my knights was dropped on a tile. Returns true (keep it there) only if the Move played can pay for it. */
+  /** One of my knights was dropped on a tile. Returns true (keep it there) only if that tile is open to it. */
   const dropPawn = (hero: string, tile: number) => {
-    if (!mover || hero !== mover) return false
-    const cost = moveCost(positions[hero] ?? 0, tile, board)
-    if (cost === null || cost > moveAvailable) return false
+    if (!mover || hero !== mover || stateOf(tile) === 'none') return false
     setPending({ hero, to: tile })
     return true
   }
 
   /** Send the placed move to be locked in. The page calls `clear` once the server has accepted it. */
   const confirmMove = () => {
-    if (pending && pendingReady) onConfirm(pending.hero, pending.to, played.map((p) => p.card.slug))
+    if (!pending || !pendingReady) return
+    // The end tile doesn't use the cards, so none are sent.
+    onMove(pending.hero, pending.to, pending.to === endTile ? [] : played.map((p) => p.card.slug))
   }
 
-  /** Empty the Move bar and put the placed knight down: the move is done. */
+  /** End the turn, discarding the cards in the bar. */
+  const endTurn = () => onEndTurn(played.map((p) => p.card.slug))
+
+  /** Empty the bar and put the placed knight down: the move or the turn is done. */
   const clear = () => {
     setPlayed([])
     setPending(null)
+    setWander(false)
   }
 
   return {
-    inHand, played, pending, moveAvailable, costOfPending, pendingReady, reach,
+    phase, inHand, played, pending, moveAvailable, costOfPending, pendingReady, states, unlocked,
+    /** True while Wander is chosen. */
+    wandering,
     /** Where the placed knight is shown, if there is one. Everyone else's position comes from the server. */
     placed: pending ? { [pending.hero]: pending.to } : undefined,
-    playCard, takeBack, dropPawn, confirmMove, clear,
+    playCard, takeBack, dropPawn, toggleWander, confirmMove, endTurn, clear,
   }
 }

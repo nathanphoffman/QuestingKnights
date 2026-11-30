@@ -45,3 +45,6 @@ export function errorMessage(e: unknown): string {
   }
   return 'Something went wrong.'
 }
+
+/** End my turn: discard the cards listed (none is fine), then the server draws my hand back up to 5. */
+export const endTurn = (discard: string[]) => http.post<MoveResult>('/game/end-turn', { discard }).then((r) => r.data)

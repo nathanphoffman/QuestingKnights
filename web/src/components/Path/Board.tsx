@@ -1,4 +1,5 @@
 import type { BoardTileData, PlayerState } from '../../api/types'
+import type { TileStates } from '../../game/movement'
 import { HERO_NAME, seatColour } from '../Character/heroMeta'
 import LootIcon from '../Loot/LootIcon'
 import { LOOT } from '../Loot/lootMeta'
@@ -27,7 +28,15 @@ function tileAt(x: number, y: number): number | null {
 }
 
 /** A tile's knights. Only your knight that moves next can be picked up and dropped on a tile; the one that moves next glows. */
-function Pawns({ pawns, onDrop, turnHero, className }: { pawns: Pawn[]; onDrop?: (hero: string, tile: number) => boolean; turnHero?: string; className: string }) {
+interface PawnProps {
+  /** Which knights can be picked up right now. */
+  canMove: (pawn: Pawn) => boolean
+  onDrop?: (hero: string, tile: number) => boolean
+  /** The knight that has the turn, which glows. */
+  glowHero?: string
+}
+
+function Pawns({ pawns, canMove, onDrop, glowHero, className }: PawnProps & { pawns: Pawn[]; className: string }) {
   return (
     <div className={className}>
       {pawns.map((p) => (
@@ -35,8 +44,8 @@ function Pawns({ pawns, onDrop, turnHero, className }: { pawns: Pawn[]; onDrop?:
           key={p.key}
           colour={p.colour}
           label={p.label}
-          draggable={!onDrop || (p.mine && p.hero === turnHero)}
-          active={p.hero === turnHero}
+          draggable={canMove(p)}
+          active={p.hero === glowHero}
           onRelease={(x, y) => {
             const tile = tileAt(x, y)
             return tile !== null && !!onDrop?.(p.hero, tile)
@@ -48,23 +57,24 @@ function Pawns({ pawns, onDrop, turnHero, className }: { pawns: Pawn[]; onDrop?:
 }
 
 /** The first tile: a campfire, with the knights that have not moved yet. */
-function StartTile({ pawns, onDrop, turnHero }: { pawns: Pawn[]; onDrop?: (hero: string, tile: number) => boolean; turnHero?: string }) {
+function StartTile({ pawns, ...rest }: PawnProps & { pawns: Pawn[] }) {
   return (
     <li className="board-slot board-slot-wide" aria-label="Start">
       <div className="path-half board-tile start-tile">
         <BiomeArt biomeKey="start" />
-        <Pawns pawns={pawns} onDrop={onDrop} turnHero={turnHero} className="start-meeples" />
+        <Pawns pawns={pawns} {...rest} className="start-meeples" />
       </div>
     </li>
   )
 }
 
-/** The last tile: the castle where the Quest ends. Once everyone arrives, the team picks who does which Great Deed. */
-function EndTile({ day }: { day: number }) {
+/** The last tile: the castle where the Quest ends. Free to move onto from anywhere. Once everyone arrives, the team picks who does which Great Deed. */
+function EndTile({ day, position, pawns, state, ...rest }: PawnProps & { day: number; position: number; pawns: Pawn[]; state: string }) {
   return (
-    <li className="board-slot board-slot-wide" aria-label="Great Deed">
+    <li className={`board-slot board-slot-wide${state}`} aria-label="Great Deed" data-tile={position}>
       <div className="path-half board-tile end-tile">
         <BiomeArt biomeKey="end" />
+        {pawns.length > 0 && <Pawns pawns={pawns} {...rest} className="end-pawns" />}
         <GreatDeeds day={day} />
       </div>
     </li>
@@ -78,18 +88,20 @@ interface BoardProps {
   day?: number
   /** Knights to show somewhere other than where the server has them (a knight placed but not yet confirmed). 0 is the start tile, 1 the first board tile. */
   positions?: Record<string, number>
-  /** For each board tile, whether the Move played can reach it. Tiles that can't are greyed out. Leave out to show every tile normally. */
-  reach?: boolean[]
+  /** What each tile offers the knight to move: paid for with the cards played (lit gold), a wander (lit white), or out of reach (greyed). Leave out to show every tile normally. */
+  states?: TileStates
   /** Called when one of your knights is dropped on a board tile. Return true to keep it there. */
   onPawnDrop?: (hero: string, tile: number) => boolean
   /** The knight that is placed but not yet confirmed. */
   pendingHero?: string
   /** The knight that moves next: the one furthest back. */
   turnHero?: string
+  /** True until you have chosen how to move (played cards or chosen Wander): no knight can be picked up. */
+  locked?: boolean
 }
 
 /** The game board: a start tile, then tiles from the first two biomes of the Quest in random order, then the ending tile. */
-export default function Board({ tiles, players = [], day = 1, positions = {}, reach, onPawnDrop, pendingHero, turnHero }: BoardProps) {
+export default function Board({ tiles, players = [], day = 1, positions = {}, states, onPawnDrop, pendingHero, turnHero, locked = false }: BoardProps) {
   const pawns: Pawn[] = players.flatMap((p) =>
     p.heroes.map((hero) => ({
       hero,
@@ -100,6 +112,12 @@ export default function Board({ tiles, players = [], day = 1, positions = {}, re
       position: positions[hero] ?? p.positions?.[hero] ?? 0,
     })),
   )
+  // With no drop handler every knight can be picked up and just slides back. With one, only your knight that moves next can, and not while locked.
+  const pawnProps: PawnProps = {
+    canMove: (p) => !onPawnDrop || (!locked && p.mine && p.hero === turnHero),
+    onDrop: onPawnDrop,
+    glowHero: turnHero,
+  }
   const at = (position: number) => pawns.filter((p) => p.position === position)
 
   return (
@@ -108,10 +126,10 @@ export default function Board({ tiles, players = [], day = 1, positions = {}, re
         <p className="board-empty">The table awaits...</p>
       ) : (
         <ol className="board" aria-label="The board">
-          <StartTile pawns={at(0)} onDrop={onPawnDrop} turnHero={turnHero} />
+          <StartTile pawns={at(0)} {...pawnProps} />
           {tiles.map((tile, i) => {
             const here = at(i + 1)
-            const state = reach === undefined ? '' : reach[i] ? ' reach' : ' dim'
+            const state = states === undefined ? '' : states.tiles[i] === 'pay' ? ' reach' : states.tiles[i] === 'free' ? ' free' : ' dim'
             return (
               <li key={i} className={`board-slot${state}`} data-tile={i + 1} aria-label={`${tile.biome.name}: ${tile.content}`}>
                 <div className={`path-half board-tile${here.some((p) => p.hero === pendingHero) ? ' pending' : ''}`} data-tier={tile.biome.tier}>
@@ -122,13 +140,19 @@ export default function Board({ tiles, players = [], day = 1, positions = {}, re
                     </span>
                   )}
                   <span className="tile-cost" role="img" aria-label={`Move cost ${tile.cost}`} title={`Move cost ${tile.cost}`}>{tile.cost}</span>
-                  {here.length > 0 && <Pawns pawns={here} onDrop={onPawnDrop} turnHero={turnHero} className="tile-pawns" />}
+                  {here.length > 0 && <Pawns pawns={here} {...pawnProps} className="tile-pawns" />}
                   <span className="tile-disc"><TileIcon tile={tile} /></span>
                 </div>
               </li>
             )
           })}
-          <EndTile day={day} />
+          <EndTile
+            day={day}
+            position={tiles.length + 1}
+            pawns={at(tiles.length + 1)}
+            state={states === undefined ? '' : states.end === 'free' ? ' free' : ' dim'}
+            {...pawnProps}
+          />
         </ol>
       )}
     </main>

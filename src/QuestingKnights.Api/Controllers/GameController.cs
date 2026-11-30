@@ -48,8 +48,8 @@ public class GameController(GameService game, UserManager<AppUser> users, IHubCo
     public record MoveRequest(string Hero, int Tile, string[] Slugs);
 
     /// <summary>
-    /// Move one of my knights to a tile, paying with the cards played. The cards are discarded, the knight collects the
-    /// Loot on the tile, and my hand is drawn back up to 5. Everyone is told so they see the knight move.
+    /// Move one of my knights to a tile: the first half of a turn. With cards it is a paid move; with no cards it is a
+    /// wander (open tiles only, token only); the end tile is free. Everyone is told so they see the knight move.
     /// </summary>
     [HttpPost("move")]
     public async Task<ActionResult<MoveResult>> Move(MoveRequest request, CancellationToken ct)
@@ -65,6 +65,24 @@ public class GameController(GameService game, UserManager<AppUser> users, IHubCo
         }
         await hub.Clients.All.SendAsync("gameChanged", cancellationToken: ct);
         return Ok(new MoveResult(await game.GetStateAsync(UserId, ct), await game.GetHandStateAsync(UserId, ct), gained));
+    }
+
+    public record EndTurnRequest(string[] Discard);
+
+    /// <summary>End my turn: discard the cards listed (none is fine), then my hand is drawn back up to 5.</summary>
+    [HttpPost("end-turn")]
+    public async Task<ActionResult<MoveResult>> EndTurn(EndTurnRequest request, CancellationToken ct)
+    {
+        try
+        {
+            await game.EndTurnAsync(UserId, request.Discard ?? [], ct);
+        }
+        catch (GameRuleException e)
+        {
+            return Conflict(new { message = e.Message });
+        }
+        await hub.Clients.All.SendAsync("gameChanged", cancellationToken: ct);
+        return Ok(new MoveResult(await game.GetStateAsync(UserId, ct), await game.GetHandStateAsync(UserId, ct), []));
     }
 
     /// <summary>Runs a change, tells every connected player something changed, and returns the new state.</summary>

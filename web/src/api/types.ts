@@ -117,10 +117,11 @@ export interface PathTileData {
   to: BiomeData
 }
 
-/** Whose knight moves next: the one furthest back. */
+/** Whose knight has the turn, and where the turn is: 'move' (paying for a move or wandering) or 'discard' (discard any cards, then end the turn). */
 export interface TurnState {
   userId: string
   hero: string
+  phase: 'move' | 'discard'
 }
 
 export interface GameState {
@@ -136,7 +137,7 @@ export interface GameState {
   path: PathTileData[]
   /** The board tiles, left to right: the Quest's first two biomes, shuffled, then trimmed (1 random, plus 2 per empty seat, minimum 4 left). */
   board: BoardTileData[]
-  /** The knight that moves next, or null before the game starts. */
+  /** The knight that has the turn, or null before the game starts or once every knight has reached the end. */
   turn: TurnState | null
 }
 

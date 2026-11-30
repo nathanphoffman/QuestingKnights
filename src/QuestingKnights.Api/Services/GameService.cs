@@ -21,8 +21,8 @@ public record GameState(
     Guid Id, string Status, bool Joined, string MyUserId, int MaxPlayers, bool CanStart,
     PlayerState[] Players, CharacterState[] Characters, PathTileState[] Path, BoardTileState[] Board, TurnState? Turn);
 
-/// <summary>Whose knight moves next: the one furthest back. Null until the game starts.</summary>
-public record TurnState(string UserId, string Hero);
+/// <summary>Whose knight has the turn and what phase it is in ("move" or "discard"). Null until the game starts, or once every knight has reached the end.</summary>
+public record TurnState(string UserId, string Hero, string Phase);
 
 /// <summary>A player's cards: the hand, how many are left to draw, and the discard pile (oldest first).</summary>
 /// <summary>What a confirmed move did: the new game and hand, and the Loot the knight collected on landing.</summary>
@@ -196,71 +196,130 @@ public class GameService(AppDbContext db)
     }
 
     /// <summary>
-    /// Moves one of my knights forward and plays out the turn: Move, then the Action, then an automatic redraw.
-    /// The cards played pay for the move (a Move card is worth what it says, any other card 1): a move costs 1 for every
-    /// space forward plus the Move cost of the tile landed on. The cards are discarded, the knight collects the Loot
-    /// there (the tile's own resource, if it is a resource tile, and the random token on it, if nobody has taken it),
-    /// then the hand is drawn back up to 5. Returns the Loot kept (anything over the 5 limit is lost).
+    /// The first half of a turn: Move, then the Action. Only the knight furthest back can move, and only forward.
+    /// There are three kinds of move:
+    /// <list type="bullet">
+    /// <item>Paid: the cards played pay (a Move card is worth what it says, any other card 1) for 1 per space forward plus the
+    /// Move cost of the tile. The cards are discarded and the knight takes the tile's Loot (its own resource, if it is a
+    /// resource tile) and the random token on it, if nobody has taken it.</item>
+    /// <item>Wander: no cards at all. The knight can go to any open tile ahead, but only takes the random token. It takes no
+    /// tile action. It still takes up the tile, so nobody else can land there.</item>
+    /// <item>The end tile: free from anywhere. The action there is a full reshuffle: hand, discard pile and deck are shuffled
+    /// together and a new hand of 5 is drawn. Any number of knights can be there.</item>
+    /// </list>
+    /// Then the turn waits in the Discard phase until <see cref="EndTurnAsync"/>. Returns the Loot kept (over 5 is lost).
     /// </summary>
     public async Task<string[]> MoveAsync(string userId, string hero, int tile, IReadOnlyList<string> slugs, CancellationToken ct = default)
     {
         var (game, me) = await RequireRunningAsync(userId, ct);
+        if (game.TurnPhase != TurnPhase.Move) throw new GameRuleException("Finish your turn first: discard, then end it.");
         var knight = me.Picks.FirstOrDefault(p => p.CharacterSlug == hero) ?? throw new GameRuleException("That is not one of your knights.");
         var next = NextKnight(game);
         if (next is null || next.Value.Pick.CharacterSlug != hero)
             throw new GameRuleException(next is { } n && n.Player.UserId == userId
                 ? $"{Characters.Find(n.Pick.CharacterSlug)?.Name} is furthest back, so that knight moves next."
                 : $"It is not your turn: {next?.Player.User.UserName}'s {Characters.Find(next?.Pick.CharacterSlug ?? "")?.Name} moves next.");
+
         var board = game.BoardBiomes.Select(BoardTile.Parse).ToList();
-        if (tile < 1 || tile > board.Count) throw new GameRuleException("There is no such tile.");
+        var end = board.Count + 1;
+        if (tile < 1 || tile > end) throw new GameRuleException("There is no such tile.");
         if (tile <= knight.Position) throw new GameRuleException("Knights only move forward.");
-        if (slugs.Count == 0) throw new GameRuleException("Play at least one card to pay for the move.");
 
-        var played = await db.ActionCards.AsNoTracking().Where(c => slugs.Contains(c.Slug)).ToListAsync(ct);
-        if (slugs.Distinct().Count() != slugs.Count || played.Count != slugs.Count || slugs.Any(s => !me.HandCardSlugs.Contains(s)))
-            throw new GameRuleException("Those cards are not all in your hand.");
-
-        var landed = board[tile - 1];
-        var biome = Biomes.Find(landed.Biome) ?? throw new GameRuleException("That tile is not on the board.");
-        var cost = tile - knight.Position + MoveCosts.For(biome, landed.Content);
-        var available = played.Sum(MoveRules.ValueOf);
-        if (available < cost) throw new GameRuleException($"That move costs {cost} but the cards played give {available}.");
-
-        // Move: pay with the cards.
-        Discard(me, slugs);
-        knight.Position = tile;
-        knight.Arrival = game.Players.SelectMany(p => p.Picks).Max(c => c.Arrival) + 1; // the latest to arrive goes first on a tie
-
-        // Action: take what is on the tile. The tile's own resource first, then the token that was placed there.
-        var gains = new List<string>();
-        if (LootRules.FromTile(biome, landed.Content) is { } own) gains.Add(own);
-        var token = tile <= game.BoardTokens.Count ? game.BoardTokens[tile - 1] : "";
-        if (token != "")
+        var kept = new List<string>();
+        if (tile == end)
         {
-            gains.Add(token);
-            var tokens = game.BoardTokens.ToList();
-            tokens[tile - 1] = "";
-            game.BoardTokens = tokens;
+            // The end tile: free from anywhere. The cards played, if any, are not used.
+            knight.Position = tile;
+            Reshuffle(me);
         }
-        var (loot, kept) = LootRules.Add(me.Loot, gains);
-        me.Loot = loot;
+        else
+        {
+            if (game.Players.SelectMany(p => p.Picks).Any(c => c != knight && c.Position == tile))
+                throw new GameRuleException("Another knight is standing on that tile.");
+            var landed = board[tile - 1];
+            var biome = Biomes.Find(landed.Biome) ?? throw new GameRuleException("That tile is not on the board.");
+            var gains = new List<string>();
 
-        // Then the hand is drawn back up automatically.
-        RedrawToFive(me);
+            if (slugs.Count > 0)
+            {
+                var played = await db.ActionCards.AsNoTracking().Where(c => slugs.Contains(c.Slug)).ToListAsync(ct);
+                if (slugs.Distinct().Count() != slugs.Count || played.Count != slugs.Count || slugs.Any(s => !me.HandCardSlugs.Contains(s)))
+                    throw new GameRuleException("Those cards are not all in your hand.");
+                var cost = tile - knight.Position + MoveCosts.For(biome, landed.Content);
+                var available = played.Sum(MoveRules.ValueOf);
+                if (available < cost) throw new GameRuleException($"That move costs {cost} but the cards played give {available}.");
+
+                Discard(me, slugs); // Move: pay with the cards.
+                if (LootRules.FromTile(biome, landed.Content) is { } own) gains.Add(own); // Action: the tile's own resource first
+            }
+
+            var token = tile <= game.BoardTokens.Count ? game.BoardTokens[tile - 1] : "";
+            if (token != "")
+            {
+                gains.Add(token); // then the token that was placed there
+                var tokens = game.BoardTokens.ToList();
+                tokens[tile - 1] = "";
+                game.BoardTokens = tokens;
+            }
+            knight.Position = tile;
+            var (loot, taken) = LootRules.Add(me.Loot, gains);
+            me.Loot = loot;
+            kept.AddRange(taken);
+        }
+
+        knight.Arrival = game.Players.SelectMany(p => p.Picks).Max(c => c.Arrival) + 1;
+        game.TurnPhase = TurnPhase.Discard;
+        game.TurnKnight = hero;
         await db.SaveChangesAsync(ct);
         return [.. kept];
     }
 
     /// <summary>
-    /// The knight that moves next: the one furthest back. If several are on the same tile, the one that arrived there
-    /// most recently goes first. Null before the game has started.
+    /// The second half of a turn: discard any cards you like (none is fine), then the hand is drawn back up to 5 and the turn
+    /// ends, so the knight furthest back moves next. Only the player whose turn it is, and only after their move.
+    /// </summary>
+    public async Task EndTurnAsync(string userId, IReadOnlyList<string> discardSlugs, CancellationToken ct = default)
+    {
+        var (game, me) = await RequireRunningAsync(userId, ct);
+        if (game.TurnPhase != TurnPhase.Discard || me.Picks.All(p => p.CharacterSlug != game.TurnKnight))
+            throw new GameRuleException("It is not time to end your turn: move first.");
+        if (discardSlugs.Count > 0) Discard(me, discardSlugs);
+        RedrawToFive(me);
+        game.TurnPhase = TurnPhase.Move;
+        game.TurnKnight = null;
+        await db.SaveChangesAsync(ct);
+    }
+
+    /// <summary>
+    /// The full reshuffle at the end tile: the hand, the discard pile and the deck are shuffled together into a new deck,
+    /// and a new hand of 5 is drawn from it.
+    /// </summary>
+    private static void Reshuffle(GamePlayer me)
+    {
+        var everything = me.HandCardSlugs.Concat(me.DrawPileSlugs).Concat(me.DiscardSlugs).ToArray();
+        Random.Shared.Shuffle(everything);
+        me.HandCardSlugs = [];
+        me.DiscardSlugs = [];
+        me.DrawPileSlugs = [.. everything];
+        RedrawToFive(me);
+    }
+
+    /// <summary>
+    /// The knight that has the turn. During the Discard phase it is the knight that just moved. Otherwise it is the knight
+    /// furthest back; if several are on the same tile (only the start tile can hold more than one), the one that arrived there
+    /// most recently goes first. Knights on the end tile have finished and never move again. Null before the game has
+    /// started, or once every knight has reached the end.
     /// </summary>
     public static (GamePlayer Player, CharacterPick Pick)? NextKnight(Game game)
     {
         if (game.Status != GameStatus.Started) return null;
         var knights = game.Players.SelectMany(p => p.Picks.Select(c => (Player: p, Pick: c))).ToList();
-        if (knights.Count == 0) return null;
-        return knights.OrderBy(k => k.Pick.Position).ThenByDescending(k => k.Pick.Arrival).ThenBy(k => k.Pick.Id).First();
+        if (game.TurnPhase == TurnPhase.Discard && knights.FirstOrDefault(k => k.Pick.CharacterSlug == game.TurnKnight) is { Pick: not null } mover)
+            return mover;
+        var end = game.BoardBiomes.Count + 1;
+        var waiting = knights.Where(k => k.Pick.Position < end).ToList();
+        if (waiting.Count == 0) return null;
+        return waiting.OrderBy(k => k.Pick.Position).ThenByDescending(k => k.Pick.Arrival).ThenBy(k => k.Pick.Id).First();
     }
 
     private async Task<(Game Game, GamePlayer Me)> RequireRunningAsync(string userId, CancellationToken ct)
@@ -348,7 +407,7 @@ public class GameService(AppDbContext db)
                 c.Slug, c.Name, c.Gender, c.Epithet, c.Focus, owner.GetValueOrDefault(c.Slug))).ToArray(),
             ToPath(game.RouteBiomes),
             ToBoard(game.BoardBiomes, game.BoardTokens),
-            NextKnight(game) is { } next ? new TurnState(next.Player.UserId, next.Pick.CharacterSlug) : null);
+            NextKnight(game) is { } next ? new TurnState(next.Player.UserId, next.Pick.CharacterSlug, game.TurnPhase.ToString().ToLowerInvariant()) : null);
     }
 
     /// <summary>Overlapping pairs of the route: Plains, Hills, Forest, Swamp, Wasteland gives Plains+Hills, Hills+Forest, Forest+Swamp, Swamp+Wasteland.</summary>

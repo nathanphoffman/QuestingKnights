@@ -36,6 +36,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
         builder.Entity<Game>(game =>
         {
             game.Property(g => g.Status).HasConversion<string>().HasMaxLength(16);
+            game.Property(g => g.TurnPhase).HasConversion<string>().HasMaxLength(16);
+            game.Property(g => g.TurnKnight).HasMaxLength(32);
             // Only one game can be active at a time (finished games have IsActive = null, which is allowed many times).
             game.HasIndex(g => g.IsActive).IsUnique();
             game.HasMany(g => g.Players).WithOne().HasForeignKey(p => p.GameId).OnDelete(DeleteBehavior.Cascade);

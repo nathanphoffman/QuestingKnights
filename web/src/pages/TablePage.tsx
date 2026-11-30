@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { Alert, AppBar, Box, Button, CircularProgress, Toolbar, Typography } from '@mui/material'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { endGame, errorMessage, fetchHand, logout, moveKnight } from '../api/client'
+import { endGame, endTurn, errorMessage, fetchHand, logout, moveKnight } from '../api/client'
 import type { GameState, MoveResult } from '../api/types'
 import { LOOT } from '../components/Loot/lootMeta'
 import { meKey, useMe } from '../auth/useMe'
@@ -27,37 +27,54 @@ export default function TablePage({ game }: { game: GameState }) {
 
   const playBar = useRef<HTMLElement>(null)
 
-  // Confirming a move sends it to the server. Move, then the Action (the knight collects the Loot on the tile),
-  // then an automatic redraw: the server discards the cards played and draws the hand back up to 5.
+  // A turn: Move, then the Action (the knight collects what is on its tile), then Discard, then the redraw that ends it.
+  // Confirming a move sends it to the server, which pays with the cards played and gives the Loot. Then you pick any
+  // cards to discard and end the turn, and the server draws your hand back up to 5.
   const [report, setReport] = useState<string>()
+  const finish = (result: MoveResult) => {
+    queryClient.setQueryData(gameKey, result.game)
+    queryClient.setQueryData(['hand'], result.hand)
+    turn.clear()
+  }
   const move = useMutation({
     mutationFn: (m: { hero: string; tile: number; slugs: string[] }) => moveKnight(m.hero, m.tile, m.slugs),
     onSuccess: (result: MoveResult, m) => {
-      queryClient.setQueryData(gameKey, result.game)
-      queryClient.setQueryData(['hand'], result.hand)
       const hero = result.game.characters.find((c) => c.slug === m.hero)?.name ?? m.hero
       setReport(result.gained.length ? `${hero} collected ${result.gained.map((l) => LOOT[l].name).join(' and ')}.` : `${hero} moved.`)
-      turn.clear()
+      finish(result)
     },
   })
+  const end = useMutation({ mutationFn: (slugs: string[]) => endTurn(slugs), onSuccess: finish })
 
   const me = game.players.find((p) => p.isMe)
-  // Only the knight furthest back moves, and only on its owner's turn.
-  const myMover = game.turn && game.turn.userId === game.myUserId ? game.turn.hero : undefined
-  const turn = useMoveTurn(hand.data?.cards, game.board, myMover, me?.positions ?? {}, (hero, tile, slugs) => {
-    setReport(undefined)
-    move.mutate({ hero, tile, slugs })
-  })
+  // The knight that has the turn, if it is mine.
+  const myTurn = game.turn && game.turn.userId === game.myUserId ? { hero: game.turn.hero, phase: game.turn.phase } : undefined
+  // Every board tile a knight is standing on blocks it for the others.
+  const occupied = new Set(game.players.flatMap((p) => Object.values(p.positions)).filter((position) => position > 0 && position <= game.board.length))
+  const turn = useMoveTurn(
+    hand.data?.cards, game.board, myTurn, me?.positions ?? {}, occupied,
+    (hero, tile, slugs) => { setReport(undefined); move.mutate({ hero, tile, slugs }) },
+    (slugs) => end.mutate(slugs),
+  )
 
   const heroName = (slug: string) => game.characters.find((c) => c.slug === slug)?.name ?? slug
   const whoseTurn = game.players.find((p) => p.userId === game.turn?.userId)?.userName
+  const placedTile = turn.pending ? game.board[turn.pending.to - 1] : undefined
+  // No cards played and a tile placed that isn't the end tile: a wander, which gives up the tile's own resource and action.
+  const isWander = !!turn.pending && turn.pending.to <= game.board.length && turn.wandering
   const hint =
     move.isError ? errorMessage(move.error)
-    : move.isPending ? 'Moving...'
-    : !myMover ? `Waiting for ${whoseTurn}'s ${heroName(game.turn?.hero ?? '')} to move.`
-    : turn.moveAvailable === 0 ? report ?? `${heroName(myMover)} is furthest back and moves next. Play Move cards to light up the tiles it can reach.`
-    : !turn.pending ? `Drag ${heroName(myMover)} onto a lit tile.`
-    : `${heroName(turn.pending.hero)} to ${game.board[turn.pending.to - 1].biome.name} costs ${turn.costOfPending} Move.`
+    : end.isError ? errorMessage(end.error)
+    : move.isPending || end.isPending ? 'Working...'
+    : !game.turn ? 'Every knight has reached the end.'
+    : !myTurn ? `Waiting for ${whoseTurn}'s ${heroName(game.turn.hero)} to ${game.turn.phase === 'discard' ? 'finish their turn' : 'move'}.`
+    : myTurn.phase === 'discard' ? `${report ?? ''} Drag any cards you want to discard into the bar, then end your turn.`.trim()
+    : turn.pending && turn.pending.to > game.board.length ? `${heroName(turn.pending.hero)} goes to the end tile for free. Your deck is reshuffled.`
+    : isWander && placedTile ? `Wander: ${heroName(turn.pending!.hero)} goes to ${placedTile.biome.name} for free, but takes only the random token there. No tile resource and no tile action. Play Move cards instead to take those.`
+    : turn.pending && placedTile ? `${heroName(turn.pending.hero)} to ${placedTile.biome.name} costs ${turn.costOfPending} Move.`
+    : turn.played.length ? `Drag ${heroName(myTurn.hero)} onto a lit tile.`
+    : turn.wandering ? `Wandering: drag ${heroName(myTurn.hero)} onto any open tile, or onto the end tile. You only take the random token.`
+    : `${heroName(myTurn.hero)} moves next. Play Move cards to pay for a tile, or click Wander to move for free (only the random token is taken).`
 
   const signOut = useMutation({
     mutationFn: logout,
@@ -67,7 +84,7 @@ export default function TablePage({ game }: { game: GameState }) {
       queryClient.removeQueries({ queryKey: gameKey })
     },
   })
-  const end = useMutation({
+  const endTheGame = useMutation({
     mutationFn: endGame,
     onSuccess: (g) => {
       queryClient.setQueryData(gameKey, g)
@@ -93,7 +110,7 @@ export default function TablePage({ game }: { game: GameState }) {
           </Typography>
           <Typography>{myHeroes}</Typography>
           <Typography sx={{ opacity: 0.7 }}>Sir {user?.userName}</Typography>
-          <Button color="primary" variant="outlined" onClick={() => end.mutate()} disabled={end.isPending}>
+          <Button color="primary" variant="outlined" onClick={() => endTheGame.mutate()} disabled={endTheGame.isPending}>
             End game
           </Button>
           <Button color="primary" variant="outlined" onClick={() => signOut.mutate()}>
@@ -118,14 +135,28 @@ export default function TablePage({ game }: { game: GameState }) {
         tiles={game.board}
         players={game.players}
         positions={turn.placed}
-        reach={turn.reach}
+        states={turn.states}
         onPawnDrop={turn.dropPawn}
         pendingHero={turn.pending?.hero}
         turnHero={game.turn?.hero}
+        locked={!turn.unlocked}
       />
 
       {hand.data && (
-        <PlayArea played={turn.played} areaRef={playBar} hint={hint} confirmEnabled={turn.pendingReady && !move.isPending} onTakeBack={turn.takeBack} onConfirm={turn.confirmMove} />
+        <PlayArea
+          played={turn.played}
+          areaRef={playBar}
+          hint={hint}
+          mode={turn.phase}
+          confirmLabel={isWander ? 'Confirm Wander' : undefined}
+          warn={isWander}
+          wandering={turn.wandering}
+          onToggleWander={myTurn?.phase === 'move' ? turn.toggleWander : undefined}
+          wanderDisabled={turn.played.length > 0 || move.isPending}
+          confirmEnabled={turn.phase === 'discard' ? !end.isPending : turn.pendingReady && !move.isPending}
+          onTakeBack={turn.takeBack}
+          onConfirm={turn.phase === 'discard' ? turn.endTurn : turn.confirmMove}
+        />
       )}
 
       {/* Everyone starts with no resources. Nothing gives or spends them yet. */}

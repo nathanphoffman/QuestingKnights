@@ -2,6 +2,9 @@ namespace QuestingKnights.Api.Models;
 
 public enum GameStatus { Lobby, Started, Finished }
 
+/// <summary>Where the current turn is. A turn goes Move, then Action (done automatically for now), then Discard, then the redraw that ends it.</summary>
+public enum TurnPhase { Move, Discard }
+
 /// <summary>One game of Questing Knights. For now there is a single shared game at a time.</summary>
 public class Game
 {
@@ -20,6 +23,9 @@ public class Game
     /// or "" once someone has landed there and taken it.
     /// </summary>
     public List<string> BoardTokens { get; set; } = [];
+    public TurnPhase TurnPhase { get; set; } = TurnPhase.Move;
+    /// <summary>The knight whose turn it is while in the Discard phase (it has just moved). Null during the Move phase.</summary>
+    public string? TurnKnight { get; set; }
 }
 
 public class GamePlayer

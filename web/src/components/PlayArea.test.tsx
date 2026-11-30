@@ -85,3 +85,66 @@ describe('dragging a played card', () => {
     expect(document.querySelector<HTMLElement>('.play-card-float')!.style.left).toBe('76px')
   })
 })
+
+describe('after the move, in the discard phase', () => {
+  const marked: PlayedCard[] = [{ card: card('b', 'Swift Blade', 'attack', 4), play: { value: 1, sideways: false } }]
+
+  it('counts the cards to discard and offers to end the turn', () => {
+    render(<PlayArea played={marked} mode="discard" confirmEnabled onTakeBack={() => {}} onConfirm={() => {}} />)
+    expect(screen.getByTestId('move-total')).toHaveTextContent('1')
+    expect(screen.getByText('Discard')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'End turn' })).toBeEnabled()
+    expect(screen.getByText('discard')).toBeInTheDocument()
+  })
+
+  it('lets you end the turn with nothing to discard', () => {
+    const onConfirm = vi.fn()
+    render(<PlayArea played={[]} mode="discard" confirmEnabled onTakeBack={() => {}} onConfirm={onConfirm} />)
+    fireEvent.click(screen.getByRole('button', { name: 'End turn' }))
+    expect(onConfirm).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not lay cards on their side when discarding', () => {
+    render(<PlayArea played={[{ ...marked[0], play: { value: 1, sideways: true } }]} mode="discard" confirmEnabled onTakeBack={() => {}} onConfirm={() => {}} />)
+    expect(screen.getByRole('button', { name: 'Take back Swift Blade' })).not.toHaveClass('sideways')
+  })
+})
+
+describe('a wander', () => {
+  it('warns on the button and the hint, so it is clear that only the token is taken', () => {
+    render(
+      <PlayArea played={[]} confirmEnabled confirmLabel="Confirm Wander" warn hint="Wander: only the token." onTakeBack={() => {}} onConfirm={() => {}} />,
+    )
+    expect(screen.getByRole('button', { name: 'Confirm Wander' })).toHaveClass('warn')
+    expect(screen.getByRole('status')).toHaveClass('warn')
+  })
+
+  it('does not warn on an ordinary move', () => {
+    render(<PlayArea played={[]} confirmEnabled hint="Arthur to Plains costs 4 Move." onTakeBack={() => {}} onConfirm={() => {}} />)
+    expect(screen.getByRole('button', { name: 'Confirm move' })).not.toHaveClass('warn')
+  })
+})
+
+describe('the Wander button', () => {
+  it('shows in the move phase, pressed when wandering, and toggles', () => {
+    const onToggleWander = vi.fn()
+    render(<PlayArea played={[]} confirmEnabled={false} wandering onToggleWander={onToggleWander} onTakeBack={() => {}} onConfirm={() => {}} />)
+    const button = screen.getByRole('button', { name: 'Wander' })
+    expect(button).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(button)
+    expect(onToggleWander).toHaveBeenCalledTimes(1)
+  })
+
+  it('can be disabled, for example while cards are in the bar', () => {
+    render(<PlayArea played={played} confirmEnabled={false} onToggleWander={() => {}} wanderDisabled onTakeBack={() => {}} onConfirm={() => {}} />)
+    expect(screen.getByRole('button', { name: 'Wander' })).toBeDisabled()
+  })
+
+  it('is not there in the discard phase, or when there is nothing to toggle', () => {
+    const { unmount } = render(<PlayArea played={[]} mode="discard" confirmEnabled onToggleWander={() => {}} onTakeBack={() => {}} onConfirm={() => {}} />)
+    expect(screen.queryByRole('button', { name: 'Wander' })).toBeNull()
+    unmount()
+    render(<PlayArea played={[]} confirmEnabled={false} onTakeBack={() => {}} onConfirm={() => {}} />)
+    expect(screen.queryByRole('button', { name: 'Wander' })).toBeNull()
+  })
+})

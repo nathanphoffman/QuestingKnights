@@ -34,10 +34,18 @@ Five types. A player carries at most 5 in total. Loot carries over between maps.
 - Tiles are laid out as a path, left to right. Knights only move forward.
 - **Movement cost:** moving a knight costs **1 for every space you go forward, plus the Move cost of the tile you land on.** So landing on a cost 5 tile three spaces ahead costs 3 + 5 = 8 Move, and the first tile of cost 1 costs 1 + 1 = 2. This makes Move cards worth more.
 - **Paying for a move:** you play cards into the Move bar and they add up (a Move card counts what it says; any other card played sideways counts as 1). The tiles you can afford light up and the rest are greyed out, updating as you add or take back cards. You drag a knight onto a lit tile, then confirm to lock it in. Confirming uses up the cards played; any Move left over is lost.
-- **Turn order (as in Parks):** the knight furthest back always moves next, and its owner takes the turn. Only that knight can be moved. It is not worker placement and knights can move many times. If several knights are on the same tile, the one that arrived there most recently goes first (my choice of tie rule; confirm). At the start, everyone is on the start tile and turns go in seat order: each player's first knight, then each player's second.
-- **OPEN:** what happens if the knight that must move cannot afford any tile (a pass or rest?), and what happens when the knights reach the last tile, since the ending tile can't be entered yet.
-- A knight can't land on the ending tile yet.
-- After you move, you take the action of the tile you landed on (what each tile does is **OPEN** in places, see Sites).
+- **Turn order (as in Parks):** the knight furthest back always moves next, and its owner takes the turn. Only that knight can be moved. Knights move many times. At the start everyone is on the start tile and turns go in seat order: each player's first knight, then each player's second.
+- **One knight per tile:** a tile with a knight on it is blocked for everyone else. The start tile and the end tile can hold any number. So ties for "furthest back" only happen on the start tile.
+- **A turn has four phases: Move, then Action, then Discard, then Redraw (which ends the turn).**
+  - **Move:** your knights are locked until you choose how to move: play cards, or click Wander. There are three kinds.
+    - **Paid move:** you pay with the cards played (above). The cards go to your discard pile.
+    - **Wander** (name provisional): you click a Wander button (only possible with no cards played). The knight can then go to any open tile ahead, however far, for nothing. It takes up the tile (blocking it), but only collects the random token there. It takes no tile action, so no resource, Town, fight and so on. The Confirm button says Confirm Wander and the bar warns what is given up. This is also the way out when you can't afford any move.
+    - **The end tile:** free from anywhere. You get there by choosing Wander, since it is a free move, not a paid one. No cards are used.
+  - **Action:** you take what is on the tile (for now: collect Loot). On the end tile the action is a full reshuffle: your hand, discard pile and deck are shuffled together and you draw a new hand of 5. You then can't help with the other end tile actions (the Great Deeds) as you've already finished. Knights on the end tile never move again.
+  - **Discard:** you may discard any cards you like from your hand (none is fine).
+  - **Redraw:** you draw back up to 5 and the turn ends.
+- **OPEN:** what happens when all knights are on the end tile (the Great Deeds, see below). Until then nobody has a turn.
+- What each tile's action does is **OPEN** in places (see Sites). For now the only action is collecting Loot.
 - Spaces cost more in harsher biomes (three costs per biome):
   - Easy (Road, Plains, Hills, Forest, Coast): 1, 2, 5
   - Middling (Desert, Mountains, Swamp): 2, 4, 7
@@ -49,10 +57,10 @@ Five types. A player carries at most 5 in total. Loot carries over between maps.
   - **Town, Village, Castle:** the biome's middle cost.
   - **Fights and the Witch Tower:** the biome's highest cost.
 - The cost shows in the top right of each board tile.
-- **Resource tokens:** every board tile gets one random Loot token at setup. The knight that lands there first collects it automatically.
-- **Resource tiles:** landing on a resource tile also gives that tile's own Loot (the biome's primary or secondary), every time you land. So a resource tile can give two Loot: its own, plus the random token if nobody has taken it yet.
+- **Resource tokens:** every board tile gets one random Loot token at setup, shown in the top left of the tile. The knight that lands there first collects it automatically, whether it paid for the move or wandered. Once taken, it is gone.
+- **Resource tiles:** landing on a resource tile with a paid move also gives that tile's own Loot (the biome's primary or secondary), every time someone lands. So a resource tile can give two Loot: its own, plus the random token if nobody has taken it yet. A wander only takes the token.
 - A player carries at most 5 Loot in total. Anything over that is lost (a choice of what to keep is **OPEN**).
-- Nothing blocks the path. You can move past any tile.
+- Nothing blocks the path: a knight can move past any tile, even one with another knight on it, but it can't land on an occupied tile (see One knight per tile). Dangers no longer block the way.
 
 ### Biomes
 Each Loot colour is the primary of exactly one biome and the secondary of exactly one biome in each group (easy, and middling plus ultra).
@@ -116,14 +124,13 @@ There are no Inns.
 | Tundra | Beast fight | Village | Town |
 | Wasteland | Castle | Beast fight | Witch Tower |
 
-**On the board:** each tile shows one icon. A resource tile shows its biome's primary or secondary Loot (a free Loot for the first visitor). A site tile shows that site's icon: a goblet with 2 for a Town, the Command crown, an arrow, the Companions deck card and 1 for a Village, the same with 3 for a Castle, 2 Hollows cards, an arrow and an artifact for a Witch Tower, and the deck's card icon for fights.
+**On the board:** each tile shows one icon. A resource tile shows its biome's primary or secondary Loot. A site tile shows that site's icon: a goblet with 2 for a Town, the Command crown, an arrow, the Companions deck card and 1 for a Village, the same with 3 for a Castle, 2 Hollows cards, an arrow and an artifact for a Witch Tower, and the deck's card icon for fights.
 
 Fewer fights early lets players reach the end with fewer wounds, but with less Loot and Renown from monsters. That trade-off is intended.
 
 ## Hand and deck
 - Hand size: 5.
-- **A turn is Move, then Action, then an automatic redraw.** You pay for the move with the cards played, which go to your discard pile. You take the tile's action (for now: collect Loot, see below). Then you draw back up to 5. If you somehow have more than 5 (for example after a Recover draw) you simply don't draw. The deck never reshuffles on its own, so once it runs out your hand gets smaller until a reshuffle (the Rest Great Deed or Press On).
-- At the end of your turn you may discard any number of cards for free, then draw back up to 5.
+- **Discard and redraw:** at the end of your turn you may discard any cards you like, then you draw back up to 5. If you somehow have more than 5 (for example after a Recover draw) you simply don't draw. The deck never reshuffles on its own, so once it runs out your hand gets smaller until a reshuffle (the end tile, the Rest Great Deed or Press On).
 - The deck never resets on its own, not even between maps.
 - **Press On:** at any time outside your own turn, shuffle your hand, discard pile and deck together with 1 new wound, then draw 5. You cannot keep any cards.
 
@@ -148,7 +155,7 @@ The fellowship wins if its total renown meets the target for its player count. T
 ---
 
 ## Open questions (collected)
-1. Turn order ties. I used "the knight that arrived most recently goes first" (see The Quest); confirm. Also what to do if the knight furthest back can't afford any move.
+1. What the Great Deed phase looks like once every knight is on the end tile, and what to call the free move (provisionally "Wander"; ideas were Errantry, Roam, Scout, Forage).
 2. The rules for Towns, Villages, Castles (Respite, Errand), the Witch Tower and fight sites, and the Hollows deck's rules.
 3. Companions: costs, abilities, readying.
 4. Fall penalties beyond losing the turn (e.g. pawn moved to the back).
@@ -162,25 +169,29 @@ The fellowship wins if its total renown meets the target for its player count. T
 ## Where the code is today
 Built so far (see the repo):
 
-- Login, a database, and a hand of cards on screen with drag-to-reorder and hold-Shift full-screen view.
-- A path map under the header when a game starts, showing the biome pairs and their Loot colours. Nothing is playable on it yet.
-- A card template for action cards (standard, hybrid, Ultimate, Wound) and one monster card (the Red Dragon).
-- The hand is **5 random cards from 7 sample cards**. It is not yet drawn from a real 30-card deck.
+- Login, a database, and a lobby where each player chooses 2 heroes (1 to 5 players), with live updates.
+- A game screen with a path map across the top, a board of tiles (resource and site tiles with their icons, Move costs and tokens), a start tile (a campfire) with each player's knights, and an ending tile listing the four Great Deeds.
+- Each player has their own shuffled deck of the 7 sample cards: 5 in hand, the rest to draw, and a discard pile. The hand has drag-to-reorder and hold-Shift full-screen view.
+- A turn on the server: Move (paid, or Wander, or the free end tile), then Action (collect Loot, or the reshuffle at the end tile), then Discard, then Redraw. Moves cost 1 per space plus the tile's cost, tiles light up as Move cards are played, the knight furthest back moves next, and one knight per tile.
+- A resource pool showing the Loot you carry (at most 5).
+- Card templates for action cards (standard, hybrid, Ultimate, Wound) and one monster card (the Red Dragon). Icons for the four decks (Citizens, Hollows, Beasts, Companions) and for the Town, Village, Castle and Witch Tower sites.
 
-Not built: decks and discards, turns, pawns on the map, Loot, combat, Recover, wounds and scars, companions, scoring, rooms or multiplayer.
+Not built: the other tile actions (Towns, Villages, Castles, Witch Towers, fights, events), combat, Recover, powered card play, wounds and scars, hiring companions (and the Companions deck itself), the Great Deeds, Press On, scoring, and the real 30-card decks from hero packets.
 
 ## Rough implications for the codebase (suggestions, not decisions)
 - **Game state lives on the server.** Hand, deck, discard, wounds, Loot, pawn positions and the Scar pile should be server-owned so players cannot cheat. Clients send intents ("play this card sideways", "move pawn 2 to space 5") and receive the new state.
 - **Real-time updates:** the SignalR hub already exists as an empty placeholder and is the natural channel for turn changes and other players' moves.
 - **Shared deck per player:** the 30-card deck is built from two 15-card packets, so packets should be data (a Packet has 15 cards, one of them an Ultimate), and a player's deck is an ordered list of card instances. The current `ActionCard` rows are card definitions; the game will also need per-game card instances.
-- **Turn order from positions:** "rearmost pawn goes next" is derived from pawn positions, so it needs a deterministic rule for ties (open question 1).
+- **Turn order from positions:** "rearmost pawn goes next" is derived from pawn positions. Knights can't share a board tile, so ties only happen on the start tile, where seat order decides. This is done.
 - **Sites and monsters as data:** the Red Dragon card already carries Armour, Attack, Renown, Loot, Relics and Flee. Fight sites and Towns can follow the same pattern, with the rules text kept as data and the behaviour in code.
 - **Rules before UI:** most of the open questions affect data shape (sites, companions, Great Deeds). Settling those before building the map and turn flow avoids reworking tables.
 
 ## Suggested order of work (for discussion)
-1. Per-player deck, draw, discard, end-of-turn redraw to 5, and the wound/scar mechanics. These need no map.
-2. A room or game object that holds the shared state, with a second player joining over SignalR.
-3. The path and pawns: costs, turn order, first-visit Loot.
-4. Sites, starting with fight sites (monster combat) and Towns.
-5. Recover, Press On and falling.
-6. Companions, scoring and end-of-game once their rules are settled.
+Done: per-player deck, draw, discard and the end-of-turn redraw; a game object holding shared state with live updates; the path and pawns with costs, turn order and Loot tokens.
+
+Next:
+1. Wounds and scars, powered card play with Loot, and real decks built from hero packets.
+2. Sites, starting with fight sites (monster combat), Towns and Villages.
+3. Recover, Press On and falling.
+4. The Great Deeds on the end tile, once their rules are settled.
+5. Companions, events, scoring and end-of-game once their rules are settled.

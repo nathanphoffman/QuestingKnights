@@ -17,6 +17,17 @@ interface Props {
   onTakeBack: (slug: string) => void
   /** True when there is a move placed that the Move played can pay for. */
   confirmEnabled: boolean
+  /** 'move': the cards pay for a move. 'discard': the cards are the ones to throw away before the turn ends. */
+  mode?: 'move' | 'discard'
+  /** Replaces the Confirm button's words, e.g. "Confirm Wander". */
+  confirmLabel?: string
+  /** Shows the hint and the button as a warning: this move gives up something. */
+  warn?: boolean
+  /** Wander is chosen. Leave out to hide the Wander button (it only shows in the move phase). */
+  wandering?: boolean
+  onToggleWander?: () => void
+  /** Wander can't be chosen while cards are in the bar, or when it isn't your move. */
+  wanderDisabled?: boolean
   /** What to do next, or what the placed move costs. */
   hint?: string
   onConfirm: () => void
@@ -35,7 +46,7 @@ interface Floating { x: number; y: number; w: number; h: number; home: { x: numb
  * One played card. Click it to take it back, or drag it: it is a little sticky at first,
  * and if you let go outside the bar it goes back to your hand. Let go inside the bar and it slides back.
  */
-function PlayedCardView({ played, area, onTakeBack }: { played: PlayedCard; area: RefObject<HTMLElement | null>; onTakeBack: (slug: string) => void }) {
+function PlayedCardView({ played, area, mode, onTakeBack }: { played: PlayedCard; area: RefObject<HTMLElement | null>; mode: 'move' | 'discard'; onTakeBack: (slug: string) => void }) {
   const { card, play } = played
   const ref = useRef<HTMLButtonElement>(null)
   const press = useRef<{ x: number; y: number; left: number; top: number; moved: boolean } | null>(null)
@@ -81,7 +92,7 @@ function PlayedCardView({ played, area, onTakeBack }: { played: PlayedCard; area
     press.current = null
     setFloat(null)
   }
-  const sideways = play.sideways ? ' sideways' : ''
+  const sideways = mode === 'move' && play.sideways ? ' sideways' : ''
 
   return (
     <>
@@ -101,10 +112,10 @@ function PlayedCardView({ played, area, onTakeBack }: { played: PlayedCard; area
           onTakeBack(card.slug)
         }}
         aria-label={`Take back ${card.name}`}
-        title={`${card.name}: Move ${play.value}${play.sideways ? ' (sideways)' : ''}. Click it, or drag it out of the bar, to take it back`}
+        title={mode === 'discard' ? `${card.name}: to be discarded. Click it, or drag it out of the bar, to keep it` : `${card.name}: Move ${play.value}${play.sideways ? ' (sideways)' : ''}. Click it, or drag it out of the bar, to take it back`}
       >
         <span className="play-card-scale"><ActionCard card={card} /></span>
-        <span className="play-card-badge">+{play.value}{play.sideways ? ' sideways' : ''}</span>
+        <span className="play-card-badge">{mode === 'discard' ? 'discard' : `+${play.value}${play.sideways ? ' sideways' : ''}`}</span>
       </button>
       {float &&
         createPortal(
@@ -124,30 +135,46 @@ function PlayedCardView({ played, area, onTakeBack }: { played: PlayedCard; area
   )
 }
 
-/** Where played cards go, with the running Move total and a Confirm button. */
-export default function PlayArea({ played, areaRef, confirmEnabled, hint, onTakeBack, onConfirm }: Props) {
+/** Where played cards go, with the running Move total and a Confirm button. After the move it holds the cards to discard, with an End turn button. */
+export default function PlayArea({ played, areaRef, confirmEnabled, mode = 'move', confirmLabel, warn = false, wandering = false, onToggleWander, wanderDisabled = false, hint, onTakeBack, onConfirm }: Props) {
   const ownRef = useRef<HTMLElement>(null)
   const area = areaRef ?? ownRef
-  const total = played.reduce((sum, p) => sum + p.play.value, 0)
+  const total = mode === 'discard' ? played.length : played.reduce((sum, p) => sum + p.play.value, 0)
   return (
     <section ref={area} className="play-area" aria-label="Cards played this turn">
       <div className="play-counter" aria-live="polite">
-        <svg className="play-counter-icon" viewBox="0 0 20 20" aria-hidden="true"><use href="#a-boot" /></svg>
-        <span className="play-counter-label">Move</span>
+        <svg className="play-counter-icon" viewBox="0 0 20 20" aria-hidden="true"><use href={mode === 'discard' ? '#a-scar' : '#a-boot'} /></svg>
+        <span className="play-counter-label">{mode === 'discard' ? 'Discard' : 'Move'}</span>
         <span className="play-counter-value" data-testid="move-total">{total}</span>
       </div>
 
       <div className="play-cards">
-        {played.length === 0 && <span className="play-empty">Drag a card up from your hand to play it for Move</span>}
+        {played.length === 0 && (
+          <span className="play-empty">
+            {mode === 'discard' ? 'Drag any cards you want to discard up from your hand' : 'Drag a card up from your hand to play it for Move'}
+          </span>
+        )}
         {played.map((p) => (
-          <PlayedCardView key={p.card.slug} played={p} area={area} onTakeBack={onTakeBack} />
+          <PlayedCardView key={p.card.slug} played={p} area={area} mode={mode} onTakeBack={onTakeBack} />
         ))}
       </div>
 
       <div className="play-actions">
-        {hint && <span className="play-hint" role="status">{hint}</span>}
-        <button type="button" className="play-confirm" disabled={!confirmEnabled} onClick={onConfirm}>
-          Confirm move
+        {mode === 'move' && onToggleWander && (
+          <button
+            type="button"
+            className={`play-wander${wandering ? ' on' : ''}`}
+            aria-pressed={wandering}
+            disabled={wanderDisabled}
+            title="Move for free with no cards. You only take the random token on the tile (or reshuffle at the end tile)."
+            onClick={onToggleWander}
+          >
+            Wander
+          </button>
+        )}
+        {hint && <span className={`play-hint${warn ? ' warn' : ''}`} role="status">{hint}</span>}
+        <button type="button" className={`play-confirm${warn ? ' warn' : ''}`} disabled={!confirmEnabled} onClick={onConfirm}>
+          {confirmLabel ?? (mode === 'discard' ? 'End turn' : 'Confirm move')}
         </button>
       </div>
     </section>

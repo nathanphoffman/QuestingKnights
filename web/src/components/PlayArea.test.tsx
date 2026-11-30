@@ -148,3 +148,41 @@ describe('the Wander button', () => {
     expect(screen.queryByRole('button', { name: 'Wander' })).toBeNull()
   })
 })
+
+describe('in the recover phase', () => {
+  const heal: PlayedCard[] = [{ card: card('h', 'Healing Draught', 'move', 2), play: { value: 2, sideways: false } }]
+  const props = { mode: 'recover' as const, confirmEnabled: false, onTakeBack: () => {}, onConfirm: () => {} }
+
+  it('totals the Recover played and offers Draw, Remove wounds and Skip', () => {
+    render(<PlayArea played={heal} canRemoveWounds {...props} />)
+    expect(screen.getByTestId('move-total')).toHaveTextContent('2')
+    expect(screen.getByRole('button', { name: 'Draw' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Remove wounds' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Skip' })).toBeDisabled() // cards are in the bar
+  })
+
+  it('greys out Remove wounds when there are no wounds in the hand or discard pile', () => {
+    render(<PlayArea played={heal} canRemoveWounds={false} {...props} />)
+    expect(screen.getByRole('button', { name: 'Remove wounds' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Draw' })).toBeEnabled()
+  })
+
+  it('needs cards to draw or heal, and lets you skip without any', () => {
+    const onSkip = vi.fn()
+    render(<PlayArea played={[]} canRemoveWounds onSkip={onSkip} {...props} />)
+    expect(screen.getByRole('button', { name: 'Draw' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Remove wounds' })).toBeDisabled()
+    fireEvent.click(screen.getByRole('button', { name: 'Skip' }))
+    expect(onSkip).toHaveBeenCalled()
+  })
+
+  it('sends the chosen way to spend the Recover', () => {
+    const onDraw = vi.fn()
+    const onRemoveWounds = vi.fn()
+    render(<PlayArea played={heal} canRemoveWounds onDraw={onDraw} onRemoveWounds={onRemoveWounds} {...props} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Draw' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Remove wounds' }))
+    expect(onDraw).toHaveBeenCalledTimes(1)
+    expect(onRemoveWounds).toHaveBeenCalledTimes(1)
+  })
+})

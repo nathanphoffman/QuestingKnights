@@ -117,11 +117,11 @@ export interface PathTileData {
   to: BiomeData
 }
 
-/** Whose knight has the turn, and where the turn is: 'move' (paying for a move or wandering) or 'discard' (discard any cards, then end the turn). */
+/** Whose knight has the turn, and where the turn is: 'move' (paying for a move or wandering), 'recover' (play Recover cards to draw or remove wounds, or skip) or 'discard' (discard any cards, then end the turn). */
 export interface TurnState {
   userId: string
   hero: string
-  phase: 'move' | 'discard'
+  phase: 'move' | 'recover' | 'discard'
 }
 
 export interface GameState {

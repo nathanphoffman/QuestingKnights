@@ -265,3 +265,31 @@ describe('the discard phase', () => {
     expect(onEndTurn).toHaveBeenCalledWith([])
   })
 })
+
+describe('the recover phase', () => {
+  const heal = (slug: string, value: number): ActionCardData => ({ ...card(slug, 'move', 1), effects: [{ type: 'recover', value }], canPlaySideways: false })
+  const recoverHand = [heal('draught', 2), heal('salve', 3), card('blade', 'attack', 4)]
+  const onRecover = vi.fn()
+  beforeEach(() => onRecover.mockClear())
+  const setupRecover = () =>
+    renderHook(() => useMoveTurn(recoverHand, board, { hero: 'arthur', phase: 'recover' }, {}, new Set(), onMove, onEndTurn, onRecover))
+
+  it('only takes Recover cards, and adds up what they say', () => {
+    const { result } = setupRecover()
+    act(() => result.current.playCard('blade')) // not a Recover card
+    expect(result.current.played).toHaveLength(0)
+    act(() => result.current.playCard('draught'))
+    act(() => result.current.playCard('salve'))
+    expect(result.current.recoverPoints).toBe(5)
+    expect(result.current.states.tiles).toEqual(['none', 'none', 'none'])
+  })
+
+  it('sends the cards with the way they were spent, or a skip with none', () => {
+    const { result } = setupRecover()
+    act(() => result.current.playCard('draught'))
+    act(() => result.current.spendRecover('wounds'))
+    expect(onRecover).toHaveBeenCalledWith('wounds', ['draught'])
+    act(() => result.current.skipRecover())
+    expect(onRecover).toHaveBeenCalledWith('skip', [])
+  })
+})

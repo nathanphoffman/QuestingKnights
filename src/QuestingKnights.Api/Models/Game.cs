@@ -2,8 +2,8 @@ namespace QuestingKnights.Api.Models;
 
 public enum GameStatus { Lobby, Started, Finished }
 
-/// <summary>Where the current turn is. A turn goes Move, then Action (done automatically for now), then Discard, then the redraw that ends it.</summary>
-public enum TurnPhase { Move, Discard }
+/// <summary>Where the current turn is. A turn goes Move, then Action (done automatically for now), then Recover, then Discard, then the redraw that ends it.</summary>
+public enum TurnPhase { Move, Recover, Discard }
 
 /// <summary>One game of Questing Knights. For now there is a single shared game at a time.</summary>
 public class Game
@@ -24,8 +24,10 @@ public class Game
     /// </summary>
     public List<string> BoardTokens { get; set; } = [];
     public TurnPhase TurnPhase { get; set; } = TurnPhase.Move;
-    /// <summary>The knight whose turn it is while in the Discard phase (it has just moved). Null during the Move phase.</summary>
+    /// <summary>The knight whose turn it is after its move, in the Recover and Discard phases. Null during the Move phase.</summary>
     public string? TurnKnight { get; set; }
+    /// <summary>The shared Scar pile: wounds that were healed with Recover. Every 5 cost the fellowship 1 renown at the end of the game.</summary>
+    public int Scars { get; set; }
 }
 
 public class GamePlayer

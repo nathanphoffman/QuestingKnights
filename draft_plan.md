@@ -32,30 +32,37 @@ Five types. A player carries at most 5 in total. Loot carries over between maps.
 
 ## The Quest (movement)
 - Tiles are laid out as a path, left to right. Knights only move forward.
-- **Movement cost:** moving a knight costs **1 for every space you go forward, plus the Move cost of the tile you land on.** So landing on a cost 5 tile three spaces ahead costs 3 + 5 = 8 Move, and the first tile of cost 1 costs 1 + 1 = 2. This makes Move cards worth more.
+- **Movement cost:** moving a knight costs **1 for every space you go forward, plus the Move cost of the tile you land on.** So landing on a cost 5 tile three spaces ahead costs 3 + 5 = 8 Move, and a tile of cost 0 one space ahead costs just 1. This makes Move cards worth more.
 - **Paying for a move:** you play cards into the Move bar and they add up (a Move card counts what it says; any other card played sideways counts as 1). The tiles you can afford light up and the rest are greyed out, updating as you add or take back cards. You drag a knight onto a lit tile, then confirm to lock it in. Confirming uses up the cards played; any Move left over is lost.
 - **Turn order (as in Parks):** the knight furthest back always moves next, and its owner takes the turn. Only that knight can be moved. Knights move many times. At the start everyone is on the start tile and turns go in seat order: each player's first knight, then each player's second.
 - **One knight per tile:** a tile with a knight on it is blocked for everyone else. The start tile and the end tile can hold any number. So ties for "furthest back" only happen on the start tile.
-- **A turn has four phases: Move, then Action, then Discard, then Redraw (which ends the turn).**
+- **A turn has five phases: Move, then Action, then Recover, then Discard, then Redraw (which ends the turn).**
   - **Move:** your knights are locked until you choose how to move: play cards, or click Wander. There are three kinds.
     - **Paid move:** you pay with the cards played (above). The cards go to your discard pile.
     - **Wander** (name provisional): you click a Wander button (only possible with no cards played). The knight can then go to any open tile ahead, however far, for nothing. It takes up the tile (blocking it), but only collects the random token there. It takes no tile action, so no resource, Town, fight and so on. The Confirm button says Confirm Wander and the bar warns what is given up. This is also the way out when you can't afford any move.
     - **The end tile:** free from anywhere. You get there by choosing Wander, since it is a free move, not a paid one. No cards are used.
   - **Action:** you take what is on the tile (for now: collect Loot). On the end tile the action is a full reshuffle: your hand, discard pile and deck are shuffled together and you draw a new hand of 5. You then can't help with the other end tile actions (the Great Deeds) as you've already finished. Knights on the end tile never move again.
+  - **Recover:** you may play Recover cards into the bar (only Recover cards; a card played sideways can't be Recover). Their values add up, and you spend them one way: **Draw** that many cards, or **Remove wounds** (from your hand first, then the discard pile) that many times, sending them to the shared Scar pile. Remove wounds is greyed out when you have no wounds. Or **Skip**. The cards played are discarded. Once per turn.
   - **Discard:** you may discard any cards you like from your hand (none is fine).
   - **Redraw:** you draw back up to 5 and the turn ends.
 - **OPEN:** what happens when all knights are on the end tile (the Great Deeds, see below). Until then nobody has a turn.
 - What each tile's action does is **OPEN** in places (see Sites). For now the only action is collecting Loot.
-- Spaces cost more in harsher biomes (three costs per biome):
-  - Easy (Road, Plains, Hills, Forest, Coast): 1, 2, 5
-  - Middling (Desert, Mountains, Swamp): 2, 4, 7
-  - Ultra (Tundra, Wasteland): 3, 5, 10 at most
+- **Tile costs:** every biome has its own four numbers, inside its tier's range (easy 0 to 3, middling 1 to 4, ultra 2 to 5). A cost of 0 means the tile only costs the distance to it. What the tile holds picks the number:
+
+| Tier | Biome | Secondary resource | Primary resource | Town, Village, Castle | Fights, Witch Tower |
+|---|---|---|---|---|---|
+| Easy | Road | 0 | 0 | 1 | 2 |
+| Easy | Plains | 0 | 1 | 1 | 2 |
+| Easy | Coast | 0 | 1 | 2 | 2 |
+| Easy | Hills | 1 | 1 | 2 | 3 |
+| Easy | Forest | 1 | 2 | 2 | 3 |
+| Middling | Desert | 1 | 2 | 2 | 4 |
+| Middling | Swamp | 1 | 2 | 3 | 3 |
+| Middling | Mountains | 2 | 3 | 3 | 4 |
+| Ultra | Wasteland | 2 | 2 | 3 | 5 |
+| Ultra | Tundra | 2 | 3 | 4 | 5 |
+
 - Each biome has a primary and a secondary Loot colour (see Biomes below).
-- Each tile's cost is one of its biome's three costs, depending on what it holds (my proposal; confirm):
-  - **Secondary resource:** always 1, the cheapest on the board.
-  - **Primary resource:** the biome's lowest cost.
-  - **Town, Village, Castle:** the biome's middle cost.
-  - **Fights and the Witch Tower:** the biome's highest cost.
 - The cost shows in the top right of each board tile.
 - **Resource tokens:** every board tile gets one random Loot token at setup, shown in the top left of the tile. The knight that lands there first collects it automatically, whether it paid for the move or wandered. Once taken, it is gone.
 - **Resource tiles:** landing on a resource tile with a paid move also gives that tile's own Loot (the biome's primary or secondary), every time someone lands. So a resource tile can give two Loot: its own, plus the random token if nobody has taken it yet. A wander only takes the token.
@@ -162,7 +169,7 @@ The fellowship wins if its total renown meets the target for its player count. T
 5. Renown target per player count, and any outright loss conditions.
 6. Celyddon's name is tentative.
 7. Number of maps in a Quest, and what a "Great Deed" is mechanically.
-8. Spaces per biome beyond the three costs listed.
+8. Whether the tile costs above are final.
 9. Events: which symbols answer them, and what turning sour costs.
 10. Whether the path map's 5 biomes are one map or the whole Quest (see question 7).
 

@@ -155,9 +155,16 @@ public class PathTests
     }
 
     [Fact]
-    public void A_secondary_resource_always_costs_1_the_lowest_on_the_board()
+    public void Every_cost_stays_inside_its_tiers_range()
     {
-        Assert.All(Biomes.All, b => Assert.Equal(1, MoveCosts.For(b, TileContent.Secondary)));
+        var contents = new[] { TileContent.Secondary, TileContent.Primary, TileContent.Town, TileContent.WitchTower, TileContent.Citizens };
+        var ranges = new Dictionary<BiomeTier, (int Min, int Max)>
+        {
+            [BiomeTier.Easy] = (0, 3), [BiomeTier.Middling] = (1, 4), [BiomeTier.Ultra] = (2, 5),
+        };
+
+        foreach (var biome in Biomes.All)
+            Assert.All(contents, c => Assert.InRange(MoveCosts.For(biome, c), ranges[biome.Tier].Min, ranges[biome.Tier].Max));
     }
 
     [Fact]
@@ -170,15 +177,16 @@ public class PathTests
     }
 
     [Theory]
+    [InlineData("road", TileContent.Secondary, 0)]
+    [InlineData("road", TileContent.Citizens, 2)]
     [InlineData("plains", TileContent.Primary, 1)]
-    [InlineData("plains", TileContent.Town, 2)]
-    [InlineData("plains", TileContent.Citizens, 5)]
-    [InlineData("swamp", TileContent.Primary, 2)]
-    [InlineData("swamp", TileContent.WitchTower, 7)]
-    [InlineData("tundra", TileContent.Primary, 3)]
-    [InlineData("tundra", TileContent.Village, 5)]
-    [InlineData("wasteland", TileContent.Beasts, 10)]
-    public void Costs_follow_the_biome_tier_and_what_the_tile_holds(string biome, string content, int cost)
+    [InlineData("forest", TileContent.Town, 2)]
+    [InlineData("hills", TileContent.Hollows, 3)]
+    [InlineData("swamp", TileContent.WitchTower, 3)]
+    [InlineData("mountains", TileContent.Beasts, 4)]
+    [InlineData("tundra", TileContent.Village, 4)]
+    [InlineData("wasteland", TileContent.Beasts, 5)]
+    public void Each_biome_has_its_own_costs_by_what_the_tile_holds(string biome, string content, int cost)
     {
         Assert.Equal(cost, MoveCosts.For(Biomes.Find(biome)!, content));
     }
@@ -198,6 +206,6 @@ public class PathTests
     {
         var board = GameService.ToBoard(["tundra:secondary", "tundra:beasts", "road:primary"]);
 
-        Assert.Equal([1, 10, 1], board.Select(t => t.Cost));
+        Assert.Equal([2, 5, 0], board.Select(t => t.Cost));
     }
 }

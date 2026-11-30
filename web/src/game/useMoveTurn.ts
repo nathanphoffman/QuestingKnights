@@ -7,7 +7,7 @@ import { moveCost, tileStates, type TileState } from './movement'
 /** My turn: which knight has it, and where it is. Undefined when it is someone else's turn. */
 export interface MyTurn {
   hero: string
-  phase: 'move' | 'discard'
+  phase: 'move' | 'recover' | 'discard'
 }
 
 /**
@@ -18,6 +18,9 @@ export interface MyTurn {
  * - Or choose Wander (only with no cards in the bar): any open tile ahead, or the end tile, is free, but only the token is taken.
  * A knight dropped on an open tile is only placed; Confirm sends the move to the server.
  * Changing the cards in the bar, or the wander choice, puts a placed knight back, since that could change what the move is.
+ *
+ * Recover phase: only Recover cards can go in the bar. Their values add up, and the player spends them to draw that many
+ * cards or remove that many wounds (or skips). Only one of the two, once per turn.
  *
  * Discard phase: cards put in the bar are the ones to discard. Ending the turn sends them, and the server draws the hand back up.
  *
@@ -35,6 +38,8 @@ export function useMoveTurn(
   onMove: (hero: string, tile: number, slugs: string[]) => void,
   /** The turn was ended with these cards to discard. The page sends it to the server. */
   onEndTurn: (slugs: string[]) => void,
+  /** Recover was spent (or skipped) with these cards. The page sends it to the server. */
+  onRecover: (mode: 'draw' | 'wounds' | 'skip', slugs: string[]) => void = () => {},
 ) {
   const [played, setPlayed] = useState<PlayedCard[]>([])
   const [pending, setPending] = useState<{ hero: string; to: number } | null>(null)
@@ -43,7 +48,8 @@ export function useMoveTurn(
   const phase = myTurn?.phase ?? 'move'
   const endTile = board.length + 1
   const inHand = (hand ?? []).filter((c) => !played.some((p) => p.card.slug === c.slug))
-  const moveAvailable = played.reduce((sum, p) => sum + p.play.value, 0)
+  const recoverPoints = played.reduce((sum, p) => sum + (phase === 'recover' ? p.play.value : 0), 0)
+  const moveAvailable = phase !== 'move' ? 0 : played.reduce((sum, p) => sum + p.play.value, 0)
   const cardsPlayed = played.length > 0
 
   // Only the knight furthest back moves, and only on its owner's turn, in the move phase.
@@ -75,8 +81,10 @@ export function useMoveTurn(
     if (!card) return
     setPending(null)
     setWander(false)
-    // In the discard phase the cards in the bar are just the ones to discard.
-    const play = phase === 'discard' ? { value: 1, sideways: false } : moveValue(card)
+    // In the recover phase only Recover cards count, for what they say. In the discard phase the cards are just the ones to discard.
+    if (phase === 'recover' && !card.effects.some((e) => e.type === 'recover')) return
+    const recoverValue = card.effects.filter((e) => e.type === 'recover').reduce((sum, e) => sum + e.value, 0)
+    const play = phase === 'discard' ? { value: 1, sideways: false } : phase === 'recover' ? { value: recoverValue, sideways: false } : moveValue(card)
     setPlayed((p) => [...p, { card, play }])
   }
 
@@ -99,6 +107,10 @@ export function useMoveTurn(
     onMove(pending.hero, pending.to, pending.to === endTile ? [] : played.map((p) => p.card.slug))
   }
 
+  /** Spend the Recover in the bar on drawing or removing wounds. */
+  const spendRecover = (mode: 'draw' | 'wounds') => onRecover(mode, played.map((p) => p.card.slug))
+  const skipRecover = () => onRecover('skip', [])
+
   /** End the turn, discarding the cards in the bar. */
   const endTurn = () => onEndTurn(played.map((p) => p.card.slug))
 
@@ -115,6 +127,7 @@ export function useMoveTurn(
     wandering,
     /** Where the placed knight is shown, if there is one. Everyone else's position comes from the server. */
     placed: pending ? { [pending.hero]: pending.to } : undefined,
-    playCard, takeBack, dropPawn, toggleWander, confirmMove, endTurn, clear,
+    recoverPoints,
+    playCard, takeBack, dropPawn, toggleWander, confirmMove, spendRecover, skipRecover, endTurn, clear,
   }
 }

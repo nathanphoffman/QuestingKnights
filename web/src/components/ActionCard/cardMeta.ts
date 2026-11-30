@@ -37,4 +37,4 @@ export const TYPE_META: Record<ActionType, TypeMeta> = {
 }
 
 /** Ultimate versions get their own embellished emblem when one exists. */
-export const ULTIMATE_ART: Partial<Record<ActionType, string>> = { attack: 'e-attack-ult' }
+export const ULTIMATE_ART: Partial<Record<ActionType, string>> = { attack: 'e-attack-ult', recover: 'e-recover-ult' }

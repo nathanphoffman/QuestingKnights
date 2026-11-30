@@ -21,7 +21,7 @@ public record GameState(
     Guid Id, string Status, bool Joined, string MyUserId, int MaxPlayers, bool CanStart,
     PlayerState[] Players, CharacterState[] Characters, PathTileState[] Path, BoardTileState[] Board, TurnState? Turn);
 
-/// <summary>Whose knight has the turn and what phase it is in ("move" or "discard"). Null until the game starts, or once every knight has reached the end.</summary>
+/// <summary>Whose knight has the turn and what phase it is in ("move", "recover" or "discard"). Null until the game starts, or once every knight has reached the end.</summary>
 public record TurnState(string UserId, string Hero, string Phase);
 
 /// <summary>A player's cards: the hand, how many are left to draw, and the discard pile (oldest first).</summary>
@@ -212,7 +212,7 @@ public class GameService(AppDbContext db)
     public async Task<string[]> MoveAsync(string userId, string hero, int tile, IReadOnlyList<string> slugs, CancellationToken ct = default)
     {
         var (game, me) = await RequireRunningAsync(userId, ct);
-        if (game.TurnPhase != TurnPhase.Move) throw new GameRuleException("Finish your turn first: discard, then end it.");
+        if (game.TurnPhase != TurnPhase.Move) throw new GameRuleException("Finish your turn first: recover, discard, then end it.");
         var knight = me.Picks.FirstOrDefault(p => p.CharacterSlug == hero) ?? throw new GameRuleException("That is not one of your knights.");
         var next = NextKnight(game);
         if (next is null || next.Value.Pick.CharacterSlug != hero)
@@ -268,10 +268,76 @@ public class GameService(AppDbContext db)
         }
 
         knight.Arrival = game.Players.SelectMany(p => p.Picks).Max(c => c.Arrival) + 1;
-        game.TurnPhase = TurnPhase.Discard;
+        game.TurnPhase = TurnPhase.Recover;
         game.TurnKnight = hero;
         await db.SaveChangesAsync(ct);
         return [.. kept];
+    }
+
+    /// <summary>
+    /// The Recover phase, after the move. Play Recover cards and pool their values, then spend the points one way: draw that
+    /// many cards from the deck, or remove that many wounds (from the hand first, then the discard pile) to the Scar pile.
+    /// The cards played are discarded. Only Recover cards count (a card played sideways can't be Recover). Mode "skip" with no
+    /// cards moves on without recovering. Only the player whose turn it is. Moves the turn on to the Discard phase.
+    /// </summary>
+    public async Task RecoverAsync(string userId, IReadOnlyList<string> slugs, string mode, CancellationToken ct = default)
+    {
+        var (game, me) = await RequireRunningAsync(userId, ct);
+        if (game.TurnPhase != TurnPhase.Recover || me.Picks.All(p => p.CharacterSlug != game.TurnKnight))
+            throw new GameRuleException("It is not time to recover: move first.");
+
+        if (mode == "skip")
+        {
+            if (slugs.Count > 0) throw new GameRuleException("Skip recovering without any cards.");
+        }
+        else
+        {
+            if (mode != "draw" && mode != "wounds") throw new GameRuleException("Recover to draw cards or to remove wounds.");
+            if (slugs.Count == 0) throw new GameRuleException("Play at least one Recover card.");
+            if (slugs.Distinct().Count() != slugs.Count || slugs.Any(s => !me.HandCardSlugs.Contains(s)))
+                throw new GameRuleException("Those cards are not all in your hand.");
+            var played = await db.ActionCards.AsNoTracking().Where(c => slugs.Contains(c.Slug)).ToListAsync(ct);
+            if (played.Any(c => c.Effects.All(e => e.Type != ActionType.Recover)))
+                throw new GameRuleException("Only Recover cards can be played to recover.");
+            var points = played.Sum(c => c.Effects.Where(e => e.Type == ActionType.Recover).Sum(e => e.Value));
+
+            if (mode == "wounds")
+            {
+                var inHand = me.HandCardSlugs.Count(s => s == WoundSlug);
+                var inDiscard = me.DiscardSlugs.Count(s => s == WoundSlug);
+                if (inHand + inDiscard == 0) throw new GameRuleException("There are no wounds to remove.");
+                Discard(me, slugs);
+                var fromHand = Math.Min(points, inHand);
+                var fromDiscard = Math.Min(points - fromHand, inDiscard);
+                me.HandCardSlugs = RemoveFirst(me.HandCardSlugs, WoundSlug, fromHand);
+                me.DiscardSlugs = RemoveFirst(me.DiscardSlugs, WoundSlug, fromDiscard);
+                game.Scars += fromHand + fromDiscard;
+            }
+            else
+            {
+                Discard(me, slugs);
+                var drawn = Math.Min(points, me.DrawPileSlugs.Count);
+                me.HandCardSlugs = [.. me.HandCardSlugs, .. me.DrawPileSlugs.Take(drawn)];
+                me.DrawPileSlugs = me.DrawPileSlugs.Skip(drawn).ToList();
+            }
+        }
+
+        game.TurnPhase = TurnPhase.Discard;
+        await db.SaveChangesAsync(ct);
+    }
+
+    private const string WoundSlug = "wound";
+
+    /// <summary>The list without the first <paramref name="count"/> copies of <paramref name="slug"/>.</summary>
+    private static List<string> RemoveFirst(IEnumerable<string> list, string slug, int count)
+    {
+        var result = new List<string>();
+        foreach (var s in list)
+        {
+            if (s == slug && count > 0) count--;
+            else result.Add(s);
+        }
+        return result;
     }
 
     /// <summary>
@@ -305,7 +371,7 @@ public class GameService(AppDbContext db)
     }
 
     /// <summary>
-    /// The knight that has the turn. During the Discard phase it is the knight that just moved. Otherwise it is the knight
+    /// The knight that has the turn. After the move (Recover and Discard phases) it is the knight that just moved. Otherwise it is the knight
     /// furthest back; if several are on the same tile (only the start tile can hold more than one), the one that arrived there
     /// most recently goes first. Knights on the end tile have finished and never move again. Null before the game has
     /// started, or once every knight has reached the end.
@@ -314,7 +380,7 @@ public class GameService(AppDbContext db)
     {
         if (game.Status != GameStatus.Started) return null;
         var knights = game.Players.SelectMany(p => p.Picks.Select(c => (Player: p, Pick: c))).ToList();
-        if (game.TurnPhase == TurnPhase.Discard && knights.FirstOrDefault(k => k.Pick.CharacterSlug == game.TurnKnight) is { Pick: not null } mover)
+        if (game.TurnPhase != TurnPhase.Move && knights.FirstOrDefault(k => k.Pick.CharacterSlug == game.TurnKnight) is { Pick: not null } mover)
             return mover;
         var end = game.BoardBiomes.Count + 1;
         var waiting = knights.Where(k => k.Pick.Position < end).ToList();

@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react'
 import { Alert, AppBar, Box, Button, CircularProgress, Toolbar, Typography } from '@mui/material'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { endGame, endTurn, errorMessage, fetchHand, logout, moveKnight } from '../api/client'
+import { endGame, endTurn, errorMessage, fetchHand, logout, moveKnight, recover } from '../api/client'
 import type { GameState, MoveResult } from '../api/types'
 import { LOOT } from '../components/Loot/lootMeta'
 import { meKey, useMe } from '../auth/useMe'
@@ -45,6 +45,10 @@ export default function TablePage({ game }: { game: GameState }) {
     },
   })
   const end = useMutation({ mutationFn: (slugs: string[]) => endTurn(slugs), onSuccess: finish })
+  const recovering = useMutation({
+    mutationFn: (r: { mode: 'draw' | 'wounds' | 'skip'; slugs: string[] }) => recover(r.slugs, r.mode),
+    onSuccess: finish,
+  })
 
   const me = game.players.find((p) => p.isMe)
   // The knight that has the turn, if it is mine.
@@ -55,7 +59,10 @@ export default function TablePage({ game }: { game: GameState }) {
     hand.data?.cards, game.board, myTurn, me?.positions ?? {}, occupied,
     (hero, tile, slugs) => { setReport(undefined); move.mutate({ hero, tile, slugs }) },
     (slugs) => end.mutate(slugs),
+    (mode, slugs) => recovering.mutate({ mode, slugs }),
   )
+  // Remove wounds is only possible when there is a wound to remove, in the hand or the discard pile.
+  const hasWounds = [...(hand.data?.cards ?? []), ...(hand.data?.discard ?? [])].some((c) => c.variant === 'wound')
 
   const heroName = (slug: string) => game.characters.find((c) => c.slug === slug)?.name ?? slug
   const whoseTurn = game.players.find((p) => p.userId === game.turn?.userId)?.userName
@@ -65,9 +72,11 @@ export default function TablePage({ game }: { game: GameState }) {
   const hint =
     move.isError ? errorMessage(move.error)
     : end.isError ? errorMessage(end.error)
-    : move.isPending || end.isPending ? 'Working...'
+    : recovering.isError ? errorMessage(recovering.error)
+    : move.isPending || end.isPending || recovering.isPending ? 'Working...'
     : !game.turn ? 'Every knight has reached the end.'
-    : !myTurn ? `Waiting for ${whoseTurn}'s ${heroName(game.turn.hero)} to ${game.turn.phase === 'discard' ? 'finish their turn' : 'move'}.`
+    : !myTurn ? `Waiting for ${whoseTurn}'s ${heroName(game.turn.hero)} to ${game.turn.phase === 'move' ? 'move' : 'finish their turn'}.`
+    : myTurn.phase === 'recover' ? `${report ?? ''} Drag Recover cards into the bar, then Draw that many cards or Remove that many wounds. Or skip.`.trim()
     : myTurn.phase === 'discard' ? `${report ?? ''} Drag any cards you want to discard into the bar, then end your turn.`.trim()
     : turn.pending && turn.pending.to > game.board.length ? `${heroName(turn.pending.hero)} goes to the end tile for free. Your deck is reshuffled.`
     : isWander && placedTile ? `Wander: ${heroName(turn.pending!.hero)} goes to ${placedTile.biome.name} for free, but takes only the random token there. No tile resource and no tile action. Play Move cards instead to take those.`
@@ -154,6 +163,11 @@ export default function TablePage({ game }: { game: GameState }) {
           onToggleWander={myTurn?.phase === 'move' ? turn.toggleWander : undefined}
           wanderDisabled={turn.played.length > 0 || move.isPending}
           confirmEnabled={turn.phase === 'discard' ? !end.isPending : turn.pendingReady && !move.isPending}
+          busy={recovering.isPending}
+          canRemoveWounds={hasWounds}
+          onDraw={() => turn.spendRecover('draw')}
+          onRemoveWounds={() => turn.spendRecover('wounds')}
+          onSkip={turn.skipRecover}
           onTakeBack={turn.takeBack}
           onConfirm={turn.phase === 'discard' ? turn.endTurn : turn.confirmMove}
         />

@@ -208,7 +208,8 @@ public class GameServiceTests(PostgresFixture pg) : IClassFixture<PostgresFixtur
         Assert.Null(state.Characters.Single(c => c.Slug == "arthur").TakenBy);
     }
 
-    private async Task<(GameService Svc, string User)> StartedGameAsync()
+    /// <summary>Starts a one-player game. By default the deck is cut down to 7 cards (5 in hand, 2 to draw) so the draw tests stay small.</summary>
+    private async Task<(GameService Svc, string User)> StartedGameAsync(bool smallDeck = true)
     {
         var db = await NewContextAsync();
         var svc = new GameService(db);
@@ -217,18 +218,27 @@ public class GameServiceTests(PostgresFixture pg) : IClassFixture<PostgresFixtur
         await svc.PickAsync(a, "arthur");
         await svc.PickAsync(a, "merlin");
         await svc.StartAsync(a);
+        if (smallDeck)
+        {
+            var player = await db.GamePlayers.SingleAsync(p => p.UserId == a);
+            var seven = new[] { "forest-road", "swift-blade", "shield-of-cornwall", "royal-bidding", "healing-draught", "hunters-stride", "bane-of-morholt" };
+            player.HandCardSlugs = seven.Take(5).ToList();
+            player.DrawPileSlugs = seven.Skip(5).ToList();
+            await db.SaveChangesAsync();
+        }
         return (svc, a);
     }
 
     [Fact]
     public async Task Starting_shuffles_the_deck_with_five_in_hand_and_the_rest_to_draw()
     {
-        var (svc, a) = await StartedGameAsync();
+        var (svc, a) = await StartedGameAsync(smallDeck: false);
+        var poolSize = await (await NewContextAsync()).ActionCards.CountAsync(c => c.Variant != CardVariant.Wound);
 
         var state = await svc.GetHandStateAsync(a);
 
         Assert.Equal(5, state.Cards.Count);
-        Assert.Equal(2, state.DrawCount); // 7 sample cards, none of them the Wound
+        Assert.Equal(poolSize - 5, state.DrawCount); // every card but the Wound is in the deck
         Assert.Empty(state.Discard);
     }
 
@@ -284,7 +294,7 @@ public class GameServiceTests(PostgresFixture pg) : IClassFixture<PostgresFixtur
         var state = await svc.GetHandStateAsync(a);
 
         Assert.Equal(5, state.Cards.Count); // 6 - 1, no draw because it is already 5
-        Assert.Equal(1, state.DrawCount);
+        Assert.Equal(all.Count - 6, state.DrawCount); // the draw pile is untouched
     }
 
     [Fact]
@@ -312,9 +322,9 @@ public class GameServiceTests(PostgresFixture pg) : IClassFixture<PostgresFixtur
 
     // ---- Moving: Move -> Action -> automatic redraw ----
 
-    // Tile 1: plains primary (celyddon, costs 1)   Tile 2: plains town (costs 2)
-    // Tile 3: hills secondary (camlann, costs 1)   Tile 4: hills citizens fight (costs 5)
-    private static readonly string[] TestBoard = ["plains:primary", "plains:town", "hills:secondary", "hills:citizens"];
+    // Tile 1: plains primary (celyddon, costs 1)   Tile 2: hills town (costs 2)
+    // Tile 3: hills secondary (camlann, costs 1)   Tile 4: hills citizens fight (costs 3)
+    private static readonly string[] TestBoard = ["plains:primary", "hills:town", "hills:secondary", "hills:citizens"];
     private static readonly string[] TestTokens = ["avalon", "camlann", "albion", "camelot"];
 
     /// <summary>A started game with a known board and tokens, and the given players holding the given hands.</summary>
@@ -356,6 +366,7 @@ public class GameServiceTests(PostgresFixture pg) : IClassFixture<PostgresFixtur
     private static async Task TurnAsync(GameService svc, string user, string hero, int tile, params string[] cards)
     {
         await svc.MoveAsync(user, hero, tile, cards);
+        await svc.RecoverAsync(user, [], "skip");
         await svc.EndTurnAsync(user, []);
     }
 
@@ -386,11 +397,12 @@ public class GameServiceTests(PostgresFixture pg) : IClassFixture<PostgresFixtur
 
         await svc.MoveAsync(users[0], "arthur", 1, ["forest-road"]);
         var midTurn = await svc.GetHandStateAsync(users[0]);
+        await svc.RecoverAsync(users[0], [], "skip");
         await svc.EndTurnAsync(users[0], []);
         var after = await svc.GetHandStateAsync(users[0]);
 
         Assert.Equal(["forest-road"], midTurn.Discard.Select(c => c.Slug));
-        Assert.Equal(4, midTurn.Cards.Count); // no redraw yet: the discard phase comes first
+        Assert.Equal(4, midTurn.Cards.Count); // no redraw yet: recover and discard come first
         Assert.Equal(5, after.Cards.Count);
         Assert.Equal(1, after.DrawCount); // 2 were waiting, 1 was drawn
     }
@@ -457,6 +469,7 @@ public class GameServiceTests(PostgresFixture pg) : IClassFixture<PostgresFixtur
         var (svc, _, users) = await RiggedGameAsync(FiveCards, FiveCards);
 
         var first = await svc.MoveAsync(users[0], "arthur", 1, ["forest-road"]);
+        await svc.RecoverAsync(users[0], [], "skip");
         await svc.EndTurnAsync(users[0], []);
         // Tile 1 is taken by arthur's knight now, so lancelot goes to tile 3 (hills secondary, camlann) for 3 spaces + 1 = 4.
         var second = await svc.MoveAsync(users[1], "lancelot", 3, ["forest-road", "swift-blade", "shield-of-cornwall"]);
@@ -548,8 +561,9 @@ public class GameServiceTests(PostgresFixture pg) : IClassFixture<PostgresFixtur
         await svc.MoveAsync(users[0], "arthur", 1, ["forest-road"]);
 
         var mid = (await svc.GetStateAsync(users[1])).Turn!;
-        Assert.Equal((users[0], "arthur", "discard"), (mid.UserId, mid.Hero, mid.Phase));
+        Assert.Equal((users[0], "arthur", "recover"), (mid.UserId, mid.Hero, mid.Phase));
 
+        await svc.RecoverAsync(users[0], [], "skip");
         await svc.EndTurnAsync(users[0], []);
         var after = (await svc.GetStateAsync(users[1])).Turn!;
         Assert.Equal((users[1], "lancelot", "move"), (after.UserId, after.Hero, after.Phase));
@@ -686,6 +700,7 @@ public class GameServiceTests(PostgresFixture pg) : IClassFixture<PostgresFixtur
         await svc.MoveAsync(users[0], "arthur", 1, ["forest-road"]);
         var cards = (await svc.GetHandStateAsync(users[0])).Cards.Select(c => c.Slug).ToList();
 
+        await svc.RecoverAsync(users[0], [], "skip");
         await svc.EndTurnAsync(users[0], [cards[0], cards[1]]);
         var hand = await svc.GetHandStateAsync(users[0]);
 
@@ -701,6 +716,7 @@ public class GameServiceTests(PostgresFixture pg) : IClassFixture<PostgresFixtur
         var (svc, _, users) = await RiggedGameAsync(FiveCards);
         await svc.MoveAsync(users[0], "arthur", 4, []); // a wander: no cards spent
 
+        await svc.RecoverAsync(users[0], [], "skip");
         await svc.EndTurnAsync(users[0], []);
 
         Assert.Equal(5, (await svc.GetHandStateAsync(users[0])).Cards.Count);
@@ -722,6 +738,99 @@ public class GameServiceTests(PostgresFixture pg) : IClassFixture<PostgresFixtur
         var (svc, _, users) = await RiggedGameAsync(FiveCards);
         await svc.MoveAsync(users[0], "arthur", 1, ["forest-road"]);
 
+        await svc.RecoverAsync(users[0], [], "skip");
         await Assert.ThrowsAsync<GameRuleException>(() => svc.EndTurnAsync(users[0], ["forest-road"])); // already used this turn
+    }
+
+    // --- Recover ---
+
+    private const string Wound = "wound";
+
+    /// <summary>A rigged game where arthur has moved and the turn is in the Recover phase. The hand, deck and discard are set as given.</summary>
+    private async Task<(GameService Svc, AppDbContext Db, string User)> RecoverPhaseAsync(string[] hand, string[] deck, string[] discard)
+    {
+        var (svc, db, users) = await RiggedGameAsync(FiveCards);
+        await svc.MoveAsync(users[0], "arthur", 4, []); // a wander: nothing spent
+        var player = await db.GamePlayers.SingleAsync(p => p.UserId == users[0]);
+        player.HandCardSlugs = [.. hand];
+        player.DrawPileSlugs = [.. deck];
+        player.DiscardSlugs = [.. discard];
+        await db.SaveChangesAsync();
+        return (svc, db, users[0]);
+    }
+
+    [Fact]
+    public async Task A_move_leaves_the_turn_in_the_recover_phase()
+    {
+        var (svc, _, users) = await RiggedGameAsync(FiveCards);
+        await svc.MoveAsync(users[0], "arthur", 4, []);
+
+        Assert.Equal("recover", (await svc.GetStateAsync(users[0])).Turn!.Phase);
+    }
+
+    [Fact]
+    public async Task Recover_cards_can_draw_that_many_cards()
+    {
+        var (svc, _, user) = await RecoverPhaseAsync(["healing-draught", "swift-blade"], ["forest-road", "lone-archer", "cornish-mail"], []);
+
+        await svc.RecoverAsync(user, ["healing-draught"], "draw"); // Recover 2
+        var hand = await svc.GetHandStateAsync(user);
+
+        Assert.Equal(["swift-blade", "forest-road", "lone-archer"], hand.Cards.Select(c => c.Slug));
+        Assert.Equal(1, hand.DrawCount);
+        Assert.Equal(["healing-draught"], hand.Discard.Select(c => c.Slug));
+        Assert.Equal("discard", (await svc.GetStateAsync(user)).Turn!.Phase);
+    }
+
+    [Fact]
+    public async Task Drawing_with_recover_stops_when_the_deck_runs_out()
+    {
+        var (svc, _, user) = await RecoverPhaseAsync(["herbwifes-salve"], ["forest-road"], []);
+
+        await svc.RecoverAsync(user, ["herbwifes-salve"], "draw"); // Recover 3, one card left to draw
+
+        Assert.Equal(["forest-road"], (await svc.GetHandStateAsync(user)).Cards.Select(c => c.Slug));
+    }
+
+    [Fact]
+    public async Task Recover_cards_can_remove_wounds_from_the_hand_first_then_the_discard_pile_into_the_scar_pile()
+    {
+        var (svc, db, user) = await RecoverPhaseAsync(["herbwifes-salve", Wound, "swift-blade"], [], [Wound, Wound, "forest-road"]);
+
+        await svc.RecoverAsync(user, ["herbwifes-salve"], "wounds"); // Recover 3: 1 from the hand, 2 from the discard pile
+        var hand = await svc.GetHandStateAsync(user);
+
+        Assert.Equal(["swift-blade"], hand.Cards.Select(c => c.Slug));
+        Assert.Equal(["forest-road", "herbwifes-salve"], hand.Discard.Select(c => c.Slug));
+        Assert.Equal(3, (await db.Games.AsNoTracking().SingleAsync(g => g.IsActive == true)).Scars);
+    }
+
+    [Fact]
+    public async Task You_cannot_remove_wounds_when_there_are_none_in_the_hand_or_discard_pile()
+    {
+        var (svc, _, user) = await RecoverPhaseAsync(["healing-draught"], [], ["forest-road"]);
+
+        await Assert.ThrowsAsync<GameRuleException>(() => svc.RecoverAsync(user, ["healing-draught"], "wounds"));
+        Assert.Equal(["healing-draught"], (await svc.GetHandStateAsync(user)).Cards.Select(c => c.Slug)); // nothing was spent
+    }
+
+    [Fact]
+    public async Task Only_recover_cards_can_be_played_to_recover_and_at_least_one_is_needed()
+    {
+        var (svc, _, user) = await RecoverPhaseAsync(["healing-draught", "swift-blade"], ["forest-road"], []);
+
+        await Assert.ThrowsAsync<GameRuleException>(() => svc.RecoverAsync(user, ["swift-blade"], "draw"));
+        await Assert.ThrowsAsync<GameRuleException>(() => svc.RecoverAsync(user, [], "draw"));
+        await Assert.ThrowsAsync<GameRuleException>(() => svc.RecoverAsync(user, ["healing-draught"], "dance"));
+    }
+
+    [Fact]
+    public async Task Recovering_is_only_possible_once_after_the_move_and_skipping_needs_no_cards()
+    {
+        var (svc, _, user) = await RecoverPhaseAsync(["healing-draught", "herbwifes-salve"], ["forest-road", "lone-archer", "cornish-mail"], []);
+
+        await Assert.ThrowsAsync<GameRuleException>(() => svc.RecoverAsync(user, ["healing-draught"], "skip"));
+        await svc.RecoverAsync(user, ["healing-draught"], "draw");
+        await Assert.ThrowsAsync<GameRuleException>(() => svc.RecoverAsync(user, ["herbwifes-salve"], "draw")); // already recovered this turn
     }
 }

@@ -63,33 +63,37 @@ public static class TileContent
 }
 
 /// <summary>
-/// What it costs to move onto a tile. Each tier of biome has three costs (see draft_plan.md); a tile uses one of them by what it holds.
+/// What it costs to move onto a tile, on top of 1 per space travelled (so a cost of 0 is just the distance). Every biome has its
+/// own four numbers (see draft_plan.md), within its tier's range: easy 0-3, middling 1-4, ultra 2-5. A tile uses one of them by what it holds.
 /// </summary>
 public static class MoveCosts
 {
-    /// <summary>The cost of a secondary resource tile in every biome: the cheapest thing on the board.</summary>
-    public const int SecondaryResource = 1;
+    /// <summary>Costs for one biome: a secondary resource, a primary resource, a friendly site (Town, Village, Castle) and a fight or Witch Tower.</summary>
+    private record BiomeCosts(int Secondary, int Primary, int Site, int Fight);
 
-    private static int[] TierCosts(BiomeTier tier) => tier switch
+    private static readonly Dictionary<string, BiomeCosts> ByBiome = new()
     {
-        BiomeTier.Easy => [1, 2, 5],
-        BiomeTier.Middling => [2, 4, 7],
-        _ => [3, 5, 10],
+        ["road"] = new(0, 0, 1, 2),
+        ["plains"] = new(0, 1, 1, 2),
+        ["coast"] = new(0, 1, 2, 2),
+        ["hills"] = new(1, 1, 2, 3),
+        ["forest"] = new(1, 2, 2, 3),
+        ["desert"] = new(1, 2, 2, 4),
+        ["swamp"] = new(1, 2, 3, 3),
+        ["mountains"] = new(2, 3, 3, 4),
+        ["wasteland"] = new(2, 2, 3, 5),
+        ["tundra"] = new(2, 3, 4, 5),
     };
 
-    /// <summary>
-    /// Secondary resource: always 1. Primary resource: the biome's lowest cost. Friendly sites (Town, Village, Castle):
-    /// its middle cost. Fights and the Witch Tower: its highest cost.
-    /// </summary>
     public static int For(Biome biome, string content)
     {
-        var costs = TierCosts(biome.Tier);
+        var costs = ByBiome[biome.Key];
         return content switch
         {
-            TileContent.Secondary => SecondaryResource,
-            TileContent.Primary => costs[0],
-            TileContent.Town or TileContent.Village or TileContent.Castle => costs[1],
-            _ => costs[2],
+            TileContent.Secondary => costs.Secondary,
+            TileContent.Primary => costs.Primary,
+            TileContent.Town or TileContent.Village or TileContent.Castle => costs.Site,
+            _ => costs.Fight,
         };
     }
 }

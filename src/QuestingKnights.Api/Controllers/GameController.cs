@@ -67,6 +67,24 @@ public class GameController(GameService game, UserManager<AppUser> users, IHubCo
         return Ok(new MoveResult(await game.GetStateAsync(UserId, ct), await game.GetHandStateAsync(UserId, ct), gained));
     }
 
+    public record RecoverRequest(string[] Slugs, string Mode);
+
+    /// <summary>Recover: play Recover cards to draw that many cards ("draw") or remove that many wounds ("wounds"), or move on without ("skip").</summary>
+    [HttpPost("recover")]
+    public async Task<ActionResult<MoveResult>> Recover(RecoverRequest request, CancellationToken ct)
+    {
+        try
+        {
+            await game.RecoverAsync(UserId, request.Slugs ?? [], request.Mode ?? "", ct);
+        }
+        catch (GameRuleException e)
+        {
+            return Conflict(new { message = e.Message });
+        }
+        await hub.Clients.All.SendAsync("gameChanged", cancellationToken: ct);
+        return Ok(new MoveResult(await game.GetStateAsync(UserId, ct), await game.GetHandStateAsync(UserId, ct), []));
+    }
+
     public record EndTurnRequest(string[] Discard);
 
     /// <summary>End my turn: discard the cards listed (none is fine), then my hand is drawn back up to 5.</summary>

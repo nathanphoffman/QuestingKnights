@@ -3,9 +3,11 @@
 .board-empty { font-style: italic; opacity: .5; }
 .board {
   list-style: none; margin: 0; padding: 0; width: min(1400px, 100%);
-  display: flex; flex-wrap: wrap; justify-content: center; gap: 10px;
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 18px 0; --p: 16px; --seam: 14px;
 }
 .board-slot { display: block; flex: 0 1 130px; min-width: 80px; }
+/* The start and ending tiles are 50% wider: room for the knights and for the Great Deeds. */
+.board-slot-wide { flex-basis: 195px; min-width: 120px; }
 
 /* Big tiles show just the scene with the two Loot icons small at the bottom. The name is on the list item for screen readers. */
 .path-half.board-tile {
@@ -18,9 +20,9 @@
 .board-tile .path-name { display: none; }
 
 /* Start tile: the house, with the knights standing in front of it. */
-.start-tile { align-items: flex-end; }
+.path-half.board-tile.start-tile { align-items: flex-end; }
 .start-meeples { position: relative; display: flex; flex-wrap: wrap-reverse; justify-content: center; align-content: flex-start; gap: 0 1px; width: 100%; padding: 0 2px; }
-.meeple { width: 38%; min-width: 28px; height: auto; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .8)) drop-shadow(0 0 2px rgba(0, 0, 0, .6)); }
+.meeple { width: 42px; height: auto; filter: drop-shadow(0 3px 3px rgba(0, 0, 0, .8)) drop-shadow(0 0 2px rgba(0, 0, 0, .6)); }
 
 /* Knights can be picked up. The copy being dragged floats above everything; the original dims until it is back. */
 .meeple { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
@@ -29,3 +31,32 @@
   position: fixed; z-index: 1000; pointer-events: none; cursor: grabbing;
   filter: drop-shadow(0 8px 6px rgba(0, 0, 0, .7)) drop-shadow(0 0 2px rgba(0, 0, 0, .6)); transform: scale(1.15);
 }
+
+/* End tile: the castle, with the four Great Deeds listed over the grass. */
+.path-half.board-tile.end-tile { flex-direction: column; justify-content: flex-end; align-items: stretch; gap: 3px; padding: 0 4px 6px; }
+.end-deeds { position: relative; display: flex; flex-direction: column; gap: 3px; }
+.end-deed {
+  display: flex; align-items: center; gap: 4px; padding: 2px 4px 2px 2px; border-radius: 14px;
+  background: rgba(247, 238, 214, .88); box-shadow: 0 2px 4px rgba(0, 0, 0, .45); color: #2b1d12;
+}
+.end-deed-icon { flex: none; width: 22px; height: 22px; padding: 3px; border-radius: 50%; background: #2b1d12; fill: #e6c867; }
+.end-deed-text { font-size: 10px; line-height: 1.1; font-weight: 700; }
+
+.board-slot-wide .path-half.board-tile { aspect-ratio: 9 / 10; }
+.board-slot-wide .end-deed-text { font-size: 11px; }
+.board-slot-wide .end-deed-icon { width: 24px; height: 24px; }
+
+/* Chevrons: each tile has a point on the right and a matching notch on the left, so the row nests together like > > > >. */
+.board-slot {
+  margin-left: calc(var(--p) * -1 + var(--seam));
+  /* The clip would cut off a border, so the gold edge and shadow are drawn around the clipped shape instead. */
+  filter: drop-shadow(2px 0 0 #b8892b) drop-shadow(-2px 0 0 #b8892b) drop-shadow(0 2px 0 #b8892b) drop-shadow(0 -2px 0 #b8892b)
+    drop-shadow(0 5px 6px rgba(0, 0, 0, .55));
+}
+.board-slot:first-child { margin-left: 0; }
+.path-half.board-tile {
+  border: none; border-radius: 0; box-shadow: none;
+  clip-path: polygon(0 0, calc(100% - var(--p)) 0, 100% 50%, calc(100% - var(--p)) 100%, 0 100%, var(--p) 50%);
+}
+.path-half.board-tile.end-tile { padding-left: calc(var(--p) + 2px); padding-right: calc(var(--p) + 2px); }
+.start-tile .start-meeples { padding-right: var(--p); }

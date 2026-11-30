@@ -8,6 +8,24 @@ const INK = '#2b1d12'
 const line = { stroke: INK, strokeWidth: 0.8, strokeLinejoin: 'round' as const }
 
 const ART: Record<string, ReactNode> = {
+  end: (
+    <>
+      <rect width="76" height="84" fill="#f3dfae" />
+      <circle cx="38" cy="30" r="20" fill="#f7e8b5" /><circle cx="38" cy="30" r="12" fill="#f2c85a" opacity=".6" />
+      <path d="M0 62 Q38 54 76 62 V84 H0Z" fill="#8fb05a" {...line} />
+      <g {...line}>
+        <path d="M14 66V34h10v-5h4v5h4v-5h4v5h4v-5h4v5h10v32z" fill="#b8b0a0" />
+        <path d="M10 66V30h8v-6h3v6h3v-6h3v6h3v-6h3v6h8v36z" fill="#9c9484" transform="translate(40 4)" />
+        <path d="M30 66V48a8 8 0 0116 0v18z" fill="#4a2f18" />
+      </g>
+      <path d="M32 66V52M36 66V46M40 66V46M44 66V52M30 56h16" stroke="#b8892b" strokeWidth="1" />
+      <path d="M22 42h4v7h-4z M52 42h4v7h-4z" fill="#2b1d12" />
+      <path d="M38 29V10" stroke={INK} strokeWidth="1.4" />
+      <path d="M38 10l14 4-14 5z" fill="#b3301f" {...line} />
+      <path d="M44 14.5l3-1 -1 2.5z" fill="#e6c867" />
+      <path d="M26 84l8-18h8l8 18z" fill="#d9b878" {...line} />
+    </>
+  ),
   start: (
     <>
       <rect width="76" height="84" fill="#dcebf2" />

@@ -59,7 +59,15 @@ Each Loot colour is the primary of exactly one biome and the secondary of exactl
 
 **Path map:** when the game starts, roll 3 different easy biomes then 2 different hard ones (middling or ultra), in that order. The map shows overlapping pairs, so Plains, Hills, Forest, Swamp, Wasteland gives Plains & Hills, Hills & Forest, Forest & Swamp, Swamp & Wasteland. Each tile shows each biome's primary Loot big on top and its secondary small below.
 
-**Board:** at setup, take the first two biomes of the path and lay out 5 tiles of each in random order, then remove 1 tile at random, leaving 9. Then remove 2 more tiles at random for every empty seat (the game is for 1 to 5 players), but never go below 4 tiles. So 5 players play on 9 tiles, 4 on 7, 3 on 5, and 2 or 1 on 4. A start tile (a campfire) sits before them, with 2 knight pawns per player.
+**Board:** at setup, take the first two biomes of the path and lay out 5 tiles of each in random order, then remove 1 tile at random, leaving 9. Then remove 2 more tiles at random for every empty seat (the game is for 1 to 5 players), but never go below 4 tiles. So 5 players play on 9 tiles, 4 on 7, 3 on 5, and 2 or 1 on 4. A start tile (a campfire) sits before them, with 2 knight pawns per player, and an ending tile (a castle, the Great Deed) sits after them. 
+
+**Great Deeds:** the ending tile always offers the same four options. When everyone has reached it, the players decide together who does which; it is the one team part of the game. `Day` is how far along the Quest the fellowship is (1 at this stage).
+- **Fight monsters** by monster level ("lvl"), by day: Day 1 is 1+2, Day 2 is 1+2+3, Day 3 is 1+1+2+2+3, Day 4 is 1+1+2+2+3+3. (Past Day 4 the screen repeats Day 4; what really happens is **OPEN**.)
+- **Offering:** 5 x Day random resources
+- **Events:** 2 x Day events (my reading of "2 Events / Day #"; confirm)
+- **Rest:** a free deck reshuffle
+
+How a team picks and resolves these is **OPEN** (question 7).
 
 ## Sites
 Full list **OPEN**.

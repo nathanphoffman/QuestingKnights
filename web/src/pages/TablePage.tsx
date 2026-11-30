@@ -64,7 +64,7 @@ export default function TablePage({ game }: { game: GameState }) {
 
       <PathMap path={game.path} />
 
-      <Board tiles={game.board} />
+      <Board tiles={game.board} players={game.players} />
 
       {hand.isPending && <CircularProgress sx={{ alignSelf: 'center', mb: 4 }} />}
       {hand.isError && <Alert severity="error" sx={{ m: 2 }}>{errorMessage(hand.error)}</Alert>}

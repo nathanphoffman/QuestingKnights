@@ -8,6 +8,23 @@ const INK = '#2b1d12'
 const line = { stroke: INK, strokeWidth: 0.8, strokeLinejoin: 'round' as const }
 
 const ART: Record<string, ReactNode> = {
+  start: (
+    <>
+      <rect width="76" height="84" fill="#dcebf2" />
+      <circle cx="14" cy="14" r="7" fill="#f2d36b" {...line} />
+      <path d="M44 16q4-5 9-2q4-4 9 1q5 0 4 5H42q-2-2 2-4z" fill="#fbfdfe" {...line} />
+      <path d="M0 50 Q38 42 76 50 V84 H0Z" fill="#8fb05a" {...line} />
+      <path d="M0 64 Q38 56 76 64 V84 H0Z" fill="#7da653" />
+      <path d="M36 52c-4-5 3-9-1-14s4-9 0-14c4 3 10 6 6 12s3 9-1 16z" fill="#b9bcc2" opacity=".8" />
+      <path d="M40 34c-5-5 3-9 0-14s5-8 2-13c5 3 11 7 6 12s2 9-2 15z" fill="#cfd2d6" opacity=".75" />
+      <path d="M42 18c-4-4 2-7 0-11 4 2 8 5 5 9z" fill="#e1e3e6" opacity=".7" />
+      <path d="M38 50c-6 6-9 11-9 17a9 9 0 0018 0c0-4-2-6-4-8-1 2-2 4-4 4 1-5 0-9-1-13z" fill="#d9531e" {...line} />
+      <path d="M38 58c-3 3-5 6-5 9a5 5 0 0010 0c0-2-1-4-2-5-1 1-1 2-3 2z" fill="#f2a03a" />
+      <path d="M38 64c-1 2-2 3-2 4a2 2 0 004 0c0-1-1-2-2-4z" fill="#f7e08a" />
+      <g {...line}><path d="M18 74l38-8 2 4-38 8z" fill="#7a4a22" /><path d="M20 68l2-4 36 8-2 4z" fill="#8a5a2c" /></g>
+      <g fill="#8b929c" {...line}><ellipse cx="16" cy="76" rx="4" ry="2.6" /><ellipse cx="27" cy="80" rx="4" ry="2.4" /><ellipse cx="50" cy="80" rx="4" ry="2.4" /><ellipse cx="62" cy="75" rx="4" ry="2.6" /></g>
+    </>
+  ),
   road: (
     <>
       <rect width="76" height="84" fill="#f1e3bd" />

@@ -89,7 +89,7 @@ export default function MonsterCard({ card }: { card: MonsterCardData }) {
             mods={<Mods mods={card.attackMods} prefix="" />}
           />
           <div className="gq-gap" aria-hidden="true" />
-          <Roundel kind="renown" glyph="laurel" value={card.renown} label="Renown" title={`Renown ${card.renown}`} />
+          <Roundel kind="renown" glyph="renown" value={card.renown} label="Renown" title={`Renown ${card.renown}`} />
           <Roundel kind="loot" glyph="coin" value={card.loot} label="Loot" title="Loot" />
           <Roundel kind="relic" glyph="relic" value={card.relics} label="Relic" title={`Relics ${card.relics}`} />
         </div>

@@ -1,0 +1,51 @@
+/* Hero cards for the character-select screen, in the same illuminated-manuscript style as the action cards. */
+.hero {
+  --ink: #2b1d12; --gilt: #b8892b; --gilt-lt: #e6c867; --red: #8e2318;
+  all: unset; box-sizing: border-box; cursor: pointer; position: relative; display: block;
+  width: 100%; min-height: 340px; border-radius: 12px; padding: 7px;
+  background: linear-gradient(135deg, var(--fig-lt), var(--fig) 45%, #1d1d1d 75%, var(--fig-lt));
+  box-shadow: 0 5px 14px rgba(0, 0, 0, .35); font-family: 'EB Garamond', Georgia, serif; color: var(--ink);
+  transition: transform .18s ease, box-shadow .18s ease, filter .18s ease;
+}
+.hero *, .hero *::before, .hero *::after { box-sizing: border-box; }
+.hero-frame {
+  height: 100%; border-radius: 7px; border: 1.5px solid var(--fig-mt); box-shadow: inset 0 0 0 3px var(--fig-wash); overflow: hidden; padding: 14px 12px 0;
+  display: flex; flex-direction: column; align-items: center; text-align: center;
+  background: radial-gradient(ellipse at 50% 30%, #f7eed6 0%, #efe0bd 60%, #dcc697 100%);
+}
+.hero-emblem {
+  width: 68px; height: 68px; border-radius: 50%; border: 3px double var(--fig-mt); background: var(--fig);
+  display: grid; place-items: center; box-shadow: 0 2px 5px rgba(0, 0, 0, .35); flex: none;
+}
+.hero-emblem svg { width: 34px; height: 34px; fill: var(--fig-mt); }
+.hero-name { font-family: 'UnifrakturMaguntia', serif; font-size: 26px; line-height: 1.05; color: var(--fig); margin-top: 10px; }
+.hero-epithet { font-style: italic; font-size: 14px; line-height: 1.2; margin-top: 4px; min-height: 34px; }
+.hero-skills { display: flex; gap: 8px; justify-content: center; margin-bottom: 6px; }
+.hero-skill {
+  width: 34px; height: 34px; border-radius: 50%; border: 2px solid var(--fig-mt); display: grid; place-items: center;
+  color: #f7eed6; box-shadow: 0 1px 3px rgba(0, 0, 0, .4);
+}
+.hero-skill svg { width: 17px; height: 17px; fill: #f7eed6; }
+.hero-rule { width: 56px; height: 1px; background: var(--fig-lt); margin: 8px 0; box-shadow: 0 0 0 1px rgba(184, 137, 43, .25); }
+.hero-focus-label { font-family: 'Uncial Antiqua', serif; font-size: 10px; letter-spacing: 1px; color: var(--fig); text-transform: uppercase; }
+.hero-focus { font-size: 15px; line-height: 1.25; margin-top: 3px; padding: 0 4px; flex: 1; }
+.hero-foot {
+  align-self: stretch; margin: 0 -12px; height: 34px; border-top: 1.5px solid var(--fig-mt); background: var(--fig); color: var(--fig-mt);
+  display: flex; align-items: center; justify-content: center; gap: 6px;
+  font-family: 'Uncial Antiqua', serif; font-size: 12px; letter-spacing: 1px;
+}
+.hero-dot { width: 11px; height: 11px; border-radius: 50%; background: var(--owner, #555); border: 1px solid #fffa; display: inline-block; }
+
+.hero-free:hover, .hero-free:focus-visible { transform: translateY(-6px); box-shadow: 0 12px 26px rgba(0, 0, 0, .55); }
+.hero:focus-visible { outline: 3px solid var(--gilt-lt); outline-offset: 3px; }
+.hero-full { cursor: not-allowed; filter: saturate(.7) brightness(.9); }
+.hero-full:hover { transform: none; }
+
+/* Mine: raised, glowing, with a green foot. */
+.hero-mine { transform: translateY(-6px); box-shadow: 0 0 0 3px #7bc67a, 0 12px 28px rgba(0, 0, 0, .55); }
+.hero-mine .hero-foot { background: #2f5130; color: #e6c867; border-top-color: #e6c867; }
+
+/* Taken by someone else: dimmed and locked, with their colour on the foot. */
+.hero-taken { cursor: not-allowed; filter: saturate(.4) brightness(.7); box-shadow: 0 0 0 3px var(--owner), 0 5px 14px rgba(0, 0, 0, .35); }
+.hero-taken .hero-foot { background: #3a3a3a; color: #f1f1f1; border-top-color: #777; }
+@media (prefers-reduced-motion: reduce) { .hero { transition: none; } }

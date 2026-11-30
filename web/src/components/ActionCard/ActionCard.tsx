@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react'
 import type { ActionCardData } from '../../api/types'
 import './actionCard.css'
-import { PACKET_META, TYPE_META, ULTIMATE_ART } from './cardMeta'
+import { HERO_EMBLEM, HERO_NAME, paletteStyle } from '../Character/heroMeta'
+import { TYPE_META, ULTIMATE_ART } from './cardMeta'
 
 const Icon = ({ id, className }: { id: string; className?: string }) => (
   <svg className={className} aria-hidden="true">
@@ -22,11 +23,12 @@ export default function ActionCard({ card }: { card: ActionCardData }) {
   const isWound = card.variant === 'wound'
   const isUltimate = card.variant === 'ultimate'
   const [first, second] = card.effects
-  const classes = ['gqa-card', card.packet, isUltimate && 'ult', isWound && 'wound'].filter(Boolean).join(' ')
+  const style = paletteStyle(card.packet)
+  const classes = ['gqa-card', card.packet && 'figure', isUltimate && 'ult', isWound && 'wound'].filter(Boolean).join(' ')
 
   if (isWound || !first) {
     return (
-      <div className={classes} role="img" aria-label={card.name}>
+      <div className={classes} style={style} role="img" aria-label={card.name}>
         <div className="gqa-inner">
           <div className="gqa-title">{card.name}</div>
           <div className="gqa-wound">
@@ -39,13 +41,13 @@ export default function ActionCard({ card }: { card: ActionCardData }) {
 
   const meta = TYPE_META[first.type]
   const secondMeta = second ? TYPE_META[second.type] : null
-  const packet = card.packet ? PACKET_META[card.packet] : null
+  const packet = card.packet ? { name: HERO_NAME[card.packet] ?? card.packet, glyph: HERO_EMBLEM[card.packet] ?? 'a-harp' } : null
   const artId = (isUltimate && ULTIMATE_ART[first.type]) || meta.art
   const artSize = isUltimate && ULTIMATE_ART[first.type] ? 160 : 120
   const roundelTitle = card.effects.map((e) => `${TYPE_META[e.type].label} ${e.value}`).join(' or ')
 
   return (
-    <div className={classes} role="img" aria-label={card.name}>
+    <div className={classes} style={style} role="img" aria-label={card.name}>
       <div className="gqa-inner">
         {secondMeta && second ? (
           <div

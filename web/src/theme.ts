@@ -29,3 +29,6 @@ export const vellumTheme = createTheme(theme, {
     background: { paper: '#efe0bd' },
   },
 })
+
+/** The smooth green "poker table" felt used behind every screen. */
+export const TABLE_BACKGROUND = 'radial-gradient(ellipse at 50% 40%, #2c4a2f 0%, #17291a 60%, #0c150d 100%)'

@@ -45,11 +45,43 @@ export interface ActionCardData {
   id: number
   slug: string
   name: string
-  packet: 'tristan' | 'isolde' | null
+  /** Slug of the hero whose packet this card belongs to, or null (e.g. Wound). */
+  packet: string | null
   variant: 'standard' | 'ultimate' | 'wound'
   effects: CardEffect[]
   /** Use {blood} / {scar} for icons and *word* for italics. */
   basicText: string
   poweredText: string
   canPlaySideways: boolean
+}
+
+export interface PlayerState {
+  userId: string
+  userName: string
+  isMe: boolean
+  /** Join order, 0-based. Used to give each player a colour. */
+  seat: number
+  heroes: string[]
+  ready: boolean
+}
+
+export interface HeroState {
+  slug: string
+  name: string
+  gender: string
+  epithet: string
+  focus: string
+  /** User id of the player who chose this hero, or null if free. */
+  takenBy: string | null
+}
+
+export interface GameState {
+  id: string
+  status: 'lobby' | 'started' | 'finished'
+  joined: boolean
+  myUserId: string
+  maxPlayers: number
+  canStart: boolean
+  players: PlayerState[]
+  characters: HeroState[]
 }

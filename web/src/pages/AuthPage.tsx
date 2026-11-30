@@ -4,7 +4,7 @@ import { useForm } from 'react-hook-form'
 import { Link as RouterLink, Navigate, useNavigate } from 'react-router-dom'
 import { errorMessage, login, register } from '../api/client'
 import { meKey, useMe } from '../auth/useMe'
-import { vellumTheme } from '../theme'
+import { TABLE_BACKGROUND, vellumTheme } from '../theme'
 
 interface FormValues {
   userName: string
@@ -38,7 +38,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
     <Box
       sx={{
         minHeight: '100%', display: 'grid', placeItems: 'center', p: 2,
-        background: 'radial-gradient(ellipse at 50% 30%, #3a2616 0%, #140e09 70%)',
+        background: TABLE_BACKGROUND,
       }}
     >
       <ThemeProvider theme={vellumTheme}>

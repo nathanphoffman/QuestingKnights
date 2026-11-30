@@ -5,7 +5,7 @@ import RequireAuth from './auth/RequireAuth'
 import ActionGlyphSprite from './components/ActionCard/ActionGlyphSprite'
 import GlyphSprite from './components/MonsterCard/GlyphSprite'
 import AuthPage from './pages/AuthPage'
-import TablePage from './pages/TablePage'
+import GamePage from './pages/GamePage'
 import { theme } from './theme'
 
 const queryClient = new QueryClient()
@@ -23,7 +23,7 @@ export default function App() {
             <Route path="/login" element={<AuthPage mode="login" />} />
             <Route path="/register" element={<AuthPage mode="register" />} />
             <Route element={<RequireAuth />}>
-              <Route path="/" element={<TablePage />} />
+              <Route path="/" element={<GamePage />} />
             </Route>
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

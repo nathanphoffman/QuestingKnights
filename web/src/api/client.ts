@@ -1,5 +1,5 @@
 import axios, { isAxiosError } from 'axios'
-import type { ActionCardData, User } from './types'
+import type { ActionCardData, GameState, User } from './types'
 
 export const http = axios.create({ baseURL: '/api', withCredentials: true })
 
@@ -20,7 +20,15 @@ export const register = (userName: string, email: string, password: string) =>
 
 export const logout = () => http.post('/auth/logout')
 
-export const fetchHand = () => http.get<ActionCardData[]>('/cards/hand').then((r) => r.data)
+export const fetchHand = () => http.get<ActionCardData[]>('/game/hand').then((r) => r.data)
+
+export const fetchGame = () => http.get<GameState>('/game').then((r) => r.data)
+export const joinGame = () => http.post<GameState>('/game/join').then((r) => r.data)
+export const leaveGame = () => http.post<GameState>('/game/leave').then((r) => r.data)
+export const pickHero = (slug: string) => http.put<GameState>(`/game/heroes/${slug}`).then((r) => r.data)
+export const unpickHero = (slug: string) => http.delete<GameState>(`/game/heroes/${slug}`).then((r) => r.data)
+export const startGame = () => http.post<GameState>('/game/start').then((r) => r.data)
+export const endGame = () => http.post<GameState>('/game/end').then((r) => r.data)
 
 /** Turns an API error (plain message or validation problem) into one readable sentence. */
 export function errorMessage(e: unknown): string {

@@ -36,14 +36,12 @@
 .gqa-pair { display: flex; align-items: center; gap: 0; }
 .gqa-or { font-family: 'UnifrakturMaguntia', serif; font-size: 26px; color: var(--red); margin: 0 -6px; }
 /* figure palettes: frame, title, rules and foot take the figure's colours */
-.gqa-card.tristan { --fig: #2f5130; --fig-lt: #5d8a4f; --fig-mt: #e6c867; --fig-wash: #e3e6cc; }
-.gqa-card.isolde { --fig: #6e2a4d; --fig-lt: #a35a80; --fig-mt: #d9dde3; --fig-wash: #ecdbe2; }
-.gqa-card.tristan, .gqa-card.isolde { background: linear-gradient(135deg, var(--fig-lt), var(--fig) 45%, #1d1d1d 75%, var(--fig-lt)); }
-.gqa-card.tristan .gqa-inner, .gqa-card.isolde .gqa-inner { border-color: var(--fig-mt); box-shadow: inset 0 0 0 3px var(--fig-wash); }
-.gqa-card.tristan .gqa-title, .gqa-card.isolde .gqa-title { color: var(--fig); border-bottom-color: var(--fig-lt); }
-.gqa-card.tristan .gqa-foot, .gqa-card.isolde .gqa-foot { background: var(--fig); color: var(--fig-mt); border-top-color: var(--fig-mt); }
-.gqa-card.tristan .gqa-foot svg, .gqa-card.isolde .gqa-foot svg { fill: var(--fig-mt); }
-.gqa-card.tristan .gqa-powered, .gqa-card.isolde .gqa-powered { border-top-color: var(--fig-lt); }
+.gqa-card.figure { background: linear-gradient(135deg, var(--fig-lt), var(--fig) 45%, #1d1d1d 75%, var(--fig-lt)); }
+.gqa-card.figure .gqa-inner { border-color: var(--fig-mt); box-shadow: inset 0 0 0 3px var(--fig-wash); }
+.gqa-card.figure .gqa-title { color: var(--fig); border-bottom-color: var(--fig-lt); }
+.gqa-card.figure .gqa-foot { background: var(--fig); color: var(--fig-mt); border-top-color: var(--fig-mt); }
+.gqa-card.figure .gqa-foot svg { fill: var(--fig-mt); }
+.gqa-card.figure .gqa-powered { border-top-color: var(--fig-lt); }
 .gqa-basic {
   font-size: 15px; line-height: 1.3; text-align: center; padding: 4px 2px 8px; min-height: 44px;
   display: flex; align-items: center; justify-content: center;
@@ -63,7 +61,7 @@
 }
 .gqa-foot svg { width: 18px; height: 18px; fill: var(--red); }
 /* ultimate */
-.gqa-card.ult { padding: 13px; background: linear-gradient(135deg, var(--fig-lt), var(--fig) 40%, #1f3a20 70%, var(--fig-lt)) !important; }
+.gqa-card.ult { padding: 13px; background: linear-gradient(135deg, var(--fig-lt), var(--fig) 40%, color-mix(in srgb, var(--fig) 55%, #000) 70%, var(--fig-lt)) !important; }
 .gqa-card.ult .gqa-inner {
   border: 1.5px solid var(--gilt-lt) !important;
   box-shadow: 0 0 0 1.5px var(--fig), 0 0 0 3px var(--gilt-lt), 0 0 0 4.5px var(--fig), 0 0 0 6px var(--gilt-lt), inset 0 0 0 3px var(--fig-wash) !important;

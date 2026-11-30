@@ -38,8 +38,3 @@ export const TYPE_META: Record<ActionType, TypeMeta> = {
 
 /** Ultimate versions get their own embellished emblem when one exists. */
 export const ULTIMATE_ART: Partial<Record<ActionType, string>> = { attack: 'e-attack-ult' }
-
-export const PACKET_META = {
-  tristan: { name: 'Tristan', glyph: 'a-harp' },
-  isolde: { name: 'Isolde', glyph: 'a-swallow' },
-} as const

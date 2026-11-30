@@ -10,6 +10,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
 {
     public DbSet<MonsterCard> MonsterCards => Set<MonsterCard>();
     public DbSet<ActionCard> ActionCards => Set<ActionCard>();
+    public DbSet<Game> Games => Set<Game>();
+    public DbSet<GamePlayer> GamePlayers => Set<GamePlayer>();
+    public DbSet<CharacterPick> CharacterPicks => Set<CharacterPick>();
 
     // Lets login cookies survive redeploys (keys live in the database, not the container).
     public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
@@ -28,6 +31,28 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             card.OwnsMany(c => c.ArmourMods, b => b.ToJson());
             card.OwnsMany(c => c.AttackMods, b => b.ToJson());
             card.OwnsMany(c => c.Keywords, b => b.ToJson());
+        });
+
+        builder.Entity<Game>(game =>
+        {
+            game.Property(g => g.Status).HasConversion<string>().HasMaxLength(16);
+            // Only one game can be active at a time (finished games have IsActive = null, which is allowed many times).
+            game.HasIndex(g => g.IsActive).IsUnique();
+            game.HasMany(g => g.Players).WithOne().HasForeignKey(p => p.GameId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<GamePlayer>(player =>
+        {
+            player.HasIndex(p => new { p.GameId, p.UserId }).IsUnique();
+            player.HasOne(p => p.User).WithMany().HasForeignKey(p => p.UserId).OnDelete(DeleteBehavior.Cascade);
+            player.HasMany(p => p.Picks).WithOne().HasForeignKey(c => c.GamePlayerId).OnDelete(DeleteBehavior.Cascade);
+        });
+
+        builder.Entity<CharacterPick>(pick =>
+        {
+            pick.Property(c => c.CharacterSlug).HasMaxLength(32);
+            // The lock: a hero can be picked once per game, enforced by the database even if two players click at once.
+            pick.HasIndex(c => new { c.GameId, c.CharacterSlug }).IsUnique();
         });
 
         builder.Entity<ActionCard>(card =>

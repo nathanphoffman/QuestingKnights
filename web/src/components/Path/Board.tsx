@@ -23,7 +23,7 @@ function StartTile({ players }: { players: PlayerState[] }) {
   )
 }
 
-/** The game board: a start tile, then the first two biomes of the Quest, 6 tiles each in random order, left to right. */
+/** The game board: a start tile, then the first two biomes of the Quest, 5 tiles each in random order with one removed, left to right. */
 export default function Board({ tiles, players = [] }: { tiles: BiomeData[]; players?: PlayerState[] }) {
   return (
     <main className="board-area">

@@ -59,6 +59,8 @@ Each Loot colour is the primary of exactly one biome and the secondary of exactl
 
 **Path map:** when the game starts, roll 3 different easy biomes then 2 different hard ones (middling or ultra), in that order. The map shows overlapping pairs, so Plains, Hills, Forest, Swamp, Wasteland gives Plains & Hills, Hills & Forest, Forest & Swamp, Swamp & Wasteland. Each tile shows each biome's primary Loot big on top and its secondary small below.
 
+**Board:** at setup, take the first two biomes of the path and lay out 5 tiles of each in random order, then remove 1 tile at random, leaving 9. A start tile (a campfire) sits before them, with 2 knight pawns per player.
+
 ## Sites
 Full list **OPEN**.
 

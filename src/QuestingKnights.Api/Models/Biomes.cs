@@ -1,3 +1,5 @@
+using System.Runtime.InteropServices;
+
 namespace QuestingKnights.Api.Models;
 
 /// <summary>The five kinds of Loot. Each one powers one card type.</summary>
@@ -47,17 +49,19 @@ public static class PathGenerator
         return [.. easy.Take(EasyCount), .. hard.Take(HardCount)];
     }
 
-    public const int TilesPerBiome = 6;
+    public const int TilesPerBiome = 5;
 
     /// <summary>
-    /// The game board: 6 tiles of the Quest's first biome and 6 of its second, in a random order
-    /// (so the same biome can come several times in a row or be spread out).
+    /// The game board: 5 tiles of the Quest's first biome and 5 of its second, in a random order
+    /// (so the same biome can come several times in a row or be spread out), then one random tile removed.
+    /// That leaves 9 tiles.
     /// </summary>
     public static List<string> RollBoard(IReadOnlyList<string> route, Random rng)
     {
         if (route.Count < 2) return [];
-        var tiles = Enumerable.Repeat(route[0], TilesPerBiome).Concat(Enumerable.Repeat(route[1], TilesPerBiome)).ToArray();
-        rng.Shuffle(tiles);
-        return [.. tiles];
+        var tiles = Enumerable.Repeat(route[0], TilesPerBiome).Concat(Enumerable.Repeat(route[1], TilesPerBiome)).ToList();
+        rng.Shuffle(CollectionsMarshal.AsSpan(tiles));
+        tiles.RemoveAt(rng.Next(tiles.Count));
+        return tiles;
     }
 }

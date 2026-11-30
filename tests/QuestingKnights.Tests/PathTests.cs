@@ -48,13 +48,28 @@ public class PathTests
     }
 
     [Fact]
-    public void The_board_has_six_tiles_of_each_of_the_first_two_biomes()
+    public void The_board_has_nine_tiles_from_five_of_each_of_the_first_two_biomes_minus_one()
     {
-        var board = PathGenerator.RollBoard(["plains", "hills", "forest", "swamp", "wasteland"], new Random(3));
+        for (var seed = 0; seed < 50; seed++)
+        {
+            var board = PathGenerator.RollBoard(["plains", "hills", "forest", "swamp", "wasteland"], new Random(seed));
+            var plains = board.Count(k => k == "plains");
+            var hills = board.Count(k => k == "hills");
 
-        Assert.Equal(12, board.Count);
-        Assert.Equal(6, board.Count(k => k == "plains"));
-        Assert.Equal(6, board.Count(k => k == "hills"));
+            Assert.Equal(9, board.Count);
+            Assert.Equal(9, plains + hills);
+            Assert.Contains((plains, hills), new[] { (4, 5), (5, 4) });
+        }
+    }
+
+    [Fact]
+    public void Either_biome_can_lose_the_removed_tile()
+    {
+        var lost = Enumerable.Range(0, 50)
+            .Select(seed => PathGenerator.RollBoard(["plains", "hills"], new Random(seed)).Count(k => k == "plains"))
+            .Distinct();
+
+        Assert.Equal([4, 5], lost.Order());
     }
 
     [Fact]

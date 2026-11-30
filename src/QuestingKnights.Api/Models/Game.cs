@@ -13,7 +13,7 @@ public class Game
     public List<GamePlayer> Players { get; set; } = [];
     /// <summary>Keys of the biomes on this game's Quest, in order. Empty until the game starts.</summary>
     public List<string> RouteBiomes { get; set; } = [];
-    /// <summary>Biome of each of the 12 board tiles, left to right. Empty until the game starts.</summary>
+    /// <summary>Biome of each of the 9 board tiles, left to right. Empty until the game starts.</summary>
     public List<string> BoardBiomes { get; set; } = [];
 }
 

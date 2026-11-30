@@ -7,7 +7,12 @@ import Hand from '../components/Hand'
 export default function TablePage() {
   const queryClient = useQueryClient()
   const { data: me } = useMe()
-  const hand = useQuery({ queryKey: ['hand'], queryFn: () => fetchHand() })
+  const hand = useQuery({
+    queryKey: ['hand'],
+    queryFn: () => fetchHand(),
+    // The hand is dealt at random, so never re-fetch it behind the player's back (e.g. on window focus).
+    staleTime: Infinity,
+  })
 
   const signOut = useMutation({
     mutationFn: logout,

@@ -1,6 +1,7 @@
-import { useState, type CSSProperties, type PointerEvent } from 'react'
+import { useEffect, useState, type CSSProperties, type PointerEvent } from 'react'
 import type { ActionCardData } from '../api/types'
 import ActionCard from './ActionCard/ActionCard'
+import SpreadView from './SpreadView'
 import './hand.css'
 
 const SLOT_W = 112 // horizontal space each card takes in the fan
@@ -26,6 +27,22 @@ const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(mi
 export default function Hand({ cards }: { cards: ActionCardData[] }) {
   const [savedOrder, setSavedOrder] = useState<string[]>(() => cards.map((c) => c.slug))
   const [drag, setDrag] = useState<Drag | null>(null)
+  // Holding Shift shows the whole hand full-screen until it is released.
+  const [shiftHeld, setShiftHeld] = useState(false)
+  useEffect(() => {
+    const down = (e: KeyboardEvent) => e.key === 'Shift' && setShiftHeld(true)
+    const up = (e: KeyboardEvent) => e.key === 'Shift' && setShiftHeld(false)
+    const release = () => setShiftHeld(false) // e.g. Shift released while another window had focus
+    window.addEventListener('keydown', down)
+    window.addEventListener('keyup', up)
+    window.addEventListener('blur', release)
+    return () => {
+      window.removeEventListener('keydown', down)
+      window.removeEventListener('keyup', up)
+      window.removeEventListener('blur', release)
+    }
+  }, [])
+
   // A card that was just dragged and dropped stays tucked in the hand until the pointer leaves it.
   const [settled, setSettled] = useState<string | null>(null)
 
@@ -70,6 +87,7 @@ export default function Hand({ cards }: { cards: ActionCardData[] }) {
 
   return (
     <div className="hand" aria-label="Your hand">
+      {shiftHeld && <SpreadView cards={order.map((slug) => cards.find((c) => c.slug === slug)!)} />}
       <div className="hand-row" style={{ width: count * SLOT_W }}>
         {cards.map((card) => {
           const slotIndex = slots.indexOf(card.slug)

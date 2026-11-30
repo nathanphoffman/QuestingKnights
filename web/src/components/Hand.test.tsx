@@ -51,3 +51,12 @@ it('tucks a dragged card back into the hand after the drop, but not a plain clic
   fireEvent.pointerLeave(first)
   expect(first).not.toHaveClass('is-settled')
 })
+
+it('shows the whole hand full-screen while Shift is held, and hides it on release', () => {
+  render(<Hand cards={cards} />)
+  expect(document.querySelector('.hand-spread')).toBeNull()
+  fireEvent.keyDown(window, { key: 'Shift' })
+  expect(document.querySelectorAll('.hand-spread .gqa-card')).toHaveLength(3)
+  fireEvent.keyUp(window, { key: 'Shift' })
+  expect(document.querySelector('.hand-spread')).toBeNull()
+})

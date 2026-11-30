@@ -31,3 +31,12 @@
 }
 
 @media (prefers-reduced-motion: reduce) { .hand-card, .hand-card .gqa-card { transition: none; } }
+
+/* Hold Shift: the whole hand, as large as will fit. */
+.hand-spread {
+  position: fixed; inset: 0; z-index: 2000; display: grid; place-items: center; pointer-events: none;
+  background: rgba(8, 12, 8, .97); animation: hand-spread-in .12s ease-out;
+}
+.hand-spread-grid { display: grid; justify-content: center; }
+@keyframes hand-spread-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .hand-spread { animation: none; } }

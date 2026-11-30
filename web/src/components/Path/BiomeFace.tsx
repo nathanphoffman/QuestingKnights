@@ -1,22 +1,7 @@
-import type { BiomeData, LootKind } from '../../api/types'
+import type { BiomeData } from '../../api/types'
+import LootIcon from '../Loot/LootIcon'
 import BiomeArt from './BiomeArt'
 import './pathMap.css'
-
-/** The sprite symbol (and name) for each Loot. The symbols carry their own colours. */
-const LOOT: Record<LootKind, { symbol: string; name: string }> = {
-  albion: { symbol: 'l-pebble', name: 'Albion' },
-  camlann: { symbol: 'l-talon', name: 'Camlann' },
-  celyddon: { symbol: 'l-leaf', name: 'Celyddon' },
-  camelot: { symbol: 'l-coin', name: 'Camelot' },
-  avalon: { symbol: 'l-droplet', name: 'Avalon' },
-}
-
-const LootIcon = ({ loot, className }: { loot: LootKind; className: string }) => (
-  <svg className={className} viewBox="0 0 40 40" role="img" aria-label={LOOT[loot].name}>
-    <title>{LOOT[loot].name}</title>
-    <use href={`#${LOOT[loot].symbol}`} />
-  </svg>
-)
 
 /** One biome: its scene, primary Loot big on top, secondary small below, and its name. */
 export default function BiomeFace({ biome, className = '' }: { biome: BiomeData; className?: string }) {

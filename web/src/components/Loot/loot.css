@@ -1,0 +1,6 @@
+/* One tint per Loot, used behind its icon wherever it appears (resource pool, tile map, board). */
+[data-loot='celyddon'] { --loot-tint: rgba(204, 228, 178, .92); }
+[data-loot='camlann'] { --loot-tint: rgba(244, 202, 198, .92); }
+[data-loot='albion'] { --loot-tint: rgba(226, 229, 234, .92); }
+[data-loot='camelot'] { --loot-tint: rgba(248, 230, 168, .92); }
+[data-loot='avalon'] { --loot-tint: rgba(198, 217, 242, .92); }

@@ -8,6 +8,7 @@ import Hand from '../components/Hand'
 import Board from '../components/Path/Board'
 import PathMap from '../components/Path/PathMap'
 import PlayArea, { type PlayedCard } from '../components/PlayArea'
+import ResourcePool from '../components/ResourcePool'
 import { moveValue } from '../game/movePlay'
 import { gameKey } from '../game/useGame'
 import { TABLE_BACKGROUND } from '../theme'
@@ -97,6 +98,9 @@ export default function TablePage({ game }: { game: GameState }) {
         // Confirming does nothing yet.
         <PlayArea played={played} areaRef={playBar} onTakeBack={takeBack} onConfirm={() => {}} />
       )}
+
+      {/* Everyone starts with no resources. Nothing gives or spends them yet. */}
+      <ResourcePool />
 
       {hand.isPending && <CircularProgress sx={{ alignSelf: 'center', mb: 4 }} />}
       {hand.isError && <Alert severity="error" sx={{ m: 2 }}>{errorMessage(hand.error)}</Alert>}

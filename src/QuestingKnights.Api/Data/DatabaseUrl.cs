@@ -11,10 +11,12 @@ public static class DatabaseUrl
     public static string ToConnectionString(string value)
     {
         if (!value.StartsWith("postgres://") && !value.StartsWith("postgresql://"))
+
             return value;
 
         var uri = new Uri(value);
         var userInfo = uri.UserInfo.Split(':', 2);
+
         return new NpgsqlConnectionStringBuilder
         {
             Host = uri.Host,

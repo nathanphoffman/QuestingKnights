@@ -32,6 +32,7 @@ function Roundel(props: {
 
 function Mods({ mods, prefix }: { mods: StatModifier[]; prefix: string }) {
   if (mods.length === 0) return null
+
   return (
     <div className="gq-mods">
       {mods.map((m) => (
@@ -44,6 +45,7 @@ function Mods({ mods, prefix }: { mods: StatModifier[]; prefix: string }) {
           <Glyph name={ELEMENT_GLYPH[m.type]} />
         </div>
       ))}
+
     </div>
   )
 }
@@ -106,12 +108,14 @@ export default function MonsterCard({ card }: { card: MonsterCardData }) {
                 {k.name}
               </span>
             ))}
+
           </div>
           {card.keywords.map((k) => (
             <p key={k.name}>
               <b className="gq-kwd">{k.name}</b> — {rulesText(k.rules)}
             </p>
           ))}
+
         </div>
 
         <div className="gq-flavour">{card.flavour}</div>

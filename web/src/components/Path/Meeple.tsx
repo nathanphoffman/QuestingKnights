@@ -48,15 +48,20 @@ export default function Meeple({ colour, label, draggable = true, active = false
     e.currentTarget.setPointerCapture?.(e.pointerId)
     setDrag({ x: r.left, y: r.top, w: r.width, h: r.height, home: { x: r.left, y: r.top }, returning: false })
   }
+
   const move = (e: React.PointerEvent<SVGSVGElement>) => {
     setDrag((d) => (d && !d.returning ? { ...d, x: e.clientX - grab.current.dx, y: e.clientY - grab.current.dy } : d))
   }
+
   const release = (x?: number, y?: number) => {
     if (!drag || drag.returning) return
+
     if (x !== undefined && y !== undefined && onRelease?.(x, y)) {
       setDrag(null)
+
       return
     }
+
     setDrag({ ...drag, x: drag.home.x, y: drag.home.y, returning: true })
     timer.current = window.setTimeout(() => setDrag(null), RETURN_MS)
   }
@@ -87,11 +92,13 @@ export default function Meeple({ colour, label, draggable = true, active = false
               left: drag.x, top: drag.y, width: drag.w, height: drag.h,
               transition: drag.returning ? `left ${RETURN_MS}ms ease-out, top ${RETURN_MS}ms ease-out` : undefined,
             }}
+
           >
             <Figure colour={colour} />
           </svg>,
           document.body,
         )}
+
     </>
   )
 }

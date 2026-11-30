@@ -40,6 +40,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
         minHeight: '100%', display: 'grid', placeItems: 'center', p: 2,
         background: TABLE_BACKGROUND,
       }}
+
     >
       <ThemeProvider theme={vellumTheme}>
       <Paper
@@ -69,6 +70,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
               required: 'Required',
               ...(!isLogin && { minLength: { value: 3, message: 'At least 3 characters' } }),
             })}
+
           />
           {!isLogin && (
             <TextField
@@ -81,6 +83,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
               {...field('email', { required: 'Required', pattern: { value: /^\S+@\S+\.\S+$/, message: 'Not a valid email' } })}
             />
           )}
+
           <TextField
             slotProps={{ inputLabel: { shrink: true } }}
             label="Password"
@@ -92,6 +95,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
               required: 'Required',
               ...(!isLogin && { minLength: { value: 8, message: 'At least 8 characters' } }),
             })}
+
           />
 
           <Button type="submit" variant="contained" size="large" disabled={submit.isPending}

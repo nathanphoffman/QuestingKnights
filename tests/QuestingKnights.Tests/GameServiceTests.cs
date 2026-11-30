@@ -13,6 +13,7 @@ public class PostgresFixture : IAsyncLifetime
     private readonly PostgreSqlContainer _container = new PostgreSqlBuilder("postgres:17-alpine").Build();
 
     public Task InitializeAsync() => _container.StartAsync();
+
     public Task DisposeAsync() => _container.DisposeAsync().AsTask();
 
     public async Task<string> NewDatabaseAsync()
@@ -22,6 +23,7 @@ public class PostgresFixture : IAsyncLifetime
         await admin.OpenAsync();
         await using var cmd = new NpgsqlCommand($"create database {name}", admin);
         await cmd.ExecuteNonQueryAsync();
+
         return new NpgsqlConnectionStringBuilder(_container.GetConnectionString()) { Database = name }.ConnectionString;
     }
 }
@@ -36,6 +38,7 @@ public class GameServiceTests(PostgresFixture pg) : IClassFixture<PostgresFixtur
         var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(_connection).Options);
         await db.Database.MigrateAsync();
         await DbSeeder.SeedAsync(db);
+
         return db;
     }
 
@@ -44,6 +47,7 @@ public class GameServiceTests(PostgresFixture pg) : IClassFixture<PostgresFixtur
         var user = new AppUser { Id = Guid.NewGuid().ToString(), UserName = name, NormalizedUserName = name.ToUpperInvariant() };
         db.Users.Add(user);
         await db.SaveChangesAsync();
+
         return user.Id;
     }
 
@@ -100,9 +104,11 @@ public class GameServiceTests(PostgresFixture pg) : IClassFixture<PostgresFixtur
         async Task<bool> TryPick(string user)
         {
             await using var db = await NewContextAsync();
+
             try { await new GameService(db).PickAsync(user, "nimue"); return true; }
             catch (GameRuleException) { return false; }
         }
+
         var results = await Task.WhenAll(TryPick(a), TryPick(b));
 
         Assert.Single(results, ok => ok);
@@ -136,7 +142,9 @@ public class GameServiceTests(PostgresFixture pg) : IClassFixture<PostgresFixtur
         var a = await AddUserAsync(db, "alice");
         var b = await AddUserAsync(db, "bob");
         await svc.JoinAsync(a); await svc.JoinAsync(b);
+
         foreach (var (user, heroes) in new[] { (a, new[] { "arthur", "gawain" }), (b, new[] { "isolde", "enid" }) })
+
             foreach (var hero in heroes) await svc.PickAsync(user, hero);
 
         Assert.Empty(await svc.GetHandAsync(a)); // nothing before the game starts
@@ -149,6 +157,7 @@ public class GameServiceTests(PostgresFixture pg) : IClassFixture<PostgresFixtur
             Assert.Equal(5, hand.Select(c => c.Slug).Distinct().Count());
             Assert.DoesNotContain(hand, c => c.Variant == CardVariant.Wound);
         }
+
         Assert.Equal("started", (await svc.GetStateAsync(a)).Status);
         await Assert.ThrowsAsync<GameRuleException>(() => svc.UnpickAsync(a, "arthur"));
         await Assert.ThrowsAsync<GameRuleException>(() => svc.StartAsync(a));
@@ -218,6 +227,7 @@ public class GameServiceTests(PostgresFixture pg) : IClassFixture<PostgresFixtur
         await svc.PickAsync(a, "arthur");
         await svc.PickAsync(a, "merlin");
         await svc.StartAsync(a);
+
         if (smallDeck)
         {
             var player = await db.GamePlayers.SingleAsync(p => p.UserId == a);
@@ -226,6 +236,7 @@ public class GameServiceTests(PostgresFixture pg) : IClassFixture<PostgresFixtur
             player.DrawPileSlugs = seven.Skip(5).ToList();
             await db.SaveChangesAsync();
         }
+
         return (svc, a);
     }
 
@@ -284,6 +295,7 @@ public class GameServiceTests(PostgresFixture pg) : IClassFixture<PostgresFixtur
         await svc.PickAsync(a, "merlin");
         await svc.StartAsync(a);
         var player = await db.GamePlayers.SingleAsync(p => p.UserId == a);
+
         // A bigger hand, as a future Recover draw could leave: 6 in hand, 1 left to draw.
         var all = (await db.ActionCards.Where(c => c.Variant != CardVariant.Wound).Select(c => c.Slug).ToListAsync());
         player.HandCardSlugs = all.Take(6).ToList();
@@ -334,6 +346,7 @@ public class GameServiceTests(PostgresFixture pg) : IClassFixture<PostgresFixtur
         var svc = new GameService(db);
         var heroes = new[] { "arthur", "merlin", "lancelot", "gawain", "isolde", "tristan", "nimue", "elaine", "enid", "lynette" };
         var users = new List<string>();
+
         for (var i = 0; i < hands.Length; i++)
         {
             var user = await AddUserAsync(db, $"knight{i}{Guid.NewGuid().ToString("N")[..5]}");
@@ -342,6 +355,7 @@ public class GameServiceTests(PostgresFixture pg) : IClassFixture<PostgresFixtur
             await svc.PickAsync(user, heroes[i * 2 + 1]);
             users.Add(user);
         }
+
         await svc.StartAsync(users[0]);
 
         var game = await db.Games.SingleAsync(g => g.IsActive == true);
@@ -349,6 +363,7 @@ public class GameServiceTests(PostgresFixture pg) : IClassFixture<PostgresFixtur
         game.BoardTokens = [.. TestTokens];
         var players = await db.GamePlayers.OrderBy(p => p.JoinedUtc).ThenBy(p => p.Id).ToListAsync();
         var all = new[] { "forest-road", "swift-blade", "shield-of-cornwall", "royal-bidding", "healing-draught", "hunters-stride", "bane-of-morholt" };
+
         for (var i = 0; i < hands.Length; i++)
         {
             players[i].HandCardSlugs = [.. hands[i]];
@@ -356,7 +371,9 @@ public class GameServiceTests(PostgresFixture pg) : IClassFixture<PostgresFixtur
             players[i].DiscardSlugs = [];
             players[i].Loot = new int[5];
         }
+
         await db.SaveChangesAsync();
+
         return (svc, db, [.. users]);
     }
 
@@ -414,8 +431,10 @@ public class GameServiceTests(PostgresFixture pg) : IClassFixture<PostgresFixtur
 
         // Tile 2 is 2 spaces + cost 2 = 4 Move. forest-road alone is only 2.
         await Assert.ThrowsAsync<GameRuleException>(() => svc.MoveAsync(users[0], "arthur", 2, ["forest-road"]));
+
         // forest-road (2) + shield-of-cornwall played sideways (1) is still only 3.
         await Assert.ThrowsAsync<GameRuleException>(() => svc.MoveAsync(users[0], "arthur", 2, ["forest-road", "shield-of-cornwall"]));
+
         // Add a third sideways card: 2 + 1 + 1 = 4.
         await svc.MoveAsync(users[0], "arthur", 2, ["forest-road", "shield-of-cornwall", "swift-blade"]);
 
@@ -471,6 +490,7 @@ public class GameServiceTests(PostgresFixture pg) : IClassFixture<PostgresFixtur
         var first = await svc.MoveAsync(users[0], "arthur", 1, ["forest-road"]);
         await svc.RecoverAsync(users[0], [], "skip");
         await svc.EndTurnAsync(users[0], []);
+
         // Tile 1 is taken by arthur's knight now, so lancelot goes to tile 3 (hills secondary, camlann) for 3 spaces + 1 = 4.
         var second = await svc.MoveAsync(users[1], "lancelot", 3, ["forest-road", "swift-blade", "shield-of-cornwall"]);
 
@@ -531,8 +551,10 @@ public class GameServiceTests(PostgresFixture pg) : IClassFixture<PostgresFixtur
             order.Add((turn.UserId, turn.Hero));
             await TurnAsync(svc, user, hero, tile, cards);
         }
+
         await Step(users[0], "arthur", 1, "forest-road");
         await Step(users[1], "lancelot", 3, "forest-road", "swift-blade", "shield-of-cornwall");
+
         // The first knights are out on the board; the second knights are still at the start.
         var next = (await svc.GetStateAsync(users[0])).Turn!;
 
@@ -756,6 +778,7 @@ public class GameServiceTests(PostgresFixture pg) : IClassFixture<PostgresFixtur
         player.DrawPileSlugs = [.. deck];
         player.DiscardSlugs = [.. discard];
         await db.SaveChangesAsync();
+
         return (svc, db, users[0]);
     }
 

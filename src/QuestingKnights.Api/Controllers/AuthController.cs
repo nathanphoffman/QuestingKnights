@@ -20,17 +20,21 @@ public class AuthController(
     public async Task<ActionResult<UserDto>> Register(RegisterRequest request)
     {
         var check = await registerValidator.ValidateAsync(request);
+
         if (!check.IsValid) return ValidationProblem(ToModelState(check));
 
         var user = new AppUser { UserName = request.UserName, Email = request.Email };
         var result = await users.CreateAsync(user, request.Password);
+
         if (!result.Succeeded)
         {
             foreach (var e in result.Errors) ModelState.AddModelError(e.Code, e.Description);
+
             return ValidationProblem(ModelState);
         }
 
         await signIn.SignInAsync(user, isPersistent: true);
+
         return Ok(ToDto(user));
     }
 
@@ -38,14 +42,18 @@ public class AuthController(
     public async Task<ActionResult<UserDto>> Login(LoginRequest request)
     {
         var check = await loginValidator.ValidateAsync(request);
+
         if (!check.IsValid) return ValidationProblem(ToModelState(check));
 
         var user = await users.FindByNameAsync(request.UserNameOrEmail)
                    ?? await users.FindByEmailAsync(request.UserNameOrEmail);
+
         if (user is null) return Unauthorized(new { message = "Wrong name or password." });
 
         var result = await signIn.PasswordSignInAsync(user, request.Password, isPersistent: true, lockoutOnFailure: true);
+
         if (result.IsLockedOut) return StatusCode(429, new { message = "Too many attempts. Try again in a few minutes." });
+
         if (!result.Succeeded) return Unauthorized(new { message = "Wrong name or password." });
 
         return Ok(ToDto(user));
@@ -56,6 +64,7 @@ public class AuthController(
     public async Task<IActionResult> Logout()
     {
         await signIn.SignOutAsync();
+
         return NoContent();
     }
 
@@ -65,6 +74,7 @@ public class AuthController(
     public async Task<ActionResult<UserDto>> Me()
     {
         var user = await users.GetUserAsync(User);
+
         return user is null ? Unauthorized() : Ok(ToDto(user));
     }
 
@@ -73,7 +83,9 @@ public class AuthController(
     private ModelStateDictionary ToModelState(FluentValidation.Results.ValidationResult result)
     {
         var state = new ModelStateDictionary();
+
         foreach (var f in result.Errors) state.AddModelError(f.PropertyName, f.ErrorMessage);
+
         return state;
     }
 }

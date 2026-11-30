@@ -5,6 +5,7 @@ import './deckPiles.css'
 /** Your draw pile (face down, how many are left) and your discard pile (the last card used on top). */
 export default function DeckPiles({ drawCount, discard }: { drawCount: number; discard: ActionCardData[] }) {
   const top = discard[discard.length - 1]
+
   return (
     <section className="piles" aria-label="Your deck and discard pile">
       <div className="pile" title={`${drawCount} cards left to draw`} aria-label={`Draw pile: ${drawCount} cards`}>

@@ -64,6 +64,7 @@ const FIT: Record<DeckKind, { cx: number; cy: number; scale: number }> = {
 /** The drawing of a deck's cards on a 40 x 52 canvas, for placing inside another icon. */
 export function DeckArt({ deck }: { deck: DeckKind }) {
   const [front, back] = CARD[deck]
+
   return (
     <>
       <rect x="9" y="5" width="28" height="40" rx="4" fill={back} stroke={INK} strokeWidth="1.5" transform="rotate(9 23 25)" />

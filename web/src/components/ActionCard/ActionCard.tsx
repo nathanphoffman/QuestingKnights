@@ -14,7 +14,9 @@ const Icon = ({ id, className }: { id: string; className?: string }) => (
 function richText(text: string): ReactNode {
   return text.split(/(\{\w+\}|\*[^*]+\*)/).map((part, i) => {
     if (part.startsWith('{')) return <Icon key={i} id={`a-${part.slice(1, -1)}`} className="in" />
+
     if (part.startsWith('*')) return <i key={i}>{part.slice(1, -1)}</i>
+
     return part
   })
 }
@@ -71,6 +73,7 @@ export default function ActionCard({ card }: { card: ActionCardData }) {
             <span>{meta.label}</span>
           </div>
         )}
+
         {card.canPlaySideways && (
           <div className="gqa-side" title="Play sideways for 1 of any type except Recover">
             <Icon id="a-side" />
@@ -95,6 +98,7 @@ export default function ActionCard({ card }: { card: ActionCardData }) {
               <use href={`#${artId}`} />
             </svg>
           )}
+
         </div>
 
         <div className="gqa-basic"><span>{richText(card.basicText)}</span></div>
@@ -113,6 +117,7 @@ export default function ActionCard({ card }: { card: ActionCardData }) {
             <span>{packet.name}</span>
           </div>
         )}
+
       </div>
     </div>
   )

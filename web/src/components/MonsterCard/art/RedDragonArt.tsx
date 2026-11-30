@@ -3,6 +3,7 @@
 export default function RedDragonArt({ uid }: { uid: string }) {
   const diaper = `${uid}-diaper`
   const scales = `${uid}-scales`
+
   return (
     <svg viewBox="0 0 300 214" aria-hidden="true">
       <defs>
@@ -69,6 +70,7 @@ export default function RedDragonArt({ uid }: { uid: string }) {
         ].map(([x, y]) => (
           <use key={`${x}-${y}`} href="#gq-flame" width="9" height="9" x={x} y={y} />
         ))}
+
       </g>
     </svg>
   )

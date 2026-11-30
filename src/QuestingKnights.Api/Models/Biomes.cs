@@ -88,6 +88,7 @@ public static class MoveCosts
     public static int For(Biome biome, string content)
     {
         var costs = ByBiome[biome.Key];
+
         return content switch
         {
             TileContent.Secondary => costs.Secondary,
@@ -105,6 +106,7 @@ public static class LootRules
     public const int MaxCarried = 5;
 
     public static int IndexOf(string name) => (int)Enum.Parse<LootKind>(name, ignoreCase: true);
+
     public static string NameOf(int index) => ((LootKind)index).ToString().ToLowerInvariant();
 
     /// <summary>The Loot a resource tile gives: its biome's primary or secondary Loot. Null for any other tile.</summary>
@@ -121,12 +123,14 @@ public static class LootRules
         var next = new int[5];
         loot.CopyTo(next, 0);
         var kept = new List<string>();
+
         foreach (var gain in gains)
         {
             if (next.Sum() >= MaxCarried) break;
             next[IndexOf(gain)]++;
             kept.Add(gain);
         }
+
         return (next, kept);
     }
 }
@@ -146,6 +150,7 @@ public record BoardTile(string Biome, string Content)
     public static BoardTile Parse(string stored)
     {
         var parts = stored.Split(':', 2);
+
         return new BoardTile(parts[0], parts.Length > 1 ? parts[1] : TileContent.Primary);
     }
 }
@@ -165,6 +170,7 @@ public static class PathGenerator
         var hard = Biomes.All.Where(b => b.Tier != BiomeTier.Easy).Select(b => b.Key).ToArray();
         rng.Shuffle(easy);
         rng.Shuffle(hard);
+
         return [.. easy.Take(EasyCount), .. hard.Take(HardCount)];
     }
 
@@ -193,7 +199,9 @@ public static class PathGenerator
 
         var cut = 1 + TilesCutPerEmptySeat * Math.Max(0, emptySeats);
         var keep = Math.Max(MinBoardTiles, tiles.Count - cut);
+
         while (tiles.Count > keep) tiles.RemoveAt(rng.Next(tiles.Count));
+
         return tiles;
     }
 }

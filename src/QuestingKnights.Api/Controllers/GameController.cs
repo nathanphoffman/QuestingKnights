@@ -55,6 +55,7 @@ public class GameController(GameService game, UserManager<AppUser> users, IHubCo
     public async Task<ActionResult<MoveResult>> Move(MoveRequest request, CancellationToken ct)
     {
         string[] gained;
+
         try
         {
             gained = await game.MoveAsync(UserId, request.Hero, request.Tile, request.Slugs ?? [], ct);
@@ -63,7 +64,9 @@ public class GameController(GameService game, UserManager<AppUser> users, IHubCo
         {
             return Conflict(new { message = e.Message });
         }
+
         await hub.Clients.All.SendAsync("gameChanged", cancellationToken: ct);
+
         return Ok(new MoveResult(await game.GetStateAsync(UserId, ct), await game.GetHandStateAsync(UserId, ct), gained));
     }
 
@@ -81,7 +84,9 @@ public class GameController(GameService game, UserManager<AppUser> users, IHubCo
         {
             return Conflict(new { message = e.Message });
         }
+
         await hub.Clients.All.SendAsync("gameChanged", cancellationToken: ct);
+
         return Ok(new MoveResult(await game.GetStateAsync(UserId, ct), await game.GetHandStateAsync(UserId, ct), []));
     }
 
@@ -99,7 +104,9 @@ public class GameController(GameService game, UserManager<AppUser> users, IHubCo
         {
             return Conflict(new { message = e.Message });
         }
+
         await hub.Clients.All.SendAsync("gameChanged", cancellationToken: ct);
+
         return Ok(new MoveResult(await game.GetStateAsync(UserId, ct), await game.GetHandStateAsync(UserId, ct), []));
     }
 
@@ -114,7 +121,9 @@ public class GameController(GameService game, UserManager<AppUser> users, IHubCo
         {
             return Conflict(new { message = e.Message });
         }
+
         await hub.Clients.All.SendAsync("gameChanged", cancellationToken: ct);
+
         return await game.GetStateAsync(UserId, ct);
     }
 }

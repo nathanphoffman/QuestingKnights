@@ -3,6 +3,7 @@ import ResourcePool from './ResourcePool'
 
 it('shows all five Loot, each at 0 to start', () => {
   render(<ResourcePool />)
+
   for (const name of ['Albion', 'Camlann', 'Celyddon', 'Camelot', 'Avalon'])
     expect(screen.getByLabelText(`${name}: 0`)).toBeInTheDocument()
   expect(screen.getByText('0 / 5 carried')).toBeInTheDocument()

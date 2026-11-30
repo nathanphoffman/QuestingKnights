@@ -21,7 +21,9 @@ export default function GamePage() {
   }, [needsJoin, join])
 
   if (isPending) return <Centered><CircularProgress color="primary" /></Centered>
+
   if (isError)
+
     return (
       <Centered>
         <Typography sx={{ mb: 2 }}>Cannot reach the server.</Typography>
@@ -30,6 +32,7 @@ export default function GamePage() {
     )
 
   if (game.status === 'started' && !game.joined)
+
     return (
       <Centered>
         <Typography variant="h5" sx={{ mb: 1 }}>A game is already in progress.</Typography>
@@ -38,6 +41,7 @@ export default function GamePage() {
     )
 
   if (join.isError)
+
     return (
       <Centered>
         <Alert severity="warning" sx={{ mb: 2 }}>The game is full or has already started.</Alert>

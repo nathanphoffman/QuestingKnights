@@ -7,6 +7,7 @@ const INK = '#2b1d12'
 const Num = ({ n, x = 35 }: { n: number; x?: number }) => (
   <text x={x} y="26" fontSize="22" fontWeight="700" fontFamily="'EB Garamond', Georgia, serif" fill={INK}>{n}</text>
 )
+
 const Arrow = () => <path d="M20 16h10m-4-4.5 4.5 4.5-4.5 4.5" fill="none" stroke={INK} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
 
 /** Hiring: the Command crown, an arrow, the Companions deck card, and how many companions can be hired. */
@@ -72,6 +73,7 @@ const ICON: Record<Site, { label: string; width: number; art: React.ReactNode }>
 
 export default function SiteIcon({ site, className }: { site: Site; className?: string }) {
   const { label, width, art } = ICON[site]
+
   return (
     // Every icon is drawn at the same scale, so a wider one is simply wider.
     <svg className={className} viewBox={`0 0 ${width} 32`} style={{ width: width * 1.2 }} fill={INK} role="img" aria-label={label}>

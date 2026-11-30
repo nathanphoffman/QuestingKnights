@@ -23,6 +23,7 @@ export function useGameLive() {
       void queryClient.invalidateQueries({ queryKey: gameKey })
       void queryClient.invalidateQueries({ queryKey: ['hand'] })
     }
+
     connection.on('gameChanged', refresh)
     connection.onreconnected(refresh)
 
@@ -31,6 +32,7 @@ export function useGameLive() {
       connection.start().catch(() => {
         if (!disposed) retry = setTimeout(start, 2000)
       })
+
     void start()
 
     return () => {

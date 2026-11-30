@@ -14,6 +14,7 @@ const NEED = 2
 export default function LobbyPage({ game }: { game: GameState }) {
   const queryClient = useQueryClient()
   const { data: me } = useMe()
+
   const setGame = (g: GameState) => queryClient.setQueryData(gameKey, g)
 
   const toggle = useMutation({
@@ -22,6 +23,7 @@ export default function LobbyPage({ game }: { game: GameState }) {
     // A pick can be rejected (someone was a moment faster); show why and refresh.
     onError: () => void queryClient.invalidateQueries({ queryKey: gameKey }),
   })
+
   const start = useMutation({ mutationFn: startGame, onSuccess: setGame })
   const leave = useMutation({
     mutationFn: async () => {
@@ -53,6 +55,7 @@ export default function LobbyPage({ game }: { game: GameState }) {
         minHeight: '100%', display: 'flex', flexDirection: 'column',
         background: TABLE_BACKGROUND,
       }}
+
     >
       <AppBar position="static" color="transparent" elevation={0} sx={{ borderBottom: '1px solid #b8892b' }}>
         <Toolbar>
@@ -84,6 +87,7 @@ export default function LobbyPage({ game }: { game: GameState }) {
             {game.characters.map((hero) => {
               const mine = hero.takenBy === game.myUserId
               const owner = hero.takenBy ? owners.get(hero.takenBy) : undefined
+
               return (
                 <CharacterCard
                   key={hero.slug}
@@ -96,6 +100,7 @@ export default function LobbyPage({ game }: { game: GameState }) {
                 />
               )
             })}
+
           </Box>
         </Box>
 

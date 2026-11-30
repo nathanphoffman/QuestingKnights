@@ -34,11 +34,14 @@ export default function Hand({ cards, onPlay, dropZone }: { cards: ActionCardDat
   const [shiftHeld, setShiftHeld] = useState(false)
   useEffect(() => {
     const down = (e: KeyboardEvent) => e.key === 'Shift' && setShiftHeld(true)
+
     const up = (e: KeyboardEvent) => e.key === 'Shift' && setShiftHeld(false)
+
     const release = () => setShiftHeld(false) // e.g. Shift released while another window had focus
     window.addEventListener('keydown', down)
     window.addEventListener('keyup', up)
     window.addEventListener('blur', release)
+
     return () => {
       window.removeEventListener('keydown', down)
       window.removeEventListener('keyup', up)
@@ -57,6 +60,7 @@ export default function Hand({ cards, onPlay, dropZone }: { cards: ActionCardDat
 
   // Where each card sits right now, including the gap held open for the dragged card.
   let slots = order
+
   if (drag?.active) {
     const target = drag.dy > LIFT_LIMIT ? clamp(Math.round(drag.originIndex + drag.dx / SLOT_W), 0, count - 1) : drag.originIndex
     slots = order.filter((s) => s !== drag.slug)
@@ -73,8 +77,10 @@ export default function Hand({ cards, onPlay, dropZone }: { cards: ActionCardDat
   /** True when the pointer is over the drop zone, or close enough below it to snap to it. */
   const overDropZone = (clientY: number) => {
     const box = dropZone?.current?.getBoundingClientRect()
+
     return !!box && clientY <= box.bottom + DROP_MARGIN
   }
+
   const lightZone = (on: boolean) => dropZone?.current?.classList.toggle('drop-ready', on)
 
   const onMove = (e: PointerEvent<HTMLDivElement>, slug: string) => {
@@ -89,18 +95,22 @@ export default function Hand({ cards, onPlay, dropZone }: { cards: ActionCardDat
     if (!drag || drag.slug !== slug) return
     lightZone(false)
     const playIt = dropZone?.current ? overDropZone(e.clientY) : drag.dy <= LIFT_LIMIT
+
     if (drag.active && onPlay && playIt) {
       setDrag(null)
       e.currentTarget.blur()
       onPlay(slug)
+
       return
     }
+
     if (drag.active) {
       setSavedOrder(slots)
       setSettled(slug)
       // The press focused the card, which would keep it lifted. A plain click keeps that; a drag drops it back.
       e.currentTarget.blur()
     }
+
     setDrag(null)
   }
 
@@ -123,6 +133,7 @@ export default function Hand({ cards, onPlay, dropZone }: { cards: ActionCardDat
             '--z': slotIndex,
             zIndex: isDragging ? 100 : slotIndex,
           } as CSSProperties
+
           return (
             <div
               key={card.slug}
@@ -137,6 +148,7 @@ export default function Hand({ cards, onPlay, dropZone }: { cards: ActionCardDat
                 lightZone(false)
                 setDrag(null)
               }}
+
               onDragStart={(e) => e.preventDefault()}
               onKeyDown={(e) => {
                 if (onPlay && (e.key === 'Enter' || e.key === ' ')) {
@@ -144,11 +156,13 @@ export default function Hand({ cards, onPlay, dropZone }: { cards: ActionCardDat
                   onPlay(card.slug)
                 }
               }}
+
             >
               <ActionCard card={card} />
             </div>
           )
         })}
+
       </div>
     </div>
   )

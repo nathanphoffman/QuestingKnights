@@ -30,6 +30,7 @@ it('shows nothing before the game has a path', () => {
 
 it('draws a scene behind every biome the server can roll', () => {
   const keys = ['road', 'plains', 'hills', 'forest', 'coast', 'desert', 'mountains', 'swamp', 'tundra', 'wasteland']
+
   const biome = (key: string): BiomeData => ({ key, name: key, tier: 'easy', primary: 'albion', secondary: 'avalon' })
   const tiles = keys.slice(1).map((key, i) => ({ from: biome(keys[i]), to: biome(key) }))
   const { container } = render(<PathMap path={tiles} />)

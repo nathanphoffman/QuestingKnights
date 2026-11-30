@@ -47,6 +47,7 @@ describe('the Move cost on each tile', () => {
 describe('the icon on each tile', () => {
   const iconOf = (t: BoardTileData) => {
     render(<Board tiles={[t]} />)
+
     return screen.getAllByRole('listitem')[1].querySelector('.tile-disc svg')!
   }
 
@@ -132,6 +133,7 @@ it('always ends the board with the Great Deed tile', () => {
 describe('the Great Deeds on the ending tile', () => {
   const deedsAt = (day?: number) => {
     render(<Board tiles={[tile(hills), tile(plains)]} players={[]} day={day} />)
+
     return screen.getByLabelText('Great Deed')
   }
 

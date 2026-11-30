@@ -4,6 +4,7 @@ interface Deed { key: string; text: string; icon: ReactNode }
 
 /** The monsters to fight at the end of each day, by monster level. Days past the last one repeat the last line-up. */
 const MONSTERS_BY_DAY = ['1+2', '1+2+3', '1+1+2+2+3', '1+1+2+2+3+3']
+
 const monstersFor = (day: number) => MONSTERS_BY_DAY[Math.min(Math.max(day, 1), MONSTERS_BY_DAY.length) - 1]
 
 /** The four Great Deeds on offer at the end of a map. Same options every time; numbers grow with the day. */
@@ -32,6 +33,7 @@ export default function GreatDeeds({ day }: { day: number }) {
           <span className="end-deed-text">{d.text}</span>
         </div>
       ))}
+
     </div>
   )
 }

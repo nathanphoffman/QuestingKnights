@@ -31,11 +31,13 @@ export default function TablePage({ game }: { game: GameState }) {
   // Confirming a move sends it to the server, which pays with the cards played and gives the Loot. Then you pick any
   // cards to discard and end the turn, and the server draws your hand back up to 5.
   const [report, setReport] = useState<string>()
+
   const finish = (result: MoveResult) => {
     queryClient.setQueryData(gameKey, result.game)
     queryClient.setQueryData(['hand'], result.hand)
     turn.clear()
   }
+
   const move = useMutation({
     mutationFn: (m: { hero: string; tile: number; slugs: string[] }) => moveKnight(m.hero, m.tile, m.slugs),
     onSuccess: (result: MoveResult, m) => {
@@ -44,6 +46,7 @@ export default function TablePage({ game }: { game: GameState }) {
       finish(result)
     },
   })
+
   const end = useMutation({ mutationFn: (slugs: string[]) => endTurn(slugs), onSuccess: finish })
   const recovering = useMutation({
     mutationFn: (r: { mode: 'draw' | 'wounds' | 'skip'; slugs: string[] }) => recover(r.slugs, r.mode),
@@ -61,6 +64,7 @@ export default function TablePage({ game }: { game: GameState }) {
     (slugs) => end.mutate(slugs),
     (mode, slugs) => recovering.mutate({ mode, slugs }),
   )
+
   // Remove wounds is only possible when there is a wound to remove, in the hand or the discard pile.
   const hasWounds = [...(hand.data?.cards ?? []), ...(hand.data?.discard ?? [])].some((c) => c.variant === 'wound')
 
@@ -93,6 +97,7 @@ export default function TablePage({ game }: { game: GameState }) {
       queryClient.removeQueries({ queryKey: gameKey })
     },
   })
+
   const endTheGame = useMutation({
     mutationFn: endGame,
     onSuccess: (g) => {
@@ -111,6 +116,7 @@ export default function TablePage({ game }: { game: GameState }) {
         height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden',
         background: TABLE_BACKGROUND,
       }}
+
     >
       <AppBar position="static" color="transparent" elevation={0} sx={{ borderBottom: '1px solid #b8892b' }}>
         <Toolbar sx={{ gap: 2 }}>
@@ -136,6 +142,7 @@ export default function TablePage({ game }: { game: GameState }) {
           flex: 'none', textAlign: 'center', mt: 1.5, fontFamily: "'UnifrakturMaguntia', serif", fontSize: { xs: 28, md: 40 },
           lineHeight: 1.1, color: 'primary.main', textShadow: '0 2px 8px rgba(0, 0, 0, .7)',
         }}
+
       >
         Play Move Cards to Make a Move
       </Typography>

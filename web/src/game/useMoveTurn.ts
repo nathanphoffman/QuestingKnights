@@ -61,6 +61,7 @@ export function useMoveTurn(
   const open = mover && unlocked ? tileStates(positions[mover] ?? 0, board, moveAvailable, cardsPlayed, occupied) : closed
   // The end tile is a free move, so it is only offered when wandering, not when paying with cards.
   const states = { tiles: open.tiles, end: wandering ? open.end : ('none' as TileState) }
+
   const stateOf = (tile: number): TileState => (tile === endTile ? states.end : (states.tiles[tile - 1] ?? 'none'))
 
   /** What the placed move costs in Move: nothing for a wander or the end tile. */
@@ -74,13 +75,16 @@ export function useMoveTurn(
     setPending(null)
     setWander((w) => !w)
   }
+
   const pendingReady = pending !== null && stateOf(pending.to) !== 'none'
 
   const playCard = (slug: string) => {
     const card = inHand.find((c) => c.slug === slug)
+
     if (!card) return
     setPending(null)
     setWander(false)
+
     // In the recover phase only Recover cards count, for what they say. In the discard phase the cards are just the ones to discard.
     if (phase === 'recover' && !card.effects.some((e) => e.type === 'recover')) return
     const recoverValue = card.effects.filter((e) => e.type === 'recover').reduce((sum, e) => sum + e.value, 0)
@@ -97,6 +101,7 @@ export function useMoveTurn(
   const dropPawn = (hero: string, tile: number) => {
     if (!mover || hero !== mover || stateOf(tile) === 'none') return false
     setPending({ hero, to: tile })
+
     return true
   }
 
@@ -109,6 +114,7 @@ export function useMoveTurn(
 
   /** Spend the Recover in the bar on drawing or removing wounds. */
   const spendRecover = (mode: 'draw' | 'wounds') => onRecover(mode, played.map((p) => p.card.slug))
+
   const skipRecover = () => onRecover('skip', [])
 
   /** End the turn, discarding the cards in the bar. */

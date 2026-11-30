@@ -3,6 +3,7 @@ import type { ActionCardData, BoardTileData } from '../api/types'
 import { useMoveTurn, type MyTurn } from './useMoveTurn'
 
 const biome = { key: 'plains', name: 'Plains', tier: 'easy', primary: 'celyddon', secondary: 'camelot' } as const
+
 const tile = (cost: number): BoardTileData => ({ biome, content: 'primary', cost, token: null })
 // Costs from the start: 2, 4, 8. The end tile is position 4.
 const board = [tile(1), tile(2), tile(5)]
@@ -12,6 +13,7 @@ const card = (slug: string, type: 'move' | 'attack', value: number): ActionCardD
   id: 1, slug, name: slug, packet: 'tristan', variant: 'standard', effects: [{ type, value }],
   basicText: '', poweredText: '', canPlaySideways: true,
 })
+
 const hand = [card('road', 'move', 3), card('trail', 'move', 2), card('blade', 'attack', 4)]
 
 const onMove = vi.fn()
@@ -19,6 +21,7 @@ const onEndTurn = vi.fn()
 beforeEach(() => { onMove.mockClear(); onEndTurn.mockClear() })
 
 interface Options { positions?: Record<string, number>; turn?: MyTurn | null; occupied?: number[] }
+
 // It is arthur's move unless a test says otherwise.
 const setup = ({ positions = {}, turn = { hero: 'arthur', phase: 'move' }, occupied = [] }: Options = {}) =>
   renderHook(() => useMoveTurn(hand, board, turn ?? undefined, positions, new Set(occupied), onMove, onEndTurn))
@@ -271,6 +274,7 @@ describe('the recover phase', () => {
   const recoverHand = [heal('draught', 2), heal('salve', 3), card('blade', 'attack', 4)]
   const onRecover = vi.fn()
   beforeEach(() => onRecover.mockClear())
+
   const setupRecover = () =>
     renderHook(() => useMoveTurn(recoverHand, board, { hero: 'arthur', phase: 'recover' }, {}, new Set(), onMove, onEndTurn, onRecover))
 

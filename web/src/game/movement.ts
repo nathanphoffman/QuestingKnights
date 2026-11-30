@@ -8,6 +8,7 @@ import type { BoardTileData } from '../api/types'
  */
 export function moveCost(from: number, to: number, tiles: BoardTileData[]): number | null {
   if (to <= from || to < 1 || to > tiles.length) return null
+
   return to - from + tiles[to - 1].cost
 }
 
@@ -34,9 +35,12 @@ export function tileStates(from: number, tiles: BoardTileData[], available: numb
   return {
     tiles: tiles.map((_, i): TileState => {
       const position = i + 1
+
       if (position <= from || occupied.has(position)) return 'none'
+
       if (!cardsPlayed) return 'free'
       const cost = moveCost(from, position, tiles)
+
       return cost !== null && cost <= available ? 'pay' : 'none'
     }),
     end: from <= tiles.length ? 'free' : 'none',

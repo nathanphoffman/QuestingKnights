@@ -159,7 +159,9 @@ const ART: Record<string, ReactNode> = {
 /** The scene for a biome, drawn to fill whatever box it is placed in. Nothing is drawn for an unknown biome. */
 export default function BiomeArt({ biomeKey }: { biomeKey: string }) {
   const art = ART[biomeKey]
+
   if (!art) return null
+
   return (
     <svg className="path-art" viewBox="0 0 76 84" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
       {art}

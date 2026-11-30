@@ -7,6 +7,7 @@ const make = (slug: string, name: string): ActionCardData => ({
   id: 1, slug, name, packet: 'tristan', variant: 'standard', effects: [{ type: 'attack', value: 2 }],
   basicText: 'Attack 2.', poweredText: 'Attack 4.', canPlaySideways: true,
 })
+
 const cards = [make('a', 'Swift Blade'), make('b', 'Forest Road'), make('c', 'Royal Bidding')]
 
 const slotOf = (name: string) =>
@@ -96,13 +97,16 @@ describe('snapping to the play bar', () => {
     el.getBoundingClientRect = () => ({ bottom: 300, top: 200, left: 0, right: 800, width: 800, height: 100, x: 0, y: 200, toJSON: () => ({}) })
     const ref = createRef<HTMLElement>() as { current: HTMLElement | null }
     ref.current = el
+
     return { el, ref }
   }
+
   const dragTo = (x: number, y: number, onPlay = vi.fn(), ref = bar()) => {
     render(<Hand cards={cards} onPlay={onPlay} dropZone={ref.ref} />)
     const first = screen.getByLabelText('Swift Blade').closest('.hand-card')!
     fireEvent.pointerDown(first, { clientX: 100, clientY: 600, button: 0 })
     fireEvent.pointerMove(first, { clientX: x, clientY: y })
+
     return { first, onPlay, ...ref, release: () => fireEvent.pointerUp(first, { clientX: x, clientY: y }) }
   }
 

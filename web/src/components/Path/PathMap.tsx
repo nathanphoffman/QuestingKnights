@@ -6,6 +6,7 @@ import './pathMap.css'
 /** The Quest ahead: one tile per pair of neighbouring biomes, with an arrow between tiles. */
 export default function PathMap({ path }: { path: PathTileData[] }) {
   if (path.length === 0) return null
+
   return (
     <nav className="path-map" aria-label="The Quest ahead">
       {path.map((tile, i) => (
@@ -17,6 +18,7 @@ export default function PathMap({ path }: { path: PathTileData[] }) {
           </div>
         </Fragment>
       ))}
+
     </nav>
   )
 }

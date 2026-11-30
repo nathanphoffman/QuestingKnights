@@ -14,5 +14,6 @@ export interface MovePlay {
  */
 export function moveValue(card: ActionCardData): MovePlay {
   const move = card.effects.find((e) => e.type === 'move')
+
   return move ? { value: move.value, sideways: false } : { value: 1, sideways: true }
 }

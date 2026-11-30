@@ -22,8 +22,10 @@ interface Pawn {
 function tileAt(x: number, y: number): number | null {
   for (const el of document.elementsFromPoint?.(x, y) ?? []) {
     const tile = el.closest('[data-tile]')
+
     if (tile) return Number(tile.getAttribute('data-tile'))
   }
+
   return null
 }
 
@@ -48,10 +50,13 @@ function Pawns({ pawns, canMove, onDrop, glowHero, className }: PawnProps & { pa
           active={p.hero === glowHero}
           onRelease={(x, y) => {
             const tile = tileAt(x, y)
+
             return tile !== null && !!onDrop?.(p.hero, tile)
           }}
+
         />
       ))}
+
     </div>
   )
 }
@@ -112,12 +117,14 @@ export default function Board({ tiles, players = [], day = 1, positions = {}, st
       position: positions[hero] ?? p.positions?.[hero] ?? 0,
     })),
   )
+
   // With no drop handler every knight can be picked up and just slides back. With one, only your knight that moves next can, and not while locked.
   const pawnProps: PawnProps = {
     canMove: (p) => !onPawnDrop || (!locked && p.mine && p.hero === turnHero),
     onDrop: onPawnDrop,
     glowHero: turnHero,
   }
+
   const at = (position: number) => pawns.filter((p) => p.position === position)
 
   return (
@@ -130,6 +137,7 @@ export default function Board({ tiles, players = [], day = 1, positions = {}, st
           {tiles.map((tile, i) => {
             const here = at(i + 1)
             const state = states === undefined ? '' : states.tiles[i] === 'pay' ? ' reach' : states.tiles[i] === 'free' ? ' free' : ' dim'
+
             return (
               <li key={i} className={`board-slot${state}`} data-tile={i + 1} aria-label={`${tile.biome.name}: ${tile.content}`}>
                 <div className={`path-half board-tile${here.some((p) => p.hero === pendingHero) ? ' pending' : ''}`} data-tier={tile.biome.tier}>
@@ -139,6 +147,7 @@ export default function Board({ tiles, players = [], day = 1, positions = {}, st
                       <LootIcon loot={tile.token} className="tile-token-icon" />
                     </span>
                   )}
+
                   <span className="tile-cost" role="img" aria-label={`Move cost ${tile.cost}`} title={`Move cost ${tile.cost}`}>{tile.cost}</span>
                   {here.length > 0 && <Pawns pawns={here} {...pawnProps} className="tile-pawns" />}
                   <span className="tile-disc"><TileIcon tile={tile} /></span>
@@ -146,6 +155,7 @@ export default function Board({ tiles, players = [], day = 1, positions = {}, st
               </li>
             )
           })}
+
           <EndTile
             day={day}
             position={tiles.length + 1}
@@ -155,6 +165,7 @@ export default function Board({ tiles, players = [], day = 1, positions = {}, st
           />
         </ol>
       )}
+
     </main>
   )
 }

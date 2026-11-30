@@ -2,6 +2,7 @@ import type { BoardTileData } from '../api/types'
 import { moveCost, tileStates } from './movement'
 
 const biome = { key: 'plains', name: 'Plains', tier: 'easy', primary: 'celyddon', secondary: 'camelot' } as const
+
 const tile = (cost: number): BoardTileData => ({ biome, content: 'primary', cost, token: null })
 // Tiles 1..4 cost 1, 2, 5, 1
 const tiles = [tile(1), tile(2), tile(5), tile(1)]

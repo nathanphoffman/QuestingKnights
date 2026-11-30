@@ -37,6 +37,7 @@ export default function CharacterCard({ hero, status, takenByName, takenByColour
           <svg viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5" /></svg>
         </span>
       )}
+
       <span className="hero-frame">
         <span className="hero-emblem" aria-hidden="true">
           <svg><use href={`#${HERO_EMBLEM[hero.slug] ?? 'gq-crown'}`} /></svg>
@@ -50,6 +51,7 @@ export default function CharacterCard({ hero, status, takenByName, takenByColour
               <svg aria-hidden="true"><use href={`#${SKILLS[key].glyph}`} /></svg>
             </span>
           ))}
+
         </span>
         <span className="hero-focus-label">Gifted in</span>
         <span className="hero-focus">{hero.focus}</span>
@@ -60,6 +62,7 @@ export default function CharacterCard({ hero, status, takenByName, takenByColour
               <i className="hero-dot" /> {takenByName}
             </>
           )}
+
           {status === 'free' && (full ? 'Put one back' : 'Choose')}
         </span>
       </span>

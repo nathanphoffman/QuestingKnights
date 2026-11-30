@@ -11,14 +11,17 @@ const PAD = 32
 /** Picks the number of rows that lets the cards be as large as possible, and returns that scale. */
 function bestLayout(count: number, width: number, height: number) {
   let best = { rows: 1, scale: 0 }
+
   for (let rows = 1; rows <= Math.min(count, 4); rows++) {
     const cols = Math.ceil(count / rows)
     const scale = Math.min(
       (width - PAD * 2 - GAP * (cols - 1)) / (cols * CARD_W),
       (height - PAD * 2 - GAP * (rows - 1)) / (rows * CARD_H),
     )
+
     if (scale > best.scale) best = { rows, scale }
   }
+
   return best
 }
 
@@ -28,6 +31,7 @@ export default function SpreadView({ cards }: { cards: ActionCardData[] }) {
   useEffect(() => {
     const onResize = () => setSize({ w: window.innerWidth, h: window.innerHeight })
     window.addEventListener('resize', onResize)
+
     return () => window.removeEventListener('resize', onResize)
   }, [])
 
@@ -44,6 +48,7 @@ export default function SpreadView({ cards }: { cards: ActionCardData[] }) {
             </div>
           </div>
         ))}
+
       </div>
     </div>,
     document.body,

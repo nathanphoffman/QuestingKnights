@@ -6,6 +6,7 @@ const card = (slug: string, name: string, type: 'move' | 'attack', value: number
   id: 1, slug, name, packet: 'tristan', variant: 'standard', effects: [{ type, value }],
   basicText: '', poweredText: '', canPlaySideways: true,
 })
+
 const played: PlayedCard[] = [
   { card: card('a', 'Forest Road', 'move', 3), play: { value: 3, sideways: false } },
   { card: card('b', 'Swift Blade', 'attack', 4), play: { value: 1, sideways: true } },
@@ -57,6 +58,7 @@ describe('dragging a played card', () => {
     fireEvent.pointerMove(button, { clientX: to.x, clientY: to.y })
     fireEvent.pointerUp(button, { clientX: release.x, clientY: release.y })
     fireEvent.click(button) // the browser sends a click after a drag too
+
     return { onTakeBack, button }
   }
 
@@ -115,6 +117,7 @@ describe('a wander', () => {
     render(
       <PlayArea played={[]} confirmEnabled confirmLabel="Confirm Wander" warn hint="Wander: only the token." onTakeBack={() => {}} onConfirm={() => {}} />,
     )
+
     expect(screen.getByRole('button', { name: 'Confirm Wander' })).toHaveClass('warn')
     expect(screen.getByRole('status')).toHaveClass('warn')
   })

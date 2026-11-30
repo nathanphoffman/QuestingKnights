@@ -14,6 +14,7 @@ public static class DbSeeder
     private static async Task SeedActionCardsAsync(AppDbContext db)
     {
         static List<CardEffect> One(ActionType t, int v) => [new() { Type = t, Value = v }];
+
         static List<CardEffect> Two(ActionType t, int v, ActionType t2, int v2) => [new() { Type = t, Value = v }, new() { Type = t2, Value = v2 }];
 
         // Order here is the order the hand is dealt in. Each card is listed once; a packet's extra copies come with real packet decks.
@@ -74,6 +75,7 @@ public static class DbSeeder
         // Add only the cards the database doesn't have yet, so an existing database picks up new cards.
         var have = (await db.ActionCards.Select(c => c.Slug).ToListAsync()).ToHashSet();
         var missing = cards.Where(c => !have.Contains(c.Slug)).ToList();
+
         if (missing.Count == 0) return;
         db.ActionCards.AddRange(missing);
         await db.SaveChangesAsync();
@@ -109,6 +111,7 @@ public static class DbSeeder
                 new() { Name = "Swift", Rules = "it attacks twice." },
             ],
         });
+
         await db.SaveChangesAsync();
     }
 }

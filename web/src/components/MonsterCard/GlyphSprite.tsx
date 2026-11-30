@@ -53,6 +53,7 @@ export default function GlyphSprite() {
           {...('svg' in g ? { dangerouslySetInnerHTML: { __html: g.svg } } : { children: <path d={g.d} /> })}
         />
       ))}
+
     </svg>
   )
 }

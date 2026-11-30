@@ -16,6 +16,7 @@ export const HERO_EMBLEM: Record<string, string> = {
 
 /** One colour per player seat, used on the hero cards they take and in the fellowship list. */
 export const SEAT_COLOURS = ['#25466e', '#8e2318', '#3d5e33', '#6b4a8e', '#b3641a', '#2f7a7a']
+
 export const seatColour = (seat: number) => SEAT_COLOURS[seat % SEAT_COLOURS.length]
 
 export const HERO_NAME: Record<string, string> = {
@@ -46,6 +47,7 @@ export const HERO_PALETTE: Record<string, { fig: string; lt: string; mt: string;
 /** CSS variables that recolour a card frame to a hero's palette. */
 export function paletteStyle(slug: string | null | undefined): React.CSSProperties | undefined {
   const c = slug ? HERO_PALETTE[slug] : undefined
+
   return c
     ? ({ '--fig': c.fig, '--fig-lt': c.lt, '--fig-mt': c.mt, '--fig-wash': c.wash } as React.CSSProperties)
     : undefined

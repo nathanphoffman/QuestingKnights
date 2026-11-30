@@ -52,7 +52,7 @@ public class PathTests
     {
         for (var seed = 0; seed < 50; seed++)
         {
-            var board = PathGenerator.RollBoard(["plains", "hills", "forest", "swamp", "wasteland"], new Random(seed));
+            var board = PathGenerator.RollBoard(["plains", "hills", "forest", "swamp", "wasteland"], 0, new Random(seed));
             var plains = board.Count(k => k == "plains");
             var hills = board.Count(k => k == "hills");
 
@@ -66,7 +66,7 @@ public class PathTests
     public void Either_biome_can_lose_the_removed_tile()
     {
         var lost = Enumerable.Range(0, 50)
-            .Select(seed => PathGenerator.RollBoard(["plains", "hills"], new Random(seed)).Count(k => k == "plains"))
+            .Select(seed => PathGenerator.RollBoard(["plains", "hills"], 0, new Random(seed)).Count(k => k == "plains"))
             .Distinct();
 
         Assert.Equal([4, 5], lost.Order());
@@ -76,7 +76,7 @@ public class PathTests
     public void The_board_order_is_random()
     {
         var orders = Enumerable.Range(0, 20)
-            .Select(seed => string.Join(",", PathGenerator.RollBoard(["plains", "hills"], new Random(seed))))
+            .Select(seed => string.Join(",", PathGenerator.RollBoard(["plains", "hills"], 0, new Random(seed))))
             .Distinct();
 
         Assert.True(orders.Count() > 1);
@@ -85,7 +85,27 @@ public class PathTests
     [Fact]
     public void An_unstarted_game_has_no_board()
     {
-        Assert.Empty(PathGenerator.RollBoard([], new Random(1)));
+        Assert.Empty(PathGenerator.RollBoard([], 0, new Random(1)));
         Assert.Empty(GameService.ToBiomes([]));
+    }
+
+    [Theory]
+    [InlineData(5, 9)]
+    [InlineData(4, 7)]
+    [InlineData(3, 5)]
+    [InlineData(2, 4)]
+    [InlineData(1, 4)]
+    public void Two_tiles_go_for_every_empty_seat_down_to_a_minimum_of_four(int players, int expectedTiles)
+    {
+        var board = PathGenerator.RollBoard(["plains", "hills"], GameService.MaxPlayers - players, new Random(7));
+
+        Assert.Equal(expectedTiles, board.Count);
+        Assert.All(board, k => Assert.Contains(k, new[] { "plains", "hills" }));
+    }
+
+    [Fact]
+    public void Five_players_is_the_maximum()
+    {
+        Assert.Equal(5, GameService.MaxPlayers);
     }
 }

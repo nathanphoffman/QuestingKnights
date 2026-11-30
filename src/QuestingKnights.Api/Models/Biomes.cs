@@ -50,18 +50,24 @@ public static class PathGenerator
     }
 
     public const int TilesPerBiome = 5;
+    public const int TilesCutPerEmptySeat = 2;
+    public const int MinBoardTiles = 4;
 
     /// <summary>
     /// The game board: 5 tiles of the Quest's first biome and 5 of its second, in a random order
-    /// (so the same biome can come several times in a row or be spread out), then one random tile removed.
-    /// That leaves 9 tiles.
+    /// (so the same biome can come several times in a row or be spread out). One random tile is removed,
+    /// then 2 more for every empty seat (a seat nobody is playing), but never going below 4 tiles.
+    /// With every seat full that leaves 9 tiles.
     /// </summary>
-    public static List<string> RollBoard(IReadOnlyList<string> route, Random rng)
+    public static List<string> RollBoard(IReadOnlyList<string> route, int emptySeats, Random rng)
     {
         if (route.Count < 2) return [];
         var tiles = Enumerable.Repeat(route[0], TilesPerBiome).Concat(Enumerable.Repeat(route[1], TilesPerBiome)).ToList();
         rng.Shuffle(CollectionsMarshal.AsSpan(tiles));
-        tiles.RemoveAt(rng.Next(tiles.Count));
+
+        var cut = 1 + TilesCutPerEmptySeat * Math.Max(0, emptySeats);
+        var keep = Math.Max(MinBoardTiles, tiles.Count - cut);
+        while (tiles.Count > keep) tiles.RemoveAt(rng.Next(tiles.Count));
         return tiles;
     }
 }

@@ -102,6 +102,6 @@ export interface GameState {
   characters: HeroState[]
   /** The Quest's route as overlapping pairs of biomes. Empty until the game starts. */
   path: PathTileData[]
-  /** The 9 board tiles, left to right: 5 of the Quest's first biome and 5 of its second, shuffled, with one removed at random. */
+  /** The board tiles, left to right: 5 + 5 of the Quest's first two biomes, shuffled, then trimmed (1 random, plus 2 per empty seat, minimum 4 left). */
   board: BiomeData[]
 }

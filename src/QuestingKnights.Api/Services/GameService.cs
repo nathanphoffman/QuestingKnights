@@ -31,7 +31,7 @@ public static class HandDealer
 
 public class GameService(AppDbContext db)
 {
-    public const int MaxPlayers = 6;
+    public const int MaxPlayers = 5;
     public const int HeroesPerPlayer = 2;
 
     private IQueryable<Game> ActiveGames() => db.Games
@@ -124,7 +124,7 @@ public class GameService(AppDbContext db)
             player.HandCardSlugs = HandDealer.Deal(pool, HandDealer.StartingHandSize, Random.Shared);
 
         game.RouteBiomes = PathGenerator.Roll(Random.Shared);
-        game.BoardBiomes = PathGenerator.RollBoard(game.RouteBiomes, Random.Shared);
+        game.BoardBiomes = PathGenerator.RollBoard(game.RouteBiomes, MaxPlayers - game.Players.Count, Random.Shared);
         game.Status = GameStatus.Started;
         await db.SaveChangesAsync(ct);
     }

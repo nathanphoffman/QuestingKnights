@@ -1,4 +1,4 @@
-import { useEffect, useState, type CSSProperties, type PointerEvent } from 'react'
+import { useEffect, useState, type CSSProperties, type PointerEvent, type RefObject } from 'react'
 import type { ActionCardData } from '../api/types'
 import ActionCard from './ActionCard/ActionCard'
 import SpreadView from './SpreadView'
@@ -7,6 +7,7 @@ import './hand.css'
 const SLOT_W = 112 // horizontal space each card takes in the fan
 const LIFT_LIMIT = -160 // drag the card higher than this and it is "off the hand" (it returns to where it was)
 const DRAG_THRESHOLD = 4 // px of movement before a press counts as a drag
+const DROP_MARGIN = 80 // px below the drop zone (and anywhere above it) that still counts as dropping on it
 
 interface Drag {
   slug: string
@@ -22,9 +23,11 @@ const clamp = (n: number, min: number, max: number) => Math.min(max, Math.max(mi
 
 /**
  * A fanned hand. Hover or Tab to a card to read it; press and drag to pick it up.
- * Drop it back in the hand to re-order, or drop it anywhere else and it returns to where it was.
+ * Drop it back in the hand to re-order. Drag it up to the drop zone (the play bar) to play it, or press Enter on it.
+ * The zone is forgiving: letting go a little below it, or anywhere above it, still counts.
+ * Without a drop zone, dragging it high above the hand plays it; without `onPlay` it just returns to where it was.
  */
-export default function Hand({ cards }: { cards: ActionCardData[] }) {
+export default function Hand({ cards, onPlay, dropZone }: { cards: ActionCardData[]; onPlay?: (slug: string) => void; dropZone?: RefObject<HTMLElement | null> }) {
   const [savedOrder, setSavedOrder] = useState<string[]>(() => cards.map((c) => c.slug))
   const [drag, setDrag] = useState<Drag | null>(null)
   // Holding Shift shows the whole hand full-screen until it is released.
@@ -67,15 +70,31 @@ export default function Hand({ cards }: { cards: ActionCardData[] }) {
     setDrag({ slug, originIndex: order.indexOf(slug), startX: e.clientX, startY: e.clientY, dx: 0, dy: 0, active: false })
   }
 
+  /** True when the pointer is over the drop zone, or close enough below it to snap to it. */
+  const overDropZone = (clientY: number) => {
+    const box = dropZone?.current?.getBoundingClientRect()
+    return !!box && clientY <= box.bottom + DROP_MARGIN
+  }
+  const lightZone = (on: boolean) => dropZone?.current?.classList.toggle('drop-ready', on)
+
   const onMove = (e: PointerEvent<HTMLDivElement>, slug: string) => {
     if (!drag || drag.slug !== slug) return
     const dx = e.clientX - drag.startX
     const dy = e.clientY - drag.startY
+    lightZone(!!onPlay && Math.hypot(dx, dy) > DRAG_THRESHOLD && overDropZone(e.clientY))
     setDrag({ ...drag, dx, dy, active: drag.active || Math.hypot(dx, dy) > DRAG_THRESHOLD })
   }
 
   const onUp = (e: PointerEvent<HTMLDivElement>, slug: string) => {
     if (!drag || drag.slug !== slug) return
+    lightZone(false)
+    const playIt = dropZone?.current ? overDropZone(e.clientY) : drag.dy <= LIFT_LIMIT
+    if (drag.active && onPlay && playIt) {
+      setDrag(null)
+      e.currentTarget.blur()
+      onPlay(slug)
+      return
+    }
     if (drag.active) {
       setSavedOrder(slots)
       setSettled(slug)
@@ -114,8 +133,17 @@ export default function Hand({ cards }: { cards: ActionCardData[] }) {
               onPointerMove={(e) => onMove(e, card.slug)}
               onPointerUp={(e) => onUp(e, card.slug)}
               onPointerLeave={() => setSettled((s) => (s === card.slug ? null : s))}
-              onPointerCancel={() => setDrag(null)}
+              onPointerCancel={() => {
+                lightZone(false)
+                setDrag(null)
+              }}
               onDragStart={(e) => e.preventDefault()}
+              onKeyDown={(e) => {
+                if (onPlay && (e.key === 'Enter' || e.key === ' ')) {
+                  e.preventDefault()
+                  onPlay(card.slug)
+                }
+              }}
             >
               <ActionCard card={card} />
             </div>

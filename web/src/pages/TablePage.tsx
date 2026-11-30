@@ -1,3 +1,4 @@
+import { useRef, useState } from 'react'
 import { Alert, AppBar, Box, Button, CircularProgress, Toolbar, Typography } from '@mui/material'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { endGame, errorMessage, fetchHand, logout } from '../api/client'
@@ -6,6 +7,8 @@ import { meKey, useMe } from '../auth/useMe'
 import Hand from '../components/Hand'
 import Board from '../components/Path/Board'
 import PathMap from '../components/Path/PathMap'
+import PlayArea, { type PlayedCard } from '../components/PlayArea'
+import { moveValue } from '../game/movePlay'
 import { gameKey } from '../game/useGame'
 import { TABLE_BACKGROUND } from '../theme'
 
@@ -18,6 +21,20 @@ export default function TablePage({ game }: { game: GameState }) {
     // The hand is dealt once when the game starts; it only changes when the server says so.
     staleTime: Infinity,
   })
+
+  // Cards played for Move this turn. Only on this screen for now; the server doesn't know about them yet.
+  const [played, setPlayed] = useState<PlayedCard[]>([])
+  const playBar = useRef<HTMLElement>(null)
+  const inHand = (hand.data ?? []).filter((c) => !played.some((p) => p.card.slug === c.slug))
+
+  const playCard = (slug: string) => {
+    const card = inHand.find((c) => c.slug === slug)
+    if (!card) return
+    setPlayed((p) => [...p, { card, play: moveValue(card) }])
+  }
+  const takeBack = (slug: string) => {
+    setPlayed((p) => p.filter((x) => x.card.slug !== slug))
+  }
 
   const signOut = useMutation({
     mutationFn: logout,
@@ -64,11 +81,26 @@ export default function TablePage({ game }: { game: GameState }) {
 
       <PathMap path={game.path} />
 
+      <Typography
+        component="h2"
+        sx={{
+          flex: 'none', textAlign: 'center', mt: 1.5, fontFamily: "'UnifrakturMaguntia', serif", fontSize: { xs: 28, md: 40 },
+          lineHeight: 1.1, color: 'primary.main', textShadow: '0 2px 8px rgba(0, 0, 0, .7)',
+        }}
+      >
+        Play Move Cards to Make a Move
+      </Typography>
+
       <Board tiles={game.board} players={game.players} />
+
+      {hand.data && (
+        // Confirming does nothing yet.
+        <PlayArea played={played} areaRef={playBar} onTakeBack={takeBack} onConfirm={() => {}} />
+      )}
 
       {hand.isPending && <CircularProgress sx={{ alignSelf: 'center', mb: 4 }} />}
       {hand.isError && <Alert severity="error" sx={{ m: 2 }}>{errorMessage(hand.error)}</Alert>}
-      {hand.data && <Hand cards={hand.data} />}
+      {hand.data && <Hand cards={inHand} onPlay={playCard} dropZone={playBar} />}
     </Box>
   )
 }

@@ -16,7 +16,7 @@ A cooperative Arthurian adventure that combines Mage Knight's tactical card comb
 ## Cards
 Types: **Move, Attack, Block, Command, Recover.** Base values are usually 2 to 4.
 
-- **Sideways play:** any card counts as 1 of any type except Recover.
+- **Sideways play:** any card counts as 1 of any type except Recover. Every card can be played sideways, including Recover cards and Wounds (a Recover card played sideways counts as 1 Move, say, never as Recover).
 - **Powered play:** spend 1 matching Loot to use the card's stronger lower-half effect. One Loot per card, no more.
 
 ### Loot

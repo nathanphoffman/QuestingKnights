@@ -26,6 +26,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
     {
         base.OnModelCreating(builder);
 
+        // JSON columns are a relational feature; the in-memory (solo) provider stores owned lists directly.
+        var useJson = Database.IsRelational();
+
         // Each block below sets up one table. The inner lambdas just name the property being configured.
 
         builder.Entity<MonsterCard>(cardBuilder =>
@@ -35,9 +38,9 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             cardBuilder.Property(card => card.Name).HasMaxLength(NameLength);
 
             // Small lists are stored as jsonb columns on the card row.
-            cardBuilder.OwnsMany(card => card.ArmourMods, owned => owned.ToJson());
-            cardBuilder.OwnsMany(card => card.AttackMods, owned => owned.ToJson());
-            cardBuilder.OwnsMany(card => card.Keywords, owned => owned.ToJson());
+            cardBuilder.OwnsMany(card => card.ArmourMods, owned => { if (useJson) owned.ToJson(); });
+            cardBuilder.OwnsMany(card => card.AttackMods, owned => { if (useJson) owned.ToJson(); });
+            cardBuilder.OwnsMany(card => card.Keywords, owned => { if (useJson) owned.ToJson(); });
         });
 
         builder.Entity<Game>(gameBuilder =>
@@ -73,7 +76,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options)
             cardBuilder.Property(card => card.Name).HasMaxLength(NameLength);
             cardBuilder.Property(card => card.Variant).HasConversion<string>().HasMaxLength(EnumTextLength);
             cardBuilder.Property(card => card.Packet).HasConversion<string>().HasMaxLength(EnumTextLength);
-            cardBuilder.OwnsMany(card => card.Effects, owned => owned.ToJson());
+            cardBuilder.OwnsMany(card => card.Effects, owned => { if (useJson) owned.ToJson(); });
         });
     }
 }

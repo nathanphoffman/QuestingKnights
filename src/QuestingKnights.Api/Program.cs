@@ -26,10 +26,18 @@ if (Environment.GetEnvironmentVariable("PORT") is { Length: > 0 } port)
     builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
 
 // --- Database (PostgreSQL via EF Core) ---
+// Solo mode: no database, everything lives in memory and is lost on restart.
+// On when SOLO_MODE=true, or when no database is configured at all.
 var rawConnection = Environment.GetEnvironmentVariable("DATABASE_URL")
-                    ?? builder.Configuration.GetConnectionString("Default")
-                    ?? throw new InvalidOperationException("Set DATABASE_URL or ConnectionStrings:Default.");
-builder.Services.AddDbContext<AppDbContext>(options => options.UseNpgsql(DatabaseUrl.ToConnectionString(rawConnection)));
+                    ?? builder.Configuration.GetConnectionString("Default");
+var soloMode = string.Equals(Environment.GetEnvironmentVariable("SOLO_MODE"), "true", StringComparison.OrdinalIgnoreCase)
+               || string.IsNullOrEmpty(rawConnection);
+
+builder.Services.AddDbContext<AppDbContext>(options =>
+{
+    if (soloMode) options.UseInMemoryDatabase("questingknights-solo");
+    else options.UseNpgsql(DatabaseUrl.ToConnectionString(rawConnection!));
+});
 
 // --- Login (ASP.NET Core Identity, cookie based) ---
 builder.Services.AddIdentity<AppUser, IdentityRole>(options =>
@@ -87,7 +95,8 @@ webApp.UseSerilogRequestLogging();
 using (var scope = webApp.Services.CreateScope())
 {
     var database = scope.ServiceProvider.GetRequiredService<AppDbContext>();
-    await database.Database.MigrateAsync();
+    if (soloMode) await database.Database.EnsureCreatedAsync();
+    else await database.Database.MigrateAsync();
     await DbSeeder.SeedAsync(database);
 }
 

@@ -13,6 +13,7 @@ namespace QuestingKnights.Api.Controllers;
 public class AuthController(
     UserManager<AppUser> users,
     SignInManager<AppUser> signIn,
+    QuestingKnights.Api.Services.GameService game,
     IValidator<RegisterRequest> registerValidator,
     IValidator<LoginRequest> loginValidator) : ControllerBase
 {
@@ -43,11 +44,12 @@ public class AuthController(
     public async Task<ActionResult<UserDto>> Guest()
     {
         var id = Guid.NewGuid().ToString("N");
-        var user = new AppUser { UserName = $"Guest-{id[..8]}", Email = $"{id}@guest.invalid" };
+        var user = new AppUser { UserName = $"Guest-{id[..8]}", Email = $"{id}{AuthRules.GuestEmailDomain}" };
         var result = await users.CreateAsync(user, $"{id}Aa1!");
 
         if (!result.Succeeded) return Problem("Could not start a solo game.");
 
+        await game.ClearGuestGameAsync();
         await signIn.SignInAsync(user, isPersistent: true);
 
         return Ok(ToDto(user));

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using QuestingKnights.Api.Data;
 using QuestingKnights.Api.Models;
+using QuestingKnights.Api.Validators;
 
 namespace QuestingKnights.Api.Services;
 
@@ -241,6 +242,20 @@ public class GameService(AppDbContext database)
         var game = await GetOrCreateCurrentAsync(cancellationToken);
 
         if (game.Players.All(player => player.UserId != userId)) throw new GameRuleException("Only players in the game can end it.");
+        game.Status = GameStatus.Finished;
+        game.IsActive = null;
+        await database.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>
+    /// Solo play: ends the current game if only guests are in it, so a new guest starts in a fresh lobby
+    /// instead of waiting on guests who left. A game with a real account in it is left alone.
+    /// </summary>
+    public async Task ClearGuestGameAsync(CancellationToken cancellationToken = default)
+    {
+        var game = await GetOrCreateCurrentAsync(cancellationToken);
+
+        if (game.Players.Count == 0 || game.Players.Any(player => !AuthRules.IsGuest(player.User.Email))) return;
         game.Status = GameStatus.Finished;
         game.IsActive = null;
         await database.SaveChangesAsync(cancellationToken);

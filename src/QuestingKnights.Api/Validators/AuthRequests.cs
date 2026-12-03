@@ -10,6 +10,9 @@ public static class AuthRules
     public const int MaxUserNameLength = 24;
     public const int MaxFailedLogins = 5;
     public const int CookieDays = 14;
+    public const string GuestEmailDomain = "@guest.invalid";
+
+    public static bool IsGuest(string? email) => email?.EndsWith(GuestEmailDomain, StringComparison.OrdinalIgnoreCase) == true;
 }
 
 public record RegisterRequest(string UserName, string Email, string Password);

@@ -1,5 +1,5 @@
 .path-map {
-  flex: none; display: flex; align-items: center; justify-content: center; gap: 10px;
+  flex: none; display: flex; align-items: center; justify-content: safe center; overflow-x: auto; gap: 10px;
   padding: 8px 12px; background: rgba(12, 21, 13, .55); border-bottom: 1px solid rgba(184, 137, 43, .5);
 }
 .path-tile {

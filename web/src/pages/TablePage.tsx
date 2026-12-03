@@ -182,23 +182,23 @@ export default function TablePage({ game }: { game: GameState }) {
   return (
     <Box
       sx={{
-        height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden',
+        minHeight: '100%', height: { xs: 'auto', md: '100%' }, display: 'flex', flexDirection: 'column', overflow: { xs: 'visible', md: 'hidden' },
         background: TABLE_BACKGROUND,
       }}
 
     >
       <AppBar position="static" color="transparent" elevation={0} sx={{ borderBottom: '1px solid #b8892b' }}>
-        <Toolbar sx={{ gap: 2 }}>
+        <Toolbar sx={{ gap: { xs: 1, md: 2 }, flexWrap: 'wrap', py: { xs: 1, md: 0 } }}>
           <Typography variant="h5" sx={{ flexGrow: 1, fontFamily: "'UnifrakturMaguntia', serif" }}>
             Questing Knights
           </Typography>
           <Typography>{myHeroes}</Typography>
           <Typography>Renown {myself?.renown ?? 0}</Typography>
-          <Typography sx={{ opacity: 0.7 }}>Sir {user?.userName}</Typography>
-          <Button color="primary" variant="outlined" onClick={() => endTheGame.mutate()} disabled={endTheGame.isPending}>
+          <Typography sx={{ opacity: 0.7, display: { xs: 'none', sm: 'block' } }}>Sir {user?.userName}</Typography>
+          <Button color="primary" variant="outlined" size="small" onClick={() => endTheGame.mutate()} disabled={endTheGame.isPending}>
             End game
           </Button>
-          <Button color="primary" variant="outlined" onClick={() => signOut.mutate()}>
+          <Button color="primary" variant="outlined" size="small" onClick={() => signOut.mutate()}>
             Sign out
           </Button>
         </Toolbar>

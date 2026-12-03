@@ -53,3 +53,11 @@
 .play-hint.warn { color: #ffd9a0; font-weight: 700; }
 .play-confirm.warn { background: #f0a24a; border-color: #8a4b0f; }
 .play-confirm:disabled { opacity: .4; cursor: not-allowed; }
+
+@media (max-width: 700px) {
+  .play-area { flex-wrap: wrap; gap: 10px; margin: 0 8px; padding: 8px; min-height: 0; }
+  .play-counter { min-width: 64px; }
+  .play-counter-value { font-size: 40px; }
+  .play-actions { flex: 1 1 100%; max-width: none; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; }
+  .play-hint { flex: 1 1 100%; text-align: left; }
+}

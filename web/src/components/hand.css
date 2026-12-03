@@ -1,4 +1,4 @@
-.hand { display: flex; justify-content: center; align-items: flex-end; height: 270px; overflow: visible; }
+.hand { --card-scale: .46; display: flex; justify-content: center; align-items: flex-end; height: 270px; overflow: visible; }
 .hand-row { position: relative; height: 250px; flex: none; }
 
 /* Each card's box. Its position slides smoothly when the cards make room for each other. */
@@ -16,7 +16,7 @@
 /* The card itself: small and fanned at rest, large and upright when lifted. */
 .hand-card .gqa-card {
   position: absolute; left: 50%; bottom: 0; transform-origin: 50% 100%; pointer-events: none;
-  transform: translateX(-50%) translateY(var(--drop)) rotate(var(--rot)) scale(.46);
+  transform: translateX(-50%) translateY(var(--drop)) rotate(var(--rot)) scale(var(--card-scale));
   transition: transform .2s ease, box-shadow .2s ease;
 }
 .hand-card:hover .gqa-card, .hand-card:focus-within .gqa-card, .hand-card.is-dragging .gqa-card {
@@ -26,7 +26,7 @@
 .hand-card.is-dragging .gqa-card { transition: box-shadow .2s ease; }
 /* Just dropped after a drag: slide back into the hand even though the pointer is still over it. */
 .hand-card.is-settled .gqa-card {
-  transform: translateX(-50%) translateY(var(--drop)) rotate(var(--rot)) scale(.46);
+  transform: translateX(-50%) translateY(var(--drop)) rotate(var(--rot)) scale(var(--card-scale));
   box-shadow: 0 6px 18px rgba(0, 0, 0, .35);
 }
 
@@ -40,3 +40,13 @@
 .hand-spread-grid { display: grid; justify-content: center; }
 @keyframes hand-spread-in { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .hand-spread { animation: none; } }
+
+/* Phones: a smaller fan pinned to the bottom of the screen, so it stays in reach while the page scrolls. */
+@media (max-width: 700px) {
+  .hand {
+    --card-scale: .36; height: 190px; position: sticky; bottom: 0; z-index: 10;
+    background: linear-gradient(to bottom, transparent, rgba(12, 21, 13, .9) 35%);
+  }
+  .hand-row { height: 170px; }
+  .hand-card { height: 170px; }
+}

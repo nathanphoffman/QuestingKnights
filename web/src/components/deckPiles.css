@@ -21,3 +21,7 @@
 .pile-face { position: absolute; left: 0; top: 0; width: 300px; height: 420px; transform: scale(.28); transform-origin: 0 0; pointer-events: none; }
 .pile-label { font-family: 'Uncial Antiqua', serif; font-size: 13px; letter-spacing: .5px; color: #f7eed6; }
 .pile-label b { color: #e6c867; font-size: 16px; margin-left: 2px; }
+
+@media (max-width: 700px) {
+  .piles { position: static; align-self: center; margin: 8px 8px 0; }
+}

@@ -65,11 +65,11 @@ export default function LobbyPage({ game }: { game: GameState }) {
 
     >
       <AppBar position="static" color="transparent" elevation={0} sx={{ borderBottom: '1px solid #b8892b' }}>
-        <Toolbar>
+        <Toolbar sx={{ flexWrap: 'wrap', gap: 1, py: { xs: 1, md: 0 } }}>
           <Typography variant="h5" sx={{ flexGrow: 1, fontFamily: "'UnifrakturMaguntia', serif" }}>
             Questing Knights
           </Typography>
-          <Typography sx={{ mr: 2 }}>Sir {me?.userName}</Typography>
+          <Typography sx={{ mr: 2, display: { xs: 'none', sm: 'block' } }}>Sir {me?.userName}</Typography>
           <Button color="primary" variant="outlined" onClick={() => leave.mutate()}>
             Leave and sign out
           </Button>
@@ -78,10 +78,10 @@ export default function LobbyPage({ game }: { game: GameState }) {
 
       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 4, p: { xs: 2, md: 4 }, alignItems: 'flex-start', maxWidth: 1400, mx: 'auto', width: '100%' }}>
         <Box sx={{ flex: '1 1 640px', minWidth: 0 }}>
-          <Typography variant="h3" component="h1" sx={{ color: '#e6c867', mb: 0.5 }}>
+          <Typography variant="h3" component="h1" sx={{ color: '#e6c867', mb: 0.5, fontSize: { xs: 32, md: '3rem' } }}>
             Choose your heroes
           </Typography>
-          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, mb: 3 }}>
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 1.5, mb: 3 }}>
             <Typography sx={{ fontStyle: 'italic', opacity: 0.85 }}>
               Pick {NEED}. Their packets will be shuffled into your deck. A hero chosen by another player is locked.
             </Typography>
@@ -90,7 +90,7 @@ export default function LobbyPage({ game }: { game: GameState }) {
 
           {error && <Alert severity="warning" sx={{ mb: 2 }}>{errorMessage(error)}</Alert>}
 
-          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(210px, 1fr))', gap: 3 }}>
+          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(210px, 100%), 1fr))', gap: 3 }}>
             {game.characters.map((hero) => {
               const mine = hero.takenBy === game.myUserId
               const owner = hero.takenBy ? owners.get(hero.takenBy) : undefined
@@ -114,7 +114,7 @@ export default function LobbyPage({ game }: { game: GameState }) {
         <Box
           component="aside"
           aria-label="The fellowship"
-          sx={{ flex: '0 0 300px', maxWidth: '100%', p: 2.5, bgcolor: '#efe0bd', color: '#2b1d12', borderRadius: 2, border: '3px double #b8892b', position: { md: 'sticky' }, top: 16 }}
+          sx={{ flex: { xs: '1 1 100%', md: '0 0 300px' }, maxWidth: '100%', boxSizing: 'border-box', p: 2.5, bgcolor: '#efe0bd', color: '#2b1d12', borderRadius: 2, border: '3px double #b8892b', position: { md: 'sticky' }, top: 16 }}
         >
           <Typography variant="h5" sx={{ fontFamily: "'UnifrakturMaguntia', serif", color: '#8e2318', mb: 0.5 }}>
             The Fellowship

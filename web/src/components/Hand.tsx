@@ -5,7 +5,13 @@ import ActionCard from './ActionCard/ActionCard'
 import SpreadView from './SpreadView'
 import './hand.css'
 
-const SLOT_W = 112 // horizontal space each card takes in the fan
+const SLOT_W = 112 // horizontal space each card takes in the fan (on a narrow screen the cards squeeze closer)
+const CARD_BOX_W = 112 // width of one card's box
+const PHONE_WIDTH = 700 // below this many px the hand is drawn smaller
+const PHONE_CARD_W = 108 // how wide a card looks on a phone
+const DESKTOP_CARD_W = 138
+const MIN_SLOT_W = 40
+const SCREEN_MARGIN = 16
 const LIFT_LIMIT = -160 // drag the card higher than this and it is "off the hand" (it returns to where it was)
 const DRAG_THRESHOLD = 4 // px of movement before a press counts as a drag
 const ROTATION_PER_SLOT = 3.5 // degrees each card in the fan turns from its neighbour
@@ -24,6 +30,22 @@ interface Drag {
 }
 
 const clamp = (value: number, lowest: number, highest: number) => Math.min(highest, Math.max(lowest, value))
+
+/** How far apart the cards sit: the usual gap, squeezed so the whole fan fits across a narrow screen. */
+function useSlotWidth(count: number) {
+  const [screenWidth, setScreenWidth] = useState(window.innerWidth)
+  useEffect(() => {
+    const onResize = () => setScreenWidth(window.innerWidth)
+    window.addEventListener('resize', onResize)
+
+    return () => window.removeEventListener('resize', onResize)
+  }, [])
+
+  const cardWidth = screenWidth <= PHONE_WIDTH ? PHONE_CARD_W : DESKTOP_CARD_W
+  const fits = Math.floor((screenWidth - SCREEN_MARGIN - cardWidth) / Math.max(count - 1, 1))
+
+  return clamp(fits, MIN_SLOT_W, SLOT_W)
+}
 
 /**
  * A fanned hand. Hover or Tab to a card to read it; press and drag to pick it up.
@@ -60,13 +82,14 @@ export default function Hand({ cards, onPlay, dropZone }: { cards: ActionCardDat
   const known = new Set(cards.map(cardKey))
   const order = [...savedOrder.filter((slug) => known.has(slug)), ...cards.map(cardKey).filter((slug) => !savedOrder.includes(slug))]
   const count = order.length
+  const slotWidth = useSlotWidth(count)
   const middle = (count - 1) / 2
 
   // Where each card sits right now, including the gap held open for the dragged card.
   let slots = order
 
   if (drag?.active) {
-    const target = drag.deltaY > LIFT_LIMIT ? clamp(Math.round(drag.originIndex + drag.deltaX / SLOT_W), 0, count - 1) : drag.originIndex
+    const target = drag.deltaY > LIFT_LIMIT ? clamp(Math.round(drag.originIndex + drag.deltaX / slotWidth), 0, count - 1) : drag.originIndex
     slots = order.filter((cardSlug) => cardSlug !== drag.slug)
     slots.splice(target, 0, drag.slug)
   }
@@ -98,6 +121,15 @@ export default function Hand({ cards, onPlay, dropZone }: { cards: ActionCardDat
   const onUp = (pointerEvent: PointerEvent<HTMLDivElement>, slug: string) => {
     if (!drag || drag.slug !== slug) return
     lightZone(false)
+
+    // On a touch screen a plain tap plays the card, since dragging up to the play bar is awkward on a small screen.
+    if (!drag.active && pointerEvent.pointerType === 'touch' && onPlay) {
+      setDrag(null)
+      onPlay(slug)
+
+      return
+    }
+
     const playIt = dropZone?.current ? overDropZone(pointerEvent.clientY) : drag.deltaY <= LIFT_LIMIT
 
     if (drag.active && onPlay && playIt) {
@@ -121,13 +153,13 @@ export default function Hand({ cards, onPlay, dropZone }: { cards: ActionCardDat
   return (
     <div className="hand" aria-label="Your hand">
       {shiftHeld && <SpreadView cards={order.map((slug) => cards.find((card) => cardKey(card) === slug)!)} />}
-      <div className="hand-row" style={{ width: count * SLOT_W }}>
+      <div className="hand-row" style={{ width: Math.max(count - 1, 0) * slotWidth + CARD_BOX_W }}>
         {cards.map((card) => {
           const slotIndex = slots.indexOf(cardKey(card))
           const isDragging = !!drag?.active && drag.slug === cardKey(card)
           const offset = slotIndex - middle
           // The dragged card keeps its starting spot and follows the pointer; the others slide to their slots.
-          const left = (isDragging ? drag.originIndex : slotIndex) * SLOT_W
+          const left = (isDragging ? drag.originIndex : slotIndex) * slotWidth
           const style = {
             '--x': `${left}px`,
             '--dx': isDragging ? `${drag.deltaX}px` : '0px',

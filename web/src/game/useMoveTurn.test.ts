@@ -5,7 +5,7 @@ import { useMoveTurn, type MyTurn } from './useMoveTurn'
 const biome = { key: 'plains', name: 'Plains', tier: 'easy', primary: 'celyddon', secondary: 'camelot' } as const
 
 const tile = (cost: number): BoardTileData => ({ biome, content: 'primary', cost, token: null })
-// Costs from the start: 2, 4, 8. The end tile is position 4.
+// Costs from the start: 1, 3, 7. The end tile is position 4.
 const board = [tile(1), tile(2), tile(5)]
 const END_POSITION = 4
 
@@ -29,9 +29,9 @@ const setup = ({ positions = {}, turn = { hero: 'arthur', phase: 'move' }, occup
 describe('paying for a move with cards', () => {
   it('lights up the tiles the Move played can pay for, in real time', () => {
     const { result } = setup()
-    act(() => result.current.playCard('road')) // Move 3: tile 1 costs 2
+    act(() => result.current.playCard('blade')) // Move 1: tile 1 costs 1
     expect(result.current.states.tiles).toEqual(['pay', 'none', 'none'])
-    act(() => result.current.playCard('trail')) // Move 5 in all: tile 2 costs 4
+    act(() => result.current.playCard('trail')) // Move 3 in all: tile 2 costs 3
     expect(result.current.states.tiles).toEqual(['pay', 'pay', 'none'])
     act(() => result.current.takeBack('trail'))
     expect(result.current.states.tiles).toEqual(['pay', 'none', 'none'])
@@ -45,9 +45,9 @@ describe('paying for a move with cards', () => {
 
   it('pays from where the server says the knight stands', () => {
     const { result } = setup({ positions: { arthur: 1 } })
-    act(() => result.current.playCard('trail')) // 2 Move: tile 2 is 1 space on for 2 = 3, too dear
+    act(() => result.current.playCard('blade')) // 1 Move: tile 2 skips nothing and costs 2, too dear
     expect(result.current.states.tiles).toEqual(['none', 'none', 'none'])
-    act(() => result.current.playCard('blade')) // 3 Move in all: now tile 2 costs 3
+    act(() => result.current.playCard('trail')) // 3 Move in all: now tile 2 is affordable
     expect(result.current.states.tiles).toEqual(['none', 'pay', 'none'])
   })
 
@@ -55,14 +55,14 @@ describe('paying for a move with cards', () => {
     const { result } = setup()
     act(() => result.current.playCard('road')) // 3 Move
     let kept = true
-    act(() => { kept = result.current.dropPawn('arthur', 2) }) // costs 4
+    act(() => { kept = result.current.dropPawn('arthur', 3) }) // costs 7
     expect(kept).toBe(false)
     expect(result.current.pending).toBeNull()
-    act(() => { kept = result.current.dropPawn('arthur', 1) }) // costs 2
+    act(() => { kept = result.current.dropPawn('arthur', 1) }) // costs 1
     expect(kept).toBe(true)
     expect(result.current.placed).toEqual({ arthur: 1 })
     expect(result.current.pendingReady).toBe(true)
-    expect(result.current.costOfPending).toBe(2)
+    expect(result.current.costOfPending).toBe(1)
   })
 
   it('puts a placed knight back when the cards in the bar change, since that could change what the move is', () => {

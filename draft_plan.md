@@ -32,7 +32,7 @@ Five types. A player carries at most 5 in total. Loot carries over between maps.
 
 ## The Quest (movement)
 - Tiles are laid out as a path, left to right. Knights only move forward.
-- **Movement cost:** moving a knight costs **1 for every space you go forward, plus the Move cost of the tile you land on.** So landing on a cost 5 tile three spaces ahead costs 3 + 5 = 8 Move, and a tile of cost 0 one space ahead costs just 1. This makes Move cards worth more.
+- **Movement cost:** moving a knight costs **1 for every space you skip over, plus the Move cost of the tile you land on.** So landing on a cost 5 tile three spaces ahead costs 2 + 5 = 7 Move, and a tile of cost 0 one space ahead costs nothing. This makes Move cards worth more.
 - **Paying for a move:** you play cards into the Move bar and they add up (a Move card counts what it says; any other card played sideways counts as 1). The tiles you can afford light up and the rest are greyed out, updating as you add or take back cards. You drag a knight onto a lit tile, then confirm to lock it in. Confirming uses up the cards played; any Move left over is lost.
 - **Turn order (as in Parks):** the knight furthest back always moves next, and its owner takes the turn. Only that knight can be moved. Knights move many times. At the start everyone is on the start tile and turns go in seat order: each player's first knight, then each player's second.
 - **One knight per tile:** a tile with a knight on it is blocked for everyone else. The start tile and the end tile can hold any number. So ties for "furthest back" only happen on the start tile.
@@ -179,7 +179,7 @@ Built so far (see the repo):
 - Login, a database, and a lobby where each player chooses 2 heroes (1 to 5 players), with live updates.
 - A game screen with a path map across the top, a board of tiles (resource and site tiles with their icons, Move costs and tokens), a start tile (a campfire) with each player's knights, and an ending tile listing the four Great Deeds.
 - Each player has their own shuffled deck of the 7 sample cards: 5 in hand, the rest to draw, and a discard pile. The hand has drag-to-reorder and hold-Shift full-screen view.
-- A turn on the server: Move (paid, or Wander, or the free end tile), then Action (collect Loot, or the reshuffle at the end tile), then Discard, then Redraw. Moves cost 1 per space plus the tile's cost, tiles light up as Move cards are played, the knight furthest back moves next, and one knight per tile.
+- A turn on the server: Move (paid, or Wander, or the free end tile), then Action (collect Loot, or the reshuffle at the end tile), then Discard, then Redraw. Moves cost 1 per space skipped plus the tile's cost, tiles light up as Move cards are played, the knight furthest back moves next, and one knight per tile.
 - A resource pool showing the Loot you carry (at most 5).
 - Card templates for action cards (standard, hybrid, Ultimate, Wound) and one monster card (the Red Dragon). Icons for the four decks (Citizens, Hollows, Beasts, Companions) and for the Town, Village, Castle and Witch Tower sites.
 

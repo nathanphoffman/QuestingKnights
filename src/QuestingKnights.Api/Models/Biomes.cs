@@ -78,7 +78,7 @@ public static class TileContent
 }
 
 /// <summary>
-/// What it costs to move onto a tile, on top of 1 per space travelled (so a cost of 0 is just the distance). Every biome has its
+/// What it costs to move onto a tile, on top of 1 per space skipped over (so a cost of 0 is just the spaces skipped). Every biome has its
 /// own four numbers (see draft_plan.md), within its tier's range: easy 0-3, middling 1-4, ultra 2-5. A tile uses one of them by what it holds.
 /// </summary>
 public static class MoveCosts

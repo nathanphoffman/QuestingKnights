@@ -9,17 +9,17 @@ const tiles = [tile(1), tile(2), tile(5), tile(1)]
 const none = new Set<number>()
 
 describe('moveCost', () => {
-  it('is 1 for the space plus the cost of the tile: the first tile of cost 1 costs 2', () => {
-    expect(moveCost(0, 1, tiles)).toBe(2)
+  it('is just the cost of the tile when no space is skipped', () => {
+    expect(moveCost(0, 1, tiles)).toBe(1)
   })
 
-  it('counts every space moved: three spaces to a cost 5 tile is 8', () => {
-    expect(moveCost(0, 3, tiles)).toBe(8)
+  it('counts every space skipped: three spaces to a cost 5 tile is 7', () => {
+    expect(moveCost(0, 3, tiles)).toBe(7)
   })
 
   it('counts from where the pawn is, not from the start', () => {
-    expect(moveCost(2, 3, tiles)).toBe(6)
-    expect(moveCost(1, 4, tiles)).toBe(4)
+    expect(moveCost(2, 3, tiles)).toBe(5)
+    expect(moveCost(1, 4, tiles)).toBe(3)
   })
 
   it('does not allow staying put, moving backward, or going off the board', () => {
@@ -32,10 +32,10 @@ describe('moveCost', () => {
 
 describe('tileStates with cards played', () => {
   it('pays for the tiles whose total cost fits in the Move available, and the rest are out of reach', () => {
-    // costs from the start: 2, 4, 8, 5
-    expect(tileStates(0, tiles, 4, true, none).tiles).toEqual(['pay', 'pay', 'none', 'none'])
-    expect(tileStates(0, tiles, 5, true, none).tiles).toEqual(['pay', 'pay', 'none', 'pay'])
-    expect(tileStates(0, tiles, 8, true, none).tiles).toEqual(['pay', 'pay', 'pay', 'pay'])
+    // costs from the start: 1, 3, 7, 4
+    expect(tileStates(0, tiles, 3, true, none).tiles).toEqual(['pay', 'pay', 'none', 'none'])
+    expect(tileStates(0, tiles, 4, true, none).tiles).toEqual(['pay', 'pay', 'none', 'pay'])
+    expect(tileStates(0, tiles, 7, true, none).tiles).toEqual(['pay', 'pay', 'pay', 'pay'])
   })
 
   it('never reaches the tiles behind the pawn', () => {

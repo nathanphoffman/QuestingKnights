@@ -15,7 +15,7 @@ export interface MyTurn {
  * My turn, in its two halves.
  *
  * Move phase: knights are locked until you choose how to move.
- * - Play cards: they add up to the Move available, and a tile is open if they can pay for it (1 per space plus the tile's cost).
+ * - Play cards: they add up to the Move available, and a tile is open if they can pay for it (1 per space skipped plus the tile's cost).
  * - Or choose Wander (only with no cards in the bar): any open tile ahead, or the end tile, is free, but only the token is taken.
  * A knight dropped on an open tile is only placed; Confirm sends the move to the server.
  * Changing the cards in the bar, or the wander choice, puts a placed knight back, since that could change what the move is.

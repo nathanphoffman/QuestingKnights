@@ -394,7 +394,7 @@ public class GameServiceTests(PostgresFixture postgres) : IClassFixture<Postgres
     {
         var (service, _, users) = await RiggedGameAsync(FiveCards);
 
-        // Tile 1 is 1 space + cost 1 = 2 Move: forest-road is Move 2.
+        // Tile 1 skips nothing, so it is just its cost of 1: forest-road is Move 2.
         var gained = await service.MoveAsync(users[0], "arthur", 1, ["forest-road"]);
         var state = await service.GetStateAsync(users[0]);
 
@@ -425,18 +425,15 @@ public class GameServiceTests(PostgresFixture postgres) : IClassFixture<Postgres
     }
 
     [Fact]
-    public async Task A_move_costs_one_for_every_space_plus_the_tile_cost()
+    public async Task A_move_costs_one_for_every_space_skipped_plus_the_tile_cost()
     {
         var (service, _, users) = await RiggedGameAsync(FiveCards);
 
-        // Tile 2 is 2 spaces + cost 2 = 4 Move. forest-road alone is only 2.
+        // Tile 2 is 1 space skipped + cost 2 = 3 Move. forest-road alone is only 2.
         await Assert.ThrowsAsync<GameRuleException>(() => service.MoveAsync(users[0], "arthur", 2, ["forest-road"]));
 
-        // forest-road (2) + shield-of-cornwall played sideways (1) is still only 3.
-        await Assert.ThrowsAsync<GameRuleException>(() => service.MoveAsync(users[0], "arthur", 2, ["forest-road", "shield-of-cornwall"]));
-
-        // Add a third sideways card: 2 + 1 + 1 = 4.
-        await service.MoveAsync(users[0], "arthur", 2, ["forest-road", "shield-of-cornwall", "swift-blade"]);
+        // Add shield-of-cornwall played sideways: 2 + 1 = 3.
+        await service.MoveAsync(users[0], "arthur", 2, ["forest-road", "shield-of-cornwall"]);
 
         Assert.Equal(2, Me(await service.GetStateAsync(users[0]), users[0]).Positions["arthur"]);
     }

@@ -248,7 +248,7 @@ public class GameService(AppDbContext database)
     /// The first half of a turn: Move, then the Action. Only the knight furthest back can move, and only forward.
     /// There are three kinds of move:
     /// <list type="bullet">
-    /// <item>Paid: the cards played pay (a Move card is worth what it says, any other card 1) for 1 per space forward plus the
+    /// <item>Paid: the cards played pay (a Move card is worth what it says, any other card 1) for 1 per space skipped over plus the
     /// Move cost of the tile. The cards are discarded and the knight takes the tile's Loot (its own resource, if it is a
     /// resource tile) and the random token on it, if nobody has taken it.</item>
     /// <item>Wander: no cards at all. The knight can go to any open tile ahead, but only takes the random token. It takes no
@@ -300,7 +300,7 @@ public class GameService(AppDbContext database)
 
                 if (played.Count != slugs.Count) throw new GameRuleException(NotInHandMessage);
                 RequireInHand(myPlayer, slugs);
-                var cost = tile - knight.Position + MoveCosts.For(biome, landed.Content);
+                var cost = tile - knight.Position - 1 + MoveCosts.For(biome, landed.Content);
                 var available = played.Sum(MoveRules.ValueOf);
 
                 if (available < cost) throw new GameRuleException($"That move costs {cost} but the cards played give {available}.");

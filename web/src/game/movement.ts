@@ -2,14 +2,14 @@ import type { BoardTileData } from '../api/types'
 
 /**
  * Tile positions: 0 is the start tile, 1..tiles.length are the board tiles left to right, and tiles.length + 1 is the end tile.
- * Moving costs 1 for every space you go forward, plus the Move cost of the tile you land on.
- * So landing on a tile costing 5 three spaces ahead costs 3 + 5 = 8, and a tile of cost 0 one space ahead costs just 1.
+ * Moving costs 1 for every space you skip over, plus the Move cost of the tile you land on.
+ * So landing on a tile costing 5 three spaces ahead costs 2 + 5 = 7, and a tile of cost 0 one space ahead costs nothing.
  * You can only move forward. Returns null when a paid move is not allowed (the end tile is not paid for, see `tileStates`).
  */
 export function moveCost(from: number, target: number, tiles: BoardTileData[]): number | null {
   if (target <= from || target < 1 || target > tiles.length) return null
 
-  return target - from + tiles[target - 1].cost
+  return target - from - 1 + tiles[target - 1].cost
 }
 
 /**

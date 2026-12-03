@@ -136,7 +136,22 @@ export interface PathTileData {
 export interface TurnState {
   userId: string
   hero: string
-  phase: 'move' | 'block' | 'attack' | 'town' | 'hire' | 'recover' | 'discard'
+  phase: 'move' | 'block' | 'attack' | 'event' | 'town' | 'hire' | 'recover' | 'discard'
+}
+
+export interface EventOutcome {
+  renown: number
+  loot: number
+  wounds: number
+}
+
+export interface QuestEventData {
+  slug: string
+  name: string
+  text: string
+  options: { type: ActionType; needed: number }[]
+  reward: EventOutcome
+  penalty: EventOutcome
 }
 
 export interface GameState {
@@ -158,6 +173,8 @@ export interface GameState {
   fight?: MonsterCardData | null
   /** Companions on offer in the hire phase. */
   offer?: CompanionData[]
+  /** The run-in with the locals, in the event phase. */
+  event?: QuestEventData | null
 }
 
 /** What a confirmed move did: the new game and hand, and the Loot the knight collected. */

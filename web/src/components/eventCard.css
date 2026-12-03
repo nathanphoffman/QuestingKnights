@@ -1,0 +1,11 @@
+.event-card {
+  align-self: center; width: 360px; margin: 8px; padding: 10px 16px; text-align: center; border-radius: 10px;
+  border: 3px double #b8892b; background: #efe0bd; color: #2b1d12; font-family: 'EB Garamond', Georgia, serif;
+}
+.event-card h3 { margin: 0; font-family: 'UnifrakturMaguntia', serif; font-size: 24px; color: #8e2318; }
+.event-card p { margin: 8px 0; }
+.event-card button {
+  margin: 0 4px; padding: 4px 12px; border-radius: 6px; border: 1.5px solid #b8892b;
+  background: #25466e; color: #f6ebcf; font: inherit; cursor: pointer;
+}
+.event-card button[aria-pressed='true'] { background: #3d5e33; box-shadow: 0 0 0 2px #e6c867; }

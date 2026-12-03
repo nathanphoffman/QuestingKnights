@@ -1,5 +1,5 @@
 import axios, { isAxiosError } from 'axios'
-import type { GameState, HandState, MoveResult, User } from './types'
+import type { ActionType, GameState, HandState, MoveResult, User } from './types'
 
 const HTTP_UNAUTHORIZED = 401
 
@@ -77,3 +77,6 @@ export const townRecover = (mode: 'draw' | 'wounds' | 'skip') => http.post<MoveR
 /** Hire companions on offer, paying with Command cards. Empty lists hire nobody. */
 export const hireCompanions = (companions: string[], slugs: string[]) =>
   http.post<MoveResult>('/game/hire', { companions, slugs }).then((response) => response.data)
+
+/** Answer an event with one of its symbols. No cards takes the penalty. */
+export const answerEvent = (type: ActionType, slugs: string[]) => http.post<MoveResult>('/game/event', { type, slugs }).then((response) => response.data)

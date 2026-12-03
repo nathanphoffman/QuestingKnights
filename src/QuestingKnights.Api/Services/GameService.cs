@@ -21,11 +21,11 @@ public record PathTileState(BiomeState From, BiomeState To);
 public record BoardTileState(BiomeState Biome, string Content, int Cost, string? Token);
 public record GameState(
     Guid Id, string Status, bool Joined, string MyUserId, int MaxPlayers, bool CanStart,
-    PlayerState[] Players, CharacterState[] Characters, PathTileState[] Path, BoardTileState[] Board, TurnState? Turn, MonsterCard? Fight, CompanionState[] Offer);
+    PlayerState[] Players, CharacterState[] Characters, PathTileState[] Path, BoardTileState[] Board, TurnState? Turn, MonsterCard? Fight, CompanionState[] Offer, QuestEvent? Event);
 
 public record CompanionState(ActionCard Card, int Cost, bool Ready);
 
-/// <summary>Whose knight has the turn and what phase it is in ("move", "block", "attack", "town", "hire", "recover" or "discard"). Null until the game starts, or once every knight has reached the end.</summary>
+/// <summary>Whose knight has the turn and what phase it is in ("move", "block", "attack", "event", "town", "hire", "recover" or "discard"). Null until the game starts, or once every knight has reached the end.</summary>
 public record TurnState(string UserId, string Hero, string Phase);
 
 /// <summary>What a confirmed move did: the new game and hand, and the Loot the knight collected on landing.</summary>
@@ -203,6 +203,8 @@ public class GameService(AppDbContext database)
         game.CompanionOffer = [];
         game.NextMonsters = [];
         game.FightForArtifact = false;
+        game.EventDeck = HandDealer.Deal(QuestEvents.All.Select(found => found.Slug), QuestEvents.All.Length, Random.Shared);
+        game.CurrentEvent = null;
         game.RouteBiomes = PathGenerator.Roll(Random.Shared);
         game.BoardBiomes = PathGenerator.RollBoard(game.RouteBiomes, MaxPlayers - game.Players.Count, Random.Shared)
             .Select(tile => tile.ToString()).ToList();
@@ -285,6 +287,7 @@ public class GameService(AppDbContext database)
     /// together and a new hand of 5 is drawn. Any number of knights can be there.</item>
     /// </list>
     /// A paid move onto a fight tile draws a monster and the turn goes to <see cref="BlockAsync"/> instead.
+    /// Any of those three first draws an event (<see cref="AnswerEventAsync"/>).
     /// A Town leads to <see cref="TownRecoverAsync"/>, and a Village or Castle to <see cref="HireAsync"/>.
     /// Otherwise the turn waits in the Recover phase until <see cref="RecoverAsync"/>. Returns the Loot kept (over 5 is lost).
     /// </summary>
@@ -352,6 +355,14 @@ public class GameService(AppDbContext database)
                 if (monster is not null) action = TurnPhase.Block;
                 else if (landed.Content == "town") action = TurnPhase.Town;
                 else if (landed.Content is "village" or "castle" && OfferCompanions(game, landed.Content)) action = TurnPhase.Hire;
+
+                if (landed.Content is "town" or "village" or "castle" && game.EventDeck.Count > 0)
+                {
+                    game.CurrentEvent = game.EventDeck[0];
+                    game.EventDeck = [.. game.EventDeck.Skip(1), game.CurrentEvent];
+                    game.AfterEvent = action;
+                    action = TurnPhase.Event;
+                }
             }
 
             var token = tile <= game.BoardTokens.Count ? game.BoardTokens[tile - 1] : "";
@@ -385,6 +396,69 @@ public class GameService(AppDbContext database)
         game.CompanionOffer = HandDealer.Deal(game.CompanionDeck, content == "castle" ? CastleOffer : VillageOffer, Random.Shared);
 
         return game.CompanionOffer.Count > 0;
+    }
+
+    /// <summary>
+    /// Answer an event with one of its symbols (a card without it counts 1 sideways). Enough wins the reward; anything less,
+    /// including no cards, takes the penalty. The cards are discarded either way, then the tile's own action follows.
+    /// </summary>
+    public async Task<FightResult> AnswerEventAsync(string userId, ActionType type, IReadOnlyList<string> slugs, CancellationToken cancellationToken = default)
+    {
+        var (game, myPlayer) = await RequireTurnAsync(userId, TurnPhase.Event, cancellationToken);
+        var current = QuestEvents.Find(game.CurrentEvent) ?? throw new GameRuleException("There is no event.");
+        var option = current.Options.FirstOrDefault(found => found.Type == type) ?? throw new GameRuleException("That won't answer this event.");
+        RequireInHand(myPlayer, slugs);
+        var played = await CardsAsync(slugs, cancellationToken);
+        RequireCompanionsDo(played, type);
+        var total = FightRules.Total(played, type, []);
+        var passed = total >= option.Needed;
+        var outcome = passed ? current.Reward : current.Penalty;
+
+        Discard(myPlayer, slugs);
+        myPlayer.Renown += outcome.Renown;
+        myPlayer.HandCardSlugs = [.. myPlayer.HandCardSlugs, .. Enumerable.Repeat(ActionCard.WoundSlug, outcome.Wounds)];
+        var gained = Array.Empty<string>();
+
+        if (outcome.Loot > 0)
+        {
+            var (loot, taken) = LootRules.Add(myPlayer.Loot, PathGenerator.RollTokens(outcome.Loot, Random.Shared));
+            myPlayer.Loot = loot;
+            gained = [.. taken];
+        }
+        else if (outcome.Loot < 0) myPlayer.Loot = LoseLoot(myPlayer.Loot, -outcome.Loot);
+
+        game.CurrentEvent = null;
+        game.TurnPhase = game.AfterEvent;
+        await database.SaveChangesAsync(cancellationToken);
+
+        return new FightResult($"{current.Name}: {(passed ? "you came out well" : "it turned sour")}. {Describe(outcome)}", gained);
+    }
+
+    /// <summary>Takes up to <paramref name="count"/> Loot at random.</summary>
+    private static int[] LoseLoot(int[] loot, int count)
+    {
+        var left = loot.ToArray();
+
+        for (; count > 0 && left.Sum() > 0; count--)
+        {
+            var held = Enumerable.Range(0, left.Length).Where(kind => left[kind] > 0).ToArray();
+            left[held[Random.Shared.Next(held.Length)]]--;
+        }
+
+        return left;
+    }
+
+    private static string Describe(EventOutcome outcome)
+    {
+        var parts = new List<string>();
+
+        if (outcome.Renown != 0) parts.Add($"{outcome.Renown:+0;-0} Renown");
+
+        if (outcome.Loot != 0) parts.Add($"{outcome.Loot:+0;-0} Loot");
+
+        if (outcome.Wounds != 0) parts.Add($"{outcome.Wounds} wound(s)");
+
+        return string.Join(", ", parts) + ".";
     }
 
     /// <summary>A Town's free Recover, before the Recover phase, so Recover cards drawn here can be played right after.</summary>
@@ -824,7 +898,8 @@ public class GameService(AppDbContext database)
             ToBoard(game.BoardBiomes, game.BoardTokens),
             ToTurn(game),
             null,
-            game.CompanionOffer.Select(slug => ToCompanionState(slug, true)).ToArray());
+            game.CompanionOffer.Select(slug => ToCompanionState(slug, true)).ToArray(),
+            QuestEvents.Find(game.CurrentEvent));
     }
 
     private static PlayerState[] ToPlayerStates(List<GamePlayer> players, string userId) =>

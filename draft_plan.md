@@ -153,6 +153,7 @@ Then the turn goes on to Recover. Not built: Relics, powered play, the end tile'
 
 ### Towns, Villages and Castles (built)
 Only a **paid** move uses them.
+- **Event first:** each visit draws an event. Pick one of its symbols and play enough of it (sideways counts 1) for the reward; otherwise it turns sour (wounds, lost Renown or lost Loot). Then the tile's own action follows.
 - **Town:** a free 2 Recover (draw 2 or remove 2 wounds) before the Recover phase, so Recover cards drawn there can be played that turn.
 - **Village / Castle:** 1 / 3 random companions are offered. Hire any by paying their total cost in Command.
 - **Witch Tower:** fight 2 Hollows monsters in a row. Beat both to claim an **artifact**; fleeing ends the visit.
@@ -206,7 +207,7 @@ Built so far (see the repo):
 - A resource pool showing the Loot you carry (at most 5).
 - Card templates for action cards (standard, hybrid, Ultimate, Wound) and one monster card (the Red Dragon). Icons for the four decks (Citizens, Hollows, Beasts, Companions) and for the Town, Village, Castle and Witch Tower sites.
 
-Not built: the other tile actions (events), powered card play, falling at 5 wounds, multiple maps, the Great Deeds, scoring, and the real 30-card decks from hero packets.
+Not built: powered card play, falling at 5 wounds, multiple maps, the Great Deeds, scoring, and the real 30-card decks from hero packets.
 
 ## Rough implications for the codebase (suggestions, not decisions)
 - **Game state lives on the server.** Hand, deck, discard, wounds, Loot, pawn positions and the Scar pile should be server-owned so players cannot cheat. Clients send intents ("play this card sideways", "move pawn 2 to space 5") and receive the new state.

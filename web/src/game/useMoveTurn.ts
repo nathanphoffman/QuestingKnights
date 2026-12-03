@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import type { ActionCardData, BoardTileData } from '../api/types'
+import type { ActionCardData, ActionType, BoardTileData } from '../api/types'
 import type { PlayedCard } from '../components/PlayArea'
 import { cardKey, withCardKeys } from './cardKey'
 import { PHASE } from './constants'
@@ -9,7 +9,7 @@ import { moveCost, TILE, tileStates, type TileState } from './movement'
 /** My turn: which knight has it, and where it is. Undefined when it is someone else's turn. */
 export interface MyTurn {
   hero: string
-  phase: 'move' | 'block' | 'attack' | 'town' | 'hire' | 'recover' | 'discard'
+  phase: 'move' | 'block' | 'attack' | 'event' | 'town' | 'hire' | 'recover' | 'discard'
 }
 
 /**
@@ -46,6 +46,8 @@ export function useMoveTurn(
   onFight: (phase: 'block' | 'attack', slugs: string[]) => void = () => {},
   /** My companions that haven't been used. They are played like cards, but only for what they do. */
   companions: ActionCardData[] = [],
+  /** The symbol chosen to answer an event with. */
+  eventSymbol: ActionType = 'command',
 ) {
   const [played, setPlayed] = useState<PlayedCard[]>([])
   const [pending, setPending] = useState<{ hero: string; to: number } | null>(null)
@@ -92,13 +94,13 @@ export function useMoveTurn(
     // A Town's Recover is free, so no cards go in the bar. A companion only counts for its own ability.
     if (!card || phase === PHASE.TOWN) return
 
-    if (card.variant === 'companion' && !card.effects.some((effect) => effect.type === (phase === PHASE.HIRE ? 'command' : phase))) return
+    if (card.variant === 'companion' && !card.effects.some((effect) => effect.type === (phase === PHASE.HIRE ? 'command' : phase === PHASE.EVENT ? eventSymbol : phase))) return
     setPending(null)
     setWander(false)
 
     // In the recover phase only Recover cards count, for what they say. In the discard phase the cards are just the ones to discard.
     if (phase === PHASE.RECOVER && !card.effects.some((effect) => effect.type === 'recover')) return
-    setPlayed((current) => [...current, { card, play: playFor(card, phase) }])
+    setPlayed((current) => [...current, { card, play: playFor(card, phase, eventSymbol) }])
   }
 
   const takeBack = (key: string) => {

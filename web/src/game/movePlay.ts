@@ -1,4 +1,4 @@
-import type { ActionCardData, ElementType, StatModifier } from '../api/types'
+import type { ActionCardData, ActionType, ElementType, StatModifier } from '../api/types'
 import { PHASE } from './constants'
 
 export interface MovePlay {
@@ -31,17 +31,18 @@ export function sumOf(values: number[]): number {
 }
 
 /** What a card in the bar is worth in a phase: Move for the move, its Recover for recovering, and just 1 to discard it. */
-export function playFor(card: ActionCardData, phase: string): MovePlay {
+export function playFor(card: ActionCardData, phase: string, symbol: ActionType = 'command'): MovePlay {
   if (phase === PHASE.DISCARD) return { value: 1, sideways: false }
 
   if (phase === PHASE.RECOVER) return { value: sumOf(card.effects.filter((effect) => effect.type === 'recover').map((effect) => effect.value)), sideways: false }
 
   if (phase === PHASE.BLOCK || phase === PHASE.ATTACK) return fightValue(card, phase)
 
-  if (phase === PHASE.HIRE) {
-    const command = card.effects.find((effect) => effect.type === 'command')
+  if (phase === PHASE.HIRE || phase === PHASE.EVENT) {
+    const wanted = phase === PHASE.HIRE ? 'command' : symbol
+    const found = card.effects.find((effect) => effect.type === wanted)
 
-    return command ? { value: command.value, sideways: false } : { value: 1, sideways: true }
+    return found ? { value: found.value, sideways: false } : { value: 1, sideways: true }
   }
 
   return moveValue(card)

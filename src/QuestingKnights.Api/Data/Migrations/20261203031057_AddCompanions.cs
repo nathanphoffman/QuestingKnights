@@ -15,13 +15,15 @@ namespace QuestingKnights.Api.Data.Migrations
                 name: "CompanionDeck",
                 table: "Games",
                 type: "text[]",
-                nullable: false);
+                nullable: false,
+                defaultValueSql: "'{}'");
 
             migrationBuilder.AddColumn<List<string>>(
                 name: "CompanionOffer",
                 table: "Games",
                 type: "text[]",
-                nullable: false);
+                nullable: false,
+                defaultValueSql: "'{}'");
 
             migrationBuilder.AddColumn<bool>(
                 name: "FightForArtifact",
@@ -34,19 +36,22 @@ namespace QuestingKnights.Api.Data.Migrations
                 name: "NextMonsters",
                 table: "Games",
                 type: "text[]",
-                nullable: false);
+                nullable: false,
+                defaultValueSql: "'{}'");
 
             migrationBuilder.AddColumn<List<string>>(
                 name: "Companions",
                 table: "GamePlayers",
                 type: "text[]",
-                nullable: false);
+                nullable: false,
+                defaultValueSql: "'{}'");
 
             migrationBuilder.AddColumn<List<string>>(
                 name: "UsedCompanions",
                 table: "GamePlayers",
                 type: "text[]",
-                nullable: false);
+                nullable: false,
+                defaultValueSql: "'{}'");
         }
 
         /// <inheritdoc />

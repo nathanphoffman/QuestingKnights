@@ -1,11 +1,12 @@
 import { useRef, useState } from 'react'
 import { Alert, AppBar, Box, Button, CircularProgress, Toolbar, Typography } from '@mui/material'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { endGame, endTurn, fightMonster, hireCompanions, townRecover, errorMessage, fetchHand, logout, moveKnight, recover } from '../api/client'
-import type { GameState, MoveResult } from '../api/types'
+import { answerEvent, endGame, endTurn, fightMonster, hireCompanions, townRecover, errorMessage, fetchHand, logout, moveKnight, recover } from '../api/client'
+import type { ActionType, GameState, MoveResult } from '../api/types'
 import { LOOT } from '../components/Loot/lootMeta'
 import { meKey, useMe } from '../auth/useMe'
 import Companions from '../components/Companions'
+import EventCard from '../components/EventCard'
 import DeckPiles from '../components/DeckPiles'
 import Hand from '../components/Hand'
 import MonsterCard from '../components/MonsterCard/MonsterCard'
@@ -76,6 +77,18 @@ export default function TablePage({ game }: { game: GameState }) {
     },
   })
 
+  const [chosenSymbol, setChosenSymbol] = useState<ActionType>()
+  const eventSymbol = game.event?.options.find((option) => option.type === chosenSymbol)?.type ?? game.event?.options[0]?.type
+  const answer = useMutation({
+    mutationFn: (answerRequest: { type: ActionType; slugs: string[] }) => answerEvent(answerRequest.type, answerRequest.slugs),
+    onSuccess: (result: MoveResult) => {
+      const won = result.gained.length ? ` Collected ${result.gained.map((loot) => LOOT[loot].name).join(' and ')}.` : ''
+      setReport(`${result.report ?? ''}${won}`)
+      setChosenSymbol(undefined)
+      finish(result)
+    },
+  })
+
   const myself = game.players.find((player) => player.isMe)
   // The knight that has the turn, if it is mine.
   const myTurn = game.turn && game.turn.userId === game.myUserId ? { hero: game.turn.hero, phase: game.turn.phase } : undefined
@@ -88,6 +101,7 @@ export default function TablePage({ game }: { game: GameState }) {
     (mode, slugs) => recovering.mutate({ mode, slugs }),
     (phase, slugs) => fighting.mutate({ phase, slugs }),
     hand.data?.companions?.filter((companion) => companion.ready).map((companion) => companion.card),
+    eventSymbol,
   )
 
   // Remove wounds is only possible when there is a wound to remove, in the hand or the discard pile.
@@ -108,6 +122,13 @@ export default function TablePage({ game }: { game: GameState }) {
   const hiringCost = sumOf((game.offer ?? []).filter((companion) => hiring.includes(companion.card.slug)).map((companion) => companion.cost))
   const toggleHire = (slug: string) => setHiring((current) => (current.includes(slug) ? current.filter((found) => found !== slug) : [...current, slug]))
 
+  const isEvent = turn.phase === PHASE.EVENT
+  // What a card is worth depends on the symbol, so changing it empties the bar.
+  const chooseSymbol = (type: ActionType) => {
+    turn.clear()
+    setChosenSymbol(type)
+  }
+
   const heroName = (slug: string) => game.characters.find((hero) => hero.slug === slug)?.name ?? slug
   const whoseTurn = game.players.find((player) => player.userId === game.turn?.userId)?.userName
   const placedTile = turn.pending ? game.board[turn.pending.to - 1] : undefined
@@ -123,7 +144,9 @@ export default function TablePage({ game }: { game: GameState }) {
     : !myTurn ? `Waiting for ${whoseTurn}'s ${heroName(game.turn.hero)} to ${game.turn.phase === PHASE.MOVE ? 'move' : 'finish their turn'}.`
     : town.isError ? errorMessage(town.error)
     : hire.isError ? errorMessage(hire.error)
+    : answer.isError ? errorMessage(answer.error)
     : isFightPhase ? fightHint()
+    : isEvent ? `${report ?? ''} Play enough of the chosen symbol, or give in and take the penalty.`.trim()
     : isTown ? `${report ?? ''} Town: Draw 2 cards or Remove 2 wounds for free. You can still play Recover cards after.`.trim()
     : isHire ? `${report ?? ''} Hiring costs ${hiringCost} Command.`.trim()
     : myTurn.phase === PHASE.RECOVER ? `${report ?? ''} Drag Recover cards into the bar, then Draw that many cards or Remove that many wounds. Or skip.`.trim()
@@ -194,7 +217,9 @@ export default function TablePage({ game }: { game: GameState }) {
         Play Move Cards to Make a Move
       </Typography>
 
-      {game.fight ? (
+      {game.event && eventSymbol ? (
+        <EventCard event={game.event} chosen={eventSymbol} onChoose={chooseSymbol} />
+      ) : game.fight ? (
         <Box sx={{ alignSelf: 'center', zoom: 0.6, my: 1 }}>
           <MonsterCard card={game.fight} />
         </Box>
@@ -220,19 +245,19 @@ export default function TablePage({ game }: { game: GameState }) {
           areaRef={playBar}
           hint={hint}
           mode={turn.phase}
-          confirmLabel={isWander ? 'Confirm Wander' : turn.phase === PHASE.BLOCK ? 'Block' : turn.phase === PHASE.ATTACK ? (turn.played.length ? 'Attack' : 'Flee') : isHire ? (hiring.length ? 'Hire' : 'Hire nobody') : undefined}
+          confirmLabel={isWander ? 'Confirm Wander' : turn.phase === PHASE.BLOCK ? 'Block' : turn.phase === PHASE.ATTACK ? (turn.played.length ? 'Attack' : 'Flee') : isEvent ? (turn.played.length ? 'Answer' : 'Give in') : isHire ? (hiring.length ? 'Hire' : 'Hire nobody') : undefined}
           warn={isWander}
           wandering={turn.wandering}
           onToggleWander={myTurn?.phase === PHASE.MOVE ? turn.toggleWander : undefined}
           wanderDisabled={turn.played.length > 0 || move.isPending}
-          confirmEnabled={isHire ? !!myTurn && !hire.isPending : isFightPhase ? !!myTurn && !fighting.isPending : turn.phase === PHASE.DISCARD ? !endMutation.isPending : turn.pendingReady && !move.isPending}
+          confirmEnabled={isEvent ? !!myTurn && !answer.isPending : isHire ? !!myTurn && !hire.isPending : isFightPhase ? !!myTurn && !fighting.isPending : turn.phase === PHASE.DISCARD ? !endMutation.isPending : turn.pendingReady && !move.isPending}
           busy={recovering.isPending || town.isPending}
           canRemoveWounds={hasWounds}
           onDraw={() => (isTown ? town.mutate('draw') : turn.spendRecover('draw'))}
           onRemoveWounds={() => (isTown ? town.mutate('wounds') : turn.spendRecover('wounds'))}
           onSkip={isTown ? () => town.mutate('skip') : turn.skipRecover}
           onTakeBack={turn.takeBack}
-          onConfirm={isHire ? () => hire.mutate({ companions: hiring, slugs: hiring.length ? turn.playedSlugs : [] }) : isFightPhase ? turn.fight : turn.phase === PHASE.DISCARD ? turn.endTurn : turn.confirmMove}
+          onConfirm={isEvent ? () => eventSymbol && answer.mutate({ type: eventSymbol, slugs: turn.playedSlugs }) : isHire ? () => hire.mutate({ companions: hiring, slugs: hiring.length ? turn.playedSlugs : [] }) : isFightPhase ? turn.fight : turn.phase === PHASE.DISCARD ? turn.endTurn : turn.confirmMove}
         />
       )}
 

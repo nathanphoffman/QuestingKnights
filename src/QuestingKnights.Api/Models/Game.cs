@@ -3,7 +3,7 @@ namespace QuestingKnights.Api.Models;
 public enum GameStatus { Lobby, Started, Finished }
 
 /// <summary>Where the current turn is. A turn goes Move, then Action (on a fight tile that is Block, then Attack), then Recover, then Discard, then the redraw that ends it.</summary>
-public enum TurnPhase { Move, Block, Attack, Town, Hire, Recover, Discard }
+public enum TurnPhase { Move, Block, Attack, Event, Town, Hire, Recover, Discard }
 
 /// <summary>One game of Questing Knights. For now there is a single shared game at a time.</summary>
 public class Game
@@ -34,6 +34,15 @@ public class Game
 
     /// <summary>Slug of the monster being fought, in the Block and Attack phases. Null otherwise.</summary>
     public string? FightMonster { get; set; }
+
+    /// <summary>Events in the order they will happen; a drawn one goes to the bottom.</summary>
+    public List<string> EventDeck { get; set; } = [];
+
+    /// <summary>The event being answered, in the Event phase.</summary>
+    public string? CurrentEvent { get; set; }
+
+    /// <summary>The tile's own action, which waits until the event is over.</summary>
+    public TurnPhase AfterEvent { get; set; }
 
     /// <summary>Monsters still to fight after this one (the Witch Tower has 2).</summary>
     public List<string> NextMonsters { get; set; } = [];

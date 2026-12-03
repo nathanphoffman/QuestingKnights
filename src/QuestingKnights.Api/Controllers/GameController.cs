@@ -107,6 +107,13 @@ public class GameController(GameService game, UserManager<AppUser> users, IHubCo
     public Task<ActionResult<MoveResult>> Hire(HireRequest request, CancellationToken cancellationToken) =>
         Fight(async () => { await game.HireAsync(UserId, request.Companions ?? [], request.Slugs ?? [], cancellationToken); return new FightResult("", []); }, cancellationToken);
 
+    public record EventRequest(ActionType Type, string[] Slugs);
+
+    /// <summary>Answer an event with one of its symbols. No cards takes the penalty.</summary>
+    [HttpPost("event")]
+    public Task<ActionResult<MoveResult>> Event(EventRequest request, CancellationToken cancellationToken) =>
+        Fight(() => game.AnswerEventAsync(UserId, request.Type, request.Slugs ?? [], cancellationToken), cancellationToken);
+
     public record FightRequest(string[] Slugs);
 
     /// <summary>Fight, first half: the cards played to Block (none is fine).</summary>

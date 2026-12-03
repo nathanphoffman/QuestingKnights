@@ -331,6 +331,9 @@ namespace QuestingKnights.Api.Data.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("uuid");
 
+                    b.Property<int>("AfterEvent")
+                        .HasColumnType("integer");
+
                     b.PrimitiveCollection<List<string>>("BoardBiomes")
                         .IsRequired()
                         .HasColumnType("text[]");
@@ -349,6 +352,13 @@ namespace QuestingKnights.Api.Data.Migrations
 
                     b.Property<DateTime>("CreatedUtc")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CurrentEvent")
+                        .HasColumnType("text");
+
+                    b.PrimitiveCollection<List<string>>("EventDeck")
+                        .IsRequired()
+                        .HasColumnType("text[]");
 
                     b.Property<bool>("FightForArtifact")
                         .HasColumnType("boolean");

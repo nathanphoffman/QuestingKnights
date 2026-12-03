@@ -1,5 +1,5 @@
 /** The phases of a turn after the Move is chosen: the server says which one it is in. */
-export const PHASE = { MOVE: 'move', BLOCK: 'block', ATTACK: 'attack', TOWN: 'town', HIRE: 'hire', RECOVER: 'recover', DISCARD: 'discard' } as const
+export const PHASE = { MOVE: 'move', BLOCK: 'block', ATTACK: 'attack', EVENT: 'event', TOWN: 'town', HIRE: 'hire', RECOVER: 'recover', DISCARD: 'discard' } as const
 
 /** How the page keeps trying while the server is starting up or the connection drops. */
 export const RETRY_ATTEMPTS = 30

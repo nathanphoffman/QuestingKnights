@@ -1,3 +1,5 @@
+using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using QuestingKnights.Api.Data;
@@ -466,6 +468,7 @@ public class GameServiceTests(PostgresFixture postgres) : IClassFixture<Postgres
     {
         var (service, database, users) = await RiggedGameAsync(FiveCards);
         var game = await service.GetOrCreateCurrentAsync();
+        game.EventDeck = [];
         game.BoardBiomes = ["road:town", .. game.BoardBiomes.Skip(1)];
         await database.SaveChangesAsync();
 
@@ -481,6 +484,7 @@ public class GameServiceTests(PostgresFixture postgres) : IClassFixture<Postgres
     {
         var (service, database, users) = await RiggedGameAsync(FiveCards);
         var game = await service.GetOrCreateCurrentAsync();
+        game.EventDeck = [];
         game.BoardBiomes = ["road:village", .. game.BoardBiomes.Skip(1)];
         game.CompanionDeck = ["forester"];
         await database.SaveChangesAsync();
@@ -515,6 +519,38 @@ public class GameServiceTests(PostgresFixture postgres) : IClassFixture<Postgres
         await service.AttackAsync(users[0], ["bane-of-morholt", "carnwennan", "pridwen", "llamrei"]);
 
         Assert.Equal(drawPileBefore + 1, (await service.GetHandStateAsync(users[0])).DrawCount);
+    }
+
+    [Fact]
+    public async Task An_event_comes_before_the_town_and_giving_in_takes_the_penalty()
+    {
+        var (service, database, users) = await RiggedGameAsync(FiveCards);
+        var game = await service.GetOrCreateCurrentAsync();
+        game.EventDeck = ["goose-thief"];
+        game.BoardBiomes = ["road:town", .. game.BoardBiomes.Skip(1)];
+        await database.SaveChangesAsync();
+
+        await service.MoveAsync(users[0], "arthur", 1, ["forest-road"]);
+        Assert.Equal("event", (await service.GetStateAsync(users[0])).Turn!.Phase);
+        await service.AnswerEventAsync(users[0], ActionType.Command, []);
+
+        var after = await service.GetStateAsync(users[0]);
+        Assert.Equal("town", after.Turn!.Phase);
+        Assert.Equal(-1, Me(after, users[0]).Renown);
+    }
+
+    [Fact]
+    public async Task A_database_with_a_game_in_it_can_be_upgraded()
+    {
+        var connection = await postgres.NewDatabaseAsync();
+        await using var database = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseNpgsql(connection).Options);
+        await database.GetService<IMigrator>().MigrateAsync("AddCombat");
+        await database.Database.ExecuteSqlRawAsync("""
+            insert into "Games" ("Id", "Status", "CreatedUtc", "RouteBiomes", "TurnPhase", "Scars")
+            values (gen_random_uuid(), 'Lobby', now(), array[]::text[], 'Move', 0)
+            """);
+
+        await database.Database.MigrateAsync();
     }
 
     [Fact]

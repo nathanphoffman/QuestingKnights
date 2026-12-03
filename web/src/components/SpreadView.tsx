@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { ActionCardData } from '../api/types'
+import { cardKey } from '../game/cardKey'
 import ActionCard from './ActionCard/ActionCard'
 
 const CARD_W = 300
@@ -43,7 +44,7 @@ export default function SpreadView({ cards }: { cards: ActionCardData[] }) {
     <div className="hand-spread" aria-hidden="true">
       <div className="hand-spread-grid" style={{ gridTemplateColumns: `repeat(${cols}, ${CARD_W * scale}px)`, gap: SPREAD_GAP }}>
         {cards.map((card) => (
-          <div key={card.slug} style={{ width: CARD_W * scale, height: CARD_H * scale }}>
+          <div key={cardKey(card)} style={{ width: CARD_W * scale, height: CARD_H * scale }}>
             <div style={{ transform: `scale(${scale})`, transformOrigin: 'top left' }}>
               <ActionCard card={card} />
             </div>

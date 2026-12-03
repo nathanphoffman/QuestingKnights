@@ -1,18 +1,20 @@
 import { useRef, useState } from 'react'
 import { Alert, AppBar, Box, Button, CircularProgress, Toolbar, Typography } from '@mui/material'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { endGame, endTurn, errorMessage, fetchHand, logout, moveKnight, recover } from '../api/client'
+import { endGame, endTurn, fightMonster, errorMessage, fetchHand, logout, moveKnight, recover } from '../api/client'
 import type { GameState, MoveResult } from '../api/types'
 import { LOOT } from '../components/Loot/lootMeta'
 import { meKey, useMe } from '../auth/useMe'
 import DeckPiles from '../components/DeckPiles'
 import Hand from '../components/Hand'
+import MonsterCard from '../components/MonsterCard/MonsterCard'
 import Board from '../components/Path/Board'
 import PathMap from '../components/Path/PathMap'
 import PlayArea from '../components/PlayArea'
 import ResourcePool from '../components/ResourcePool'
 import { gameKey } from '../game/useGame'
 import { PHASE } from '../game/constants'
+import { fightTotal } from '../game/movePlay'
 import { useMoveTurn } from '../game/useMoveTurn'
 import { TABLE_BACKGROUND } from '../theme'
 
@@ -54,6 +56,15 @@ export default function TablePage({ game }: { game: GameState }) {
     onSuccess: finish,
   })
 
+  const fighting = useMutation({
+    mutationFn: (fightRequest: { phase: 'block' | 'attack'; slugs: string[] }) => fightMonster(fightRequest.phase, fightRequest.slugs),
+    onSuccess: (result: MoveResult) => {
+      const won = result.gained.length ? ` Collected ${result.gained.map((loot) => LOOT[loot].name).join(' and ')}.` : ''
+      setReport(`${result.report ?? ''}${won}`)
+      finish(result)
+    },
+  })
+
   const myself = game.players.find((player) => player.isMe)
   // The knight that has the turn, if it is mine.
   const myTurn = game.turn && game.turn.userId === game.myUserId ? { hero: game.turn.hero, phase: game.turn.phase } : undefined
@@ -64,10 +75,21 @@ export default function TablePage({ game }: { game: GameState }) {
     (hero, tile, slugs) => { setReport(undefined); move.mutate({ hero, tile, slugs }) },
     (slugs) => endMutation.mutate(slugs),
     (mode, slugs) => recovering.mutate({ mode, slugs }),
+    (phase, slugs) => fighting.mutate({ phase, slugs }),
   )
 
   // Remove wounds is only possible when there is a wound to remove, in the hand or the discard pile.
   const hasWounds = [...(hand.data?.cards ?? []), ...(hand.data?.discard ?? [])].some((card) => card.variant === 'wound')
+
+  const isFightPhase = turn.phase === PHASE.BLOCK || turn.phase === PHASE.ATTACK
+  const fightHint = () => {
+    if (!game.fight) return ''
+    const blocking = turn.phase === PHASE.BLOCK
+    const total = fightTotal(turn.played.map((playedCard) => playedCard.play), blocking ? game.fight.attackMods : game.fight.armourMods)
+    const target = blocking ? `Attack ${game.fight.attack}` : `Armour ${game.fight.armour}`
+
+    return `${report ?? ''} Your cards count as ${total} against ${game.fight.name}'s ${target}.`.trim()
+  }
 
   const heroName = (slug: string) => game.characters.find((hero) => hero.slug === slug)?.name ?? slug
   const whoseTurn = game.players.find((player) => player.userId === game.turn?.userId)?.userName
@@ -78,9 +100,11 @@ export default function TablePage({ game }: { game: GameState }) {
     move.isError ? errorMessage(move.error)
     : endMutation.isError ? errorMessage(endMutation.error)
     : recovering.isError ? errorMessage(recovering.error)
-    : move.isPending || endMutation.isPending || recovering.isPending ? 'Working...'
+    : fighting.isError ? errorMessage(fighting.error)
+    : move.isPending || endMutation.isPending || recovering.isPending || fighting.isPending ? 'Working...'
     : !game.turn ? 'Every knight has reached the end.'
     : !myTurn ? `Waiting for ${whoseTurn}'s ${heroName(game.turn.hero)} to ${game.turn.phase === PHASE.MOVE ? 'move' : 'finish their turn'}.`
+    : isFightPhase ? fightHint()
     : myTurn.phase === PHASE.RECOVER ? `${report ?? ''} Drag Recover cards into the bar, then Draw that many cards or Remove that many wounds. Or skip.`.trim()
     : myTurn.phase === PHASE.DISCARD ? `${report ?? ''} Drag any cards you want to discard into the bar, then end your turn.`.trim()
     : turn.pending && turn.pending.to > game.board.length ? `${heroName(turn.pending.hero)} goes to the end tile for free. Your deck is reshuffled.`
@@ -125,6 +149,7 @@ export default function TablePage({ game }: { game: GameState }) {
             Questing Knights
           </Typography>
           <Typography>{myHeroes}</Typography>
+          <Typography>Renown {myself?.renown ?? 0}</Typography>
           <Typography sx={{ opacity: 0.7 }}>Sir {user?.userName}</Typography>
           <Button color="primary" variant="outlined" onClick={() => endTheGame.mutate()} disabled={endTheGame.isPending}>
             End game
@@ -148,16 +173,22 @@ export default function TablePage({ game }: { game: GameState }) {
         Play Move Cards to Make a Move
       </Typography>
 
-      <Board
-        tiles={game.board}
-        players={game.players}
-        positions={turn.placed}
-        states={turn.states}
-        onPawnDrop={turn.dropPawn}
-        pendingHero={turn.pending?.hero}
-        turnHero={game.turn?.hero}
-        locked={!turn.unlocked}
-      />
+      {game.fight ? (
+        <Box sx={{ alignSelf: 'center', zoom: 0.6, my: 1 }}>
+          <MonsterCard card={game.fight} />
+        </Box>
+      ) : (
+        <Board
+          tiles={game.board}
+          players={game.players}
+          positions={turn.placed}
+          states={turn.states}
+          onPawnDrop={turn.dropPawn}
+          pendingHero={turn.pending?.hero}
+          turnHero={game.turn?.hero}
+          locked={!turn.unlocked}
+        />
+      )}
 
       {hand.data && (
         <PlayArea
@@ -165,19 +196,19 @@ export default function TablePage({ game }: { game: GameState }) {
           areaRef={playBar}
           hint={hint}
           mode={turn.phase}
-          confirmLabel={isWander ? 'Confirm Wander' : undefined}
+          confirmLabel={isWander ? 'Confirm Wander' : turn.phase === PHASE.BLOCK ? 'Block' : turn.phase === PHASE.ATTACK ? (turn.played.length ? 'Attack' : 'Flee') : undefined}
           warn={isWander}
           wandering={turn.wandering}
           onToggleWander={myTurn?.phase === PHASE.MOVE ? turn.toggleWander : undefined}
           wanderDisabled={turn.played.length > 0 || move.isPending}
-          confirmEnabled={turn.phase === PHASE.DISCARD ? !endMutation.isPending : turn.pendingReady && !move.isPending}
+          confirmEnabled={isFightPhase ? !!myTurn && !fighting.isPending : turn.phase === PHASE.DISCARD ? !endMutation.isPending : turn.pendingReady && !move.isPending}
           busy={recovering.isPending}
           canRemoveWounds={hasWounds}
           onDraw={() => turn.spendRecover('draw')}
           onRemoveWounds={() => turn.spendRecover('wounds')}
           onSkip={turn.skipRecover}
           onTakeBack={turn.takeBack}
-          onConfirm={turn.phase === PHASE.DISCARD ? turn.endTurn : turn.confirmMove}
+          onConfirm={isFightPhase ? turn.fight : turn.phase === PHASE.DISCARD ? turn.endTurn : turn.confirmMove}
         />
       )}
 

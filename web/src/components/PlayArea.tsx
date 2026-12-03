@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import type { ActionCardData } from '../api/types'
+import { cardKey } from '../game/cardKey'
 import { PHASE } from '../game/constants'
 import { sumOf, type MovePlay } from '../game/movePlay'
 import ActionCard from './ActionCard/ActionCard'
@@ -52,11 +53,13 @@ const STICKY_FOLLOW = 0.4 // how much of the pointer's movement a card follows w
 /** How far a card follows the pointer: sluggishly at first (sticky), then 1:1 once it is free. */
 const stick = (distance: number) => (distance < STICKY ? distance * STICKY_FOLLOW : distance - (STICKY - STICKY * STICKY_FOLLOW))
 
-type Mode = 'move' | 'recover' | 'discard'
+type Mode = 'move' | 'block' | 'attack' | 'recover' | 'discard'
 
 /** What the bar shows in each phase: the counter's icon and label, and what to say when it is empty. */
 const MODE_LOOK: Record<Mode, { icon: string; label: string; empty: string }> = {
   [PHASE.MOVE]: { icon: '#a-boot', label: 'Move', empty: 'Drag a card up from your hand to play it for Move' },
+  [PHASE.BLOCK]: { icon: '#a-block', label: 'Block', empty: 'Drag cards up to Block, or confirm with none' },
+  [PHASE.ATTACK]: { icon: '#a-attack', label: 'Attack', empty: 'Drag cards up to Attack, or confirm with none to flee' },
   [PHASE.RECOVER]: { icon: '#a-recover', label: 'Recover', empty: 'Drag Recover cards up from your hand, or skip' },
   [PHASE.DISCARD]: { icon: '#a-scar', label: 'Discard', empty: 'Drag any cards you want to discard up from your hand' },
 }
@@ -65,7 +68,8 @@ const MODE_LOOK: Record<Mode, { icon: string; label: string; empty: string }> = 
 function cardTitle(mode: Mode, card: ActionCardData, play: MovePlay): string {
   if (mode === PHASE.DISCARD) return `${card.name}: to be discarded. Click it, or drag it out of the bar, to keep it`
 
-  const worth = mode === PHASE.RECOVER ? `Recover ${play.value}` : `Move ${play.value}${play.sideways ? ' (sideways)' : ''}`
+  const worth = mode === PHASE.BLOCK || mode === PHASE.ATTACK ? `${MODE_LOOK[mode].label} ${play.value} ${play.element}`
+    : mode === PHASE.RECOVER ? `Recover ${play.value}` : `Move ${play.value}${play.sideways ? ' (sideways)' : ''}`
 
   return `${card.name}: ${worth}. Click it, or drag it out of the bar, to take it back`
 }
@@ -75,6 +79,8 @@ function cardBadge(mode: Mode, play: MovePlay): string {
   if (mode === PHASE.DISCARD) return 'discard'
 
   if (mode === PHASE.RECOVER) return `Recover ${play.value}`
+
+  if (mode === PHASE.BLOCK || mode === PHASE.ATTACK) return `+${play.value} ${play.element}`
 
   return `+${play.value}${play.sideways ? ' sideways' : ''}`
 }
@@ -127,7 +133,7 @@ function PlayedCardView({ played, area, mode, onTakeBack }: { played: PlayedCard
 
     if (!inside) {
       setFloat(null)
-      onTakeBack(card.slug)
+      onTakeBack(cardKey(card))
 
       return
     }
@@ -160,7 +166,7 @@ function PlayedCardView({ played, area, mode, onTakeBack }: { played: PlayedCard
             return
           }
 
-          onTakeBack(card.slug)
+          onTakeBack(cardKey(card))
         }}
 
         aria-label={`Take back ${card.name}`}
@@ -212,7 +218,7 @@ export default function PlayArea({ played, areaRef, confirmEnabled, mode = PHASE
         )}
 
         {played.map((playedCard) => (
-          <PlayedCardView key={playedCard.card.slug} played={playedCard} area={area} mode={mode} onTakeBack={onTakeBack} />
+          <PlayedCardView key={cardKey(playedCard.card)} played={playedCard} area={area} mode={mode} onTakeBack={onTakeBack} />
         ))}
 
       </div>

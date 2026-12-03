@@ -93,6 +93,36 @@ public class GameController(GameService game, UserManager<AppUser> users, IHubCo
         return Ok(new MoveResult(await game.GetStateAsync(UserId, cancellationToken), await game.GetHandStateAsync(UserId, cancellationToken), []));
     }
 
+    public record FightRequest(string[] Slugs);
+
+    /// <summary>Fight, first half: the cards played to Block (none is fine).</summary>
+    [HttpPost("block")]
+    public Task<ActionResult<MoveResult>> Block(FightRequest request, CancellationToken cancellationToken) =>
+        Fight(() => game.BlockAsync(UserId, request.Slugs ?? [], cancellationToken), cancellationToken);
+
+    /// <summary>Fight, second half: the cards played to Attack (none means flee).</summary>
+    [HttpPost("attack")]
+    public Task<ActionResult<MoveResult>> Attack(FightRequest request, CancellationToken cancellationToken) =>
+        Fight(() => game.AttackAsync(UserId, request.Slugs ?? [], cancellationToken), cancellationToken);
+
+    private async Task<ActionResult<MoveResult>> Fight(Func<Task<FightResult>> action, CancellationToken cancellationToken)
+    {
+        FightResult result;
+
+        try
+        {
+            result = await action();
+        }
+        catch (GameRuleException ruleBroken)
+        {
+            return Conflict(new { message = ruleBroken.Message });
+        }
+
+        await hubContext.Clients.All.SendAsync(GameChangedEvent, cancellationToken: cancellationToken);
+
+        return Ok(new MoveResult(await game.GetStateAsync(UserId, cancellationToken), await game.GetHandStateAsync(UserId, cancellationToken), result.Gained, result.Report));
+    }
+
     public record EndTurnRequest(string[] Discard);
 
     /// <summary>End my turn: discard the cards listed (none is fine), then my hand is drawn back up to 5.</summary>

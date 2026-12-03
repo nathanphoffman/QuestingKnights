@@ -135,6 +135,22 @@ There are no Inns.
 
 Fewer fights early lets players reach the end with fewer wounds, but with less Loot and Renown from monsters. That trade-off is intended.
 
+## Combat (draft, not built)
+- Attack and Block have an element: Physical, Fire or Ice.
+- A monster's Armour and Attack can carry **multipliers** by element, shown as ×2 or ÷2 (never + or -). They apply to what **you** use: ×2 means your points of that element count double, ÷2 means they count half. An element not shown counts as normal.
+  - Armour multipliers apply to your Attack; Attack multipliers apply to your Block.
+- **Combos:** each element is multiplied on its own, then added up. Multipliers are ratios, so mixed damage is easy to split. Against ×2 Ice, 2 Ice + 8 Physical = 4 + 8 = 12.
+- **The Red Dragon** (a fire creature): Armour ÷2 Fire, ×2 Ice. Attack ÷2 Fire, ×2 Ice.
+- Halves round down (each element is added up first, then multiplied).
+- A card played sideways is 1 Physical Attack or Block.
+
+### A fight (built)
+1. A **paid** move onto a Citizens, Hollows or Beasts tile draws 1 random monster from that deck. A wander does not fight.
+2. **Block:** play cards. If Block is less than the monster's Attack, take 1 wound into your hand (Brutal: 2). Swift attacks twice, so each attack needs blocking.
+3. **Attack:** if Attack reaches the Armour you win its Renown and that many random Loot. Otherwise you flee and lose Renown.
+
+Then the turn goes on to Recover. Not built: Relics, powered play, the end tile's Fight monsters deed.
+
 ## Hand and deck
 - Hand size: 5.
 - **Discard and redraw:** at the end of your turn you may discard any cards you like, then you draw back up to 5. If you somehow have more than 5 (for example after a Recover draw) you simply don't draw. The deck never reshuffles on its own, so once it runs out your hand gets smaller until a reshuffle (the end tile, the Rest Great Deed or Press On).

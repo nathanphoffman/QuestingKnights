@@ -12,6 +12,9 @@ public class CardEffect
 {
     public ActionType Type { get; set; }
     public int Value { get; set; }
+
+    /// <summary>Only matters for Attack and Block.</summary>
+    public ElementType Element { get; set; }
 }
 
 public class ActionCard

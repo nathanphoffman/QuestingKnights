@@ -66,3 +66,7 @@ export const endTurn = (discard: string[]) => http.post<MoveResult>('/game/end-t
 /** Recover: play Recover cards to draw that many cards or remove that many wounds, or skip with no cards. */
 export const recover = (slugs: string[], mode: 'draw' | 'wounds' | 'skip') =>
   http.post<MoveResult>('/game/recover', { slugs, mode }).then((response) => response.data)
+
+/** One half of a fight: the cards played to Block or to Attack (none is fine). */
+export const fightMonster = (phase: 'block' | 'attack', slugs: string[]) =>
+  http.post<MoveResult>(`/game/${phase}`, { slugs }).then((response) => response.data)

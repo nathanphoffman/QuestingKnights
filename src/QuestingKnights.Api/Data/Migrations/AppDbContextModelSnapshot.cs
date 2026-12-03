@@ -342,6 +342,9 @@ namespace QuestingKnights.Api.Data.Migrations
                     b.Property<DateTime>("CreatedUtc")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("FightMonster")
+                        .HasColumnType("text");
+
                     b.Property<bool?>("IsActive")
                         .HasColumnType("boolean");
 
@@ -404,6 +407,9 @@ namespace QuestingKnights.Api.Data.Migrations
                         .IsRequired()
                         .HasColumnType("integer[]");
 
+                    b.Property<int>("Renown")
+                        .HasColumnType("integer");
+
                     b.Property<string>("UserId")
                         .IsRequired()
                         .HasColumnType("text");
@@ -434,6 +440,9 @@ namespace QuestingKnights.Api.Data.Migrations
                         .HasColumnType("text");
 
                     b.Property<int>("Attack")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Deck")
                         .HasColumnType("integer");
 
                     b.Property<string>("Flavour")
@@ -533,6 +542,8 @@ namespace QuestingKnights.Api.Data.Migrations
 
                             b1.Property<int>("__synthesizedOrdinal")
                                 .ValueGeneratedOnAdd();
+
+                            b1.Property<int>("Element");
 
                             b1.Property<int>("Type");
 

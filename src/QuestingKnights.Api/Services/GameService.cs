@@ -10,7 +10,7 @@ public class GameRuleException(string message) : Exception(message);
 /// <summary>Positions are by hero (0 is the start tile). Resources are by Loot name, e.g. "camlann".</summary>
 public record PlayerState(
     string UserId, string UserName, bool IsMe, int Seat, string[] Heroes, bool Ready,
-    IReadOnlyDictionary<string, int> Positions, IReadOnlyDictionary<string, int> Resources);
+    IReadOnlyDictionary<string, int> Positions, IReadOnlyDictionary<string, int> Resources, int Renown);
 public record CharacterState(string Slug, string Name, string Gender, string Epithet, string Focus, string? TakenBy);
 public record BiomeState(string Key, string Name, string Tier, string Primary, string Secondary);
 
@@ -21,13 +21,16 @@ public record PathTileState(BiomeState From, BiomeState To);
 public record BoardTileState(BiomeState Biome, string Content, int Cost, string? Token);
 public record GameState(
     Guid Id, string Status, bool Joined, string MyUserId, int MaxPlayers, bool CanStart,
-    PlayerState[] Players, CharacterState[] Characters, PathTileState[] Path, BoardTileState[] Board, TurnState? Turn);
+    PlayerState[] Players, CharacterState[] Characters, PathTileState[] Path, BoardTileState[] Board, TurnState? Turn, MonsterCard? Fight);
 
-/// <summary>Whose knight has the turn and what phase it is in ("move", "recover" or "discard"). Null until the game starts, or once every knight has reached the end.</summary>
+/// <summary>Whose knight has the turn and what phase it is in ("move", "block", "attack", "recover" or "discard"). Null until the game starts, or once every knight has reached the end.</summary>
 public record TurnState(string UserId, string Hero, string Phase);
 
 /// <summary>What a confirmed move did: the new game and hand, and the Loot the knight collected on landing.</summary>
-public record MoveResult(GameState Game, HandState Hand, string[] Gained);
+public record MoveResult(GameState Game, HandState Hand, string[] Gained, string? Report = null);
+
+/// <summary>What a Block or Attack did, in words, and the Loot it won.</summary>
+public record FightResult(string Report, string[] Gained);
 
 /// <summary>A player's cards: the hand, how many are left to draw, and the discard pile (oldest first).</summary>
 public record HandState(IReadOnlyList<ActionCard> Cards, int DrawCount, IReadOnlyList<ActionCard> Discard);
@@ -92,7 +95,16 @@ public class GameService(AppDbContext database)
     }
 
     public async Task<GameState> GetStateAsync(string userId, CancellationToken cancellationToken = default) =>
-        ToState(await GetOrCreateCurrentAsync(cancellationToken), userId);
+        await ToStateWithFightAsync(await GetOrCreateCurrentAsync(cancellationToken), userId, cancellationToken);
+
+    private async Task<GameState> ToStateWithFightAsync(Game game, string userId, CancellationToken cancellationToken)
+    {
+        var monster = game.FightMonster is null
+            ? null
+            : await database.MonsterCards.AsNoTracking().FirstOrDefaultAsync(card => card.Slug == game.FightMonster, cancellationToken);
+
+        return ToState(game, userId) with { Fight = monster };
+    }
 
     public async Task JoinAsync(string userId, CancellationToken cancellationToken = default)
     {
@@ -175,6 +187,7 @@ public class GameService(AppDbContext database)
             player.DrawPileSlugs = deck.Skip(HandDealer.StartingHandSize).ToList();
             player.DiscardSlugs = [];
             player.Loot = new int[LootRules.KindCount];
+            player.Renown = 0;
         }
 
         game.RouteBiomes = PathGenerator.Roll(Random.Shared);
@@ -256,7 +269,8 @@ public class GameService(AppDbContext database)
     /// <item>The end tile: free from anywhere. The action there is a full reshuffle: hand, discard pile and deck are shuffled
     /// together and a new hand of 5 is drawn. Any number of knights can be there.</item>
     /// </list>
-    /// Then the turn waits in the Recover phase until <see cref="RecoverAsync"/>. Returns the Loot kept (over 5 is lost).
+    /// A paid move onto a fight tile draws a monster and the turn goes to <see cref="BlockAsync"/> instead.
+    /// Otherwise the turn waits in the Recover phase until <see cref="RecoverAsync"/>. Returns the Loot kept (over 5 is lost).
     /// </summary>
     public async Task<string[]> MoveAsync(string userId, string hero, int tile, IReadOnlyList<string> slugs, CancellationToken cancellationToken = default)
     {
@@ -278,6 +292,7 @@ public class GameService(AppDbContext database)
         if (tile <= knight.Position) throw new GameRuleException("Knights only move forward.");
 
         var kept = new List<string>();
+        MonsterCard? monster = null;
 
         if (tile == endTile)
         {
@@ -296,10 +311,8 @@ public class GameService(AppDbContext database)
 
             if (slugs.Count > 0)
             {
-                var played = await database.ActionCards.AsNoTracking().Where(card => slugs.Contains(card.Slug)).ToListAsync(cancellationToken);
-
-                if (played.Count != slugs.Count) throw new GameRuleException(NotInHandMessage);
                 RequireInHand(myPlayer, slugs);
+                var played = await CardsAsync(slugs, cancellationToken);
                 var cost = tile - knight.Position - 1 + MoveCosts.For(biome, landed.Content);
                 var available = played.Sum(MoveRules.ValueOf);
 
@@ -308,6 +321,7 @@ public class GameService(AppDbContext database)
                 Discard(myPlayer, slugs); // Move: pay with the cards.
 
                 if (LootRules.FromTile(biome, landed.Content) is { } ownLoot) gains.Add(ownLoot); // Action: the tile's own resource first
+                monster = await DrawMonsterAsync(landed.Content, cancellationToken);
             }
 
             var token = tile <= game.BoardTokens.Count ? game.BoardTokens[tile - 1] : "";
@@ -327,11 +341,82 @@ public class GameService(AppDbContext database)
         }
 
         knight.Arrival = game.Players.SelectMany(player => player.Picks).Max(pick => pick.Arrival) + 1;
-        game.TurnPhase = TurnPhase.Recover;
+        game.TurnPhase = monster is null ? TurnPhase.Recover : TurnPhase.Block;
+        game.FightMonster = monster?.Slug;
         game.TurnKnight = hero;
         await database.SaveChangesAsync(cancellationToken);
 
         return [.. kept];
+    }
+
+    /// <summary>A random monster from the deck a fight tile names, or null if the tile is not a fight.</summary>
+    private async Task<MonsterCard?> DrawMonsterAsync(string content, CancellationToken cancellationToken)
+    {
+        if (!Enum.GetValues<MonsterDeck>().Any(deck => deck.ToString().Equals(content, StringComparison.OrdinalIgnoreCase))) return null;
+        var wanted = Enum.Parse<MonsterDeck>(content, ignoreCase: true);
+        var monsters = await database.MonsterCards.AsNoTracking().Where(card => card.Deck == wanted).ToListAsync(cancellationToken);
+
+        return monsters.Count == 0 ? null : monsters[Random.Shared.Next(monsters.Count)];
+    }
+
+    /// <summary>The first half of a fight: play cards to Block (none is fine). Attacks that get through add wounds to the hand.</summary>
+    public async Task<FightResult> BlockAsync(string userId, IReadOnlyList<string> slugs, CancellationToken cancellationToken = default)
+    {
+        var (game, myPlayer, monster, played) = await RequireFightAsync(userId, TurnPhase.Block, slugs, cancellationToken);
+        var block = FightRules.Total(played, ActionType.Block, monster.AttackMods);
+        var wounds = FightRules.Wounds(monster, block);
+
+        if (slugs.Count > 0) Discard(myPlayer, slugs);
+        myPlayer.HandCardSlugs = [.. myPlayer.HandCardSlugs, .. Enumerable.Repeat(ActionCard.WoundSlug, wounds)];
+        game.TurnPhase = TurnPhase.Attack;
+        await database.SaveChangesAsync(cancellationToken);
+
+        return new FightResult($"You blocked {block} of {monster.Name}'s Attack {monster.Attack} and took {wounds} wound(s).", []);
+    }
+
+    /// <summary>The second half of a fight: reaching the Armour wins Renown and random Loot; falling short means fleeing and losing Renown.</summary>
+    public async Task<FightResult> AttackAsync(string userId, IReadOnlyList<string> slugs, CancellationToken cancellationToken = default)
+    {
+        var (game, myPlayer, monster, played) = await RequireFightAsync(userId, TurnPhase.Attack, slugs, cancellationToken);
+        var attack = FightRules.Total(played, ActionType.Attack, monster.ArmourMods);
+        var gained = Array.Empty<string>();
+        string report;
+
+        if (slugs.Count > 0) Discard(myPlayer, slugs);
+
+        if (attack >= monster.Armour)
+        {
+            var (loot, taken) = LootRules.Add(myPlayer.Loot, PathGenerator.RollTokens(monster.Loot, Random.Shared));
+            myPlayer.Loot = loot;
+            myPlayer.Renown += monster.Renown;
+            gained = [.. taken];
+            report = $"You defeated {monster.Name} and won {monster.Renown} Renown.";
+        }
+        else
+        {
+            myPlayer.Renown -= monster.FleeRenownLoss;
+            report = $"Attack {attack} did not beat Armour {monster.Armour}. You fled and lost {monster.FleeRenownLoss} Renown.";
+        }
+
+        game.FightMonster = null;
+        game.TurnPhase = TurnPhase.Recover;
+        await database.SaveChangesAsync(cancellationToken);
+
+        return new FightResult(report, gained);
+    }
+
+    private async Task<(Game Game, GamePlayer MyPlayer, MonsterCard Monster, List<ActionCard> Played)> RequireFightAsync(
+        string userId, TurnPhase phase, IReadOnlyList<string> slugs, CancellationToken cancellationToken)
+    {
+        var (game, myPlayer) = await RequireRunningAsync(userId, cancellationToken);
+
+        if (game.TurnPhase != phase || myPlayer.Picks.All(pick => pick.CharacterSlug != game.TurnKnight))
+            throw new GameRuleException($"It is not time to {phase.ToString().ToLowerInvariant()}.");
+        RequireInHand(myPlayer, slugs);
+        var monster = await database.MonsterCards.AsNoTracking().FirstAsync(card => card.Slug == game.FightMonster, cancellationToken);
+        var played = await CardsAsync(slugs, cancellationToken);
+
+        return (game, myPlayer, monster, played);
     }
 
     /// <summary>Why a player can't move this knight: it is their other knight's turn, or someone else's.</summary>
@@ -382,7 +467,7 @@ public class GameService(AppDbContext database)
 
         if (slugs.Count == 0) throw new GameRuleException("Play at least one Recover card.");
         RequireInHand(myPlayer, slugs);
-        var played = await database.ActionCards.AsNoTracking().Where(card => slugs.Contains(card.Slug)).ToListAsync(cancellationToken);
+        var played = await CardsAsync(slugs, cancellationToken);
 
         if (!played.All(IsRecoverCard)) throw new GameRuleException("Only Recover cards can be played to recover.");
 
@@ -501,20 +586,25 @@ public class GameService(AppDbContext database)
         return (game, myPlayer);
     }
 
-    /// <summary>Throws unless every card is in the hand, once each.</summary>
+    /// <summary>The card for each slug listed, so two wounds count twice.</summary>
+    private async Task<List<ActionCard>> CardsAsync(IReadOnlyList<string> slugs, CancellationToken cancellationToken) =>
+        InOrder(slugs, await database.ActionCards.AsNoTracking().Where(card => slugs.Contains(card.Slug)).ToListAsync(cancellationToken));
+
+    /// <summary>Throws unless the hand holds every card listed, as many copies as are listed.</summary>
     private static void RequireInHand(GamePlayer myPlayer, IReadOnlyList<string> slugs)
     {
-        if (slugs.Distinct().Count() != slugs.Count || slugs.Any(slug => !myPlayer.HandCardSlugs.Contains(slug)))
+        if (slugs.GroupBy(slug => slug).Any(group => myPlayer.HandCardSlugs.Count(held => held == group.Key) < group.Count()))
 
             throw new GameRuleException(NotInHandMessage);
     }
 
-    /// <summary>Moves the cards from the hand to the discard pile. They must all be in the hand, once each.</summary>
+    /// <summary>Moves the cards from the hand to the discard pile. They must all be in the hand.</summary>
     private static void Discard(GamePlayer myPlayer, IReadOnlyList<string> slugs)
     {
         if (slugs.Count == 0) throw new GameRuleException("Pick at least one card.");
         RequireInHand(myPlayer, slugs);
-        myPlayer.HandCardSlugs = myPlayer.HandCardSlugs.Where(slug => !slugs.Contains(slug)).ToList();
+        foreach (var group in slugs.GroupBy(slug => slug))
+            myPlayer.HandCardSlugs = RemoveFirst(myPlayer.HandCardSlugs, group.Key, group.Count());
         myPlayer.DiscardSlugs = [.. myPlayer.DiscardSlugs, .. slugs];
     }
 
@@ -584,7 +674,8 @@ public class GameService(AppDbContext database)
             ToCharacterStates(players),
             ToPath(game.RouteBiomes),
             ToBoard(game.BoardBiomes, game.BoardTokens),
-            ToTurn(game));
+            ToTurn(game),
+            null);
     }
 
     private static PlayerState[] ToPlayerStates(List<GamePlayer> players, string userId) =>
@@ -593,7 +684,8 @@ public class GameService(AppDbContext database)
             player.Picks.OrderBy(pick => pick.PickedUtc).Select(pick => pick.CharacterSlug).ToArray(),
             player.Picks.Count == HeroesPerPlayer,
             player.Picks.ToDictionary(pick => pick.CharacterSlug, pick => pick.Position),
-            LootByName(player.Loot))).ToArray();
+            LootByName(player.Loot),
+            player.Renown)).ToArray();
 
     /// <summary>Every hero, with the user that chose it (if anyone has).</summary>
     private static CharacterState[] ToCharacterStates(List<GamePlayer> players)

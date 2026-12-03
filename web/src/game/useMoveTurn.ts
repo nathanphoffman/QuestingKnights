@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { ActionCardData, BoardTileData } from '../api/types'
 import type { PlayedCard } from '../components/PlayArea'
+import { cardKey, withCardKeys } from './cardKey'
 import { PHASE } from './constants'
 import { playFor, sumOf } from './movePlay'
 import { moveCost, TILE, tileStates, type TileState } from './movement'
@@ -8,7 +9,7 @@ import { moveCost, TILE, tileStates, type TileState } from './movement'
 /** My turn: which knight has it, and where it is. Undefined when it is someone else's turn. */
 export interface MyTurn {
   hero: string
-  phase: 'move' | 'recover' | 'discard'
+  phase: 'move' | 'block' | 'attack' | 'recover' | 'discard'
 }
 
 /**
@@ -41,6 +42,8 @@ export function useMoveTurn(
   onEndTurn: (slugs: string[]) => void,
   /** Recover was spent (or skipped) with these cards. The page sends it to the server. */
   onRecover: (mode: 'draw' | 'wounds' | 'skip', slugs: string[]) => void = () => {},
+  /** The Block or Attack was confirmed with these cards (none is fine). */
+  onFight: (phase: 'block' | 'attack', slugs: string[]) => void = () => {},
 ) {
   const [played, setPlayed] = useState<PlayedCard[]>([])
   const [pending, setPending] = useState<{ hero: string; to: number } | null>(null)
@@ -48,7 +51,7 @@ export function useMoveTurn(
 
   const phase = myTurn?.phase ?? PHASE.MOVE
   const endTile = board.length + 1
-  const inHand = (hand ?? []).filter((handCard) => !played.some((playedCard) => playedCard.card.slug === handCard.slug))
+  const inHand = withCardKeys(hand ?? []).filter((handCard) => !played.some((playedCard) => cardKey(playedCard.card) === cardKey(handCard)))
   const barTotal = sumOf(played.map((playedCard) => playedCard.play.value))
   const recoverPoints = phase === PHASE.RECOVER ? barTotal : 0
   const moveAvailable = phase === PHASE.MOVE ? barTotal : 0
@@ -80,8 +83,8 @@ export function useMoveTurn(
 
   const pendingReady = pending !== null && stateOf(pending.to) !== TILE.NONE
 
-  const playCard = (slug: string) => {
-    const card = inHand.find((handCard) => handCard.slug === slug)
+  const playCard = (key: string) => {
+    const card = inHand.find((handCard) => cardKey(handCard) === key)
 
     if (!card) return
     setPending(null)
@@ -92,9 +95,9 @@ export function useMoveTurn(
     setPlayed((current) => [...current, { card, play: playFor(card, phase) }])
   }
 
-  const takeBack = (slug: string) => {
+  const takeBack = (key: string) => {
     setPending(null)
-    setPlayed((current) => current.filter((playedCard) => playedCard.card.slug !== slug))
+    setPlayed((current) => current.filter((playedCard) => cardKey(playedCard.card) !== key))
   }
 
   /** One of my knights was dropped on a tile. Returns true (keep it there) only if that tile is open to it. */
@@ -117,6 +120,10 @@ export function useMoveTurn(
 
   const skipRecover = () => onRecover('skip', [])
 
+  const fight = () => {
+    if (phase === PHASE.BLOCK || phase === PHASE.ATTACK) onFight(phase, played.map((playedCard) => playedCard.card.slug))
+  }
+
   /** End the turn, discarding the cards in the bar. */
   const endTurn = () => onEndTurn(played.map((playedCard) => playedCard.card.slug))
 
@@ -134,6 +141,6 @@ export function useMoveTurn(
     /** Where the placed knight is shown, if there is one. Everyone else's position comes from the server. */
     placed: pending ? { [pending.hero]: pending.to } : undefined,
     recoverPoints,
-    playCard, takeBack, dropPawn, toggleWander, confirmMove, spendRecover, skipRecover, endTurn, clear,
+    playCard, takeBack, dropPawn, toggleWander, confirmMove, spendRecover, skipRecover, endTurn, fight, clear,
   }
 }

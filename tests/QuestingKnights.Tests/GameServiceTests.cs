@@ -439,6 +439,38 @@ public class GameServiceTests(PostgresFixture postgres) : IClassFixture<Postgres
     }
 
     [Fact]
+    public async Task A_paid_move_onto_a_fight_tile_starts_a_fight_that_is_blocked_then_attacked()
+    {
+        var (service, database, users) = await RiggedGameAsync(FiveCards);
+        var game = await service.GetOrCreateCurrentAsync();
+        game.BoardBiomes = ["road:citizens", .. game.BoardBiomes.Skip(1)];
+        await database.SaveChangesAsync();
+
+        await service.MoveAsync(users[0], "arthur", 1, ["forest-road"]);
+        var fighting = await service.GetStateAsync(users[0]);
+        Assert.Equal("block", fighting.Turn!.Phase);
+        Assert.Equal(MonsterDeck.Citizens, fighting.Fight!.Deck);
+
+        await service.BlockAsync(users[0], []); // nothing blocked
+        Assert.Contains(await service.GetHandAsync(users[0]), card => card.Slug == ActionCard.WoundSlug);
+
+        await service.AttackAsync(users[0], []); // flee
+        var after = await service.GetStateAsync(users[0]);
+        Assert.Equal("recover", after.Turn!.Phase);
+        Assert.Null(after.Fight);
+        Assert.True(Me(after, users[0]).Renown < 0);
+    }
+
+    [Fact]
+    public void Each_element_is_multiplied_then_added()
+    {
+        static ActionCard Attack(int value, ElementType element) => new() { Effects = [new() { Type = ActionType.Attack, Value = value, Element = element }] };
+        List<StatModifier> mods = [new() { Type = ElementType.Ice, Value = 2 }, new() { Type = ElementType.Fire, Value = -2 }];
+
+        Assert.Equal(13, FightRules.Total([Attack(2, ElementType.Ice), Attack(8, ElementType.Physical), Attack(3, ElementType.Fire)], ActionType.Attack, mods));
+    }
+
+    [Fact]
     public async Task A_knight_only_moves_forward_and_only_one_of_my_knights_can_be_moved()
     {
         var (service, _, users) = await RiggedGameAsync(FiveCards);

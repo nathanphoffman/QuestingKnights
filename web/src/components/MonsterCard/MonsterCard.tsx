@@ -1,6 +1,7 @@
 import { useId, type ReactNode } from 'react'
 import type { ElementType, MonsterCardData, StatModifier } from '../../api/types'
 import { ART } from './art'
+import DeckIcon from '../Sites/DeckIcon'
 import Glyph from './Glyph'
 import type { GlyphName } from './GlyphSprite'
 import './monsterCard.css'
@@ -8,7 +9,8 @@ import './monsterCard.css'
 const ELEMENT_GLYPH: Record<ElementType, GlyphName> = { physical: 'fist', fire: 'flame', ice: 'ice' }
 const ELEMENT_LABEL: Record<ElementType, string> = { physical: 'Physical', fire: 'Fire', ice: 'Ice' }
 
-const signed = (value: number) => (value < 0 ? `−${Math.abs(value)}` : `+${value}`)
+/** A modifier of 2 reads ×2, and -2 reads ÷2. */
+const multiplier = (value: number) => (value < 0 ? `÷${Math.abs(value)}` : `×${value}`)
 
 function Roundel(props: {
   kind: string
@@ -30,7 +32,7 @@ function Roundel(props: {
   )
 }
 
-function Mods({ mods, prefix }: { mods: StatModifier[]; prefix: string }) {
+function Mods({ mods, against }: { mods: StatModifier[]; against: string }) {
   if (mods.length === 0) return null
 
   return (
@@ -39,9 +41,9 @@ function Mods({ mods, prefix }: { mods: StatModifier[]; prefix: string }) {
         <div
           key={modifier.type}
           className={`gq-mod ${modifier.type}`}
-          title={`${signed(modifier.value)} ${prefix}against ${ELEMENT_LABEL[modifier.type]}`}
+          title={`${multiplier(modifier.value)} ${ELEMENT_LABEL[modifier.type]} ${against}`}
         >
-          {signed(modifier.value)}
+          {multiplier(modifier.value)}
           <Glyph name={ELEMENT_GLYPH[modifier.type]} />
         </div>
       ))}
@@ -85,7 +87,7 @@ export default function MonsterCard({ card }: { card: MonsterCardData }) {
             value={card.armour}
             label="Armour"
             title={`Armour ${card.armour}`}
-            mods={<Mods mods={card.armourMods} prefix="Armour " />}
+            mods={<Mods mods={card.armourMods} against="against its Armour" />}
           />
           <Roundel
             kind="attack"
@@ -93,7 +95,7 @@ export default function MonsterCard({ card }: { card: MonsterCardData }) {
             value={card.attack}
             label="Attack"
             title={`Attack ${card.attack}`}
-            mods={<Mods mods={card.attackMods} prefix="" />}
+            mods={<Mods mods={card.attackMods} against="when blocking its Attack" />}
           />
           <div className="gq-gap" aria-hidden="true" />
           <Roundel kind="renown" glyph="renown" value={card.renown} label="Renown" title={`Renown ${card.renown}`} />
@@ -102,7 +104,7 @@ export default function MonsterCard({ card }: { card: MonsterCardData }) {
         </div>
 
         <div className="gq-art">
-          {CardArt && <CardArt uid={uniqueId} />}
+          {CardArt ? <CardArt uid={uniqueId} /> : card.deck && <DeckIcon deck={card.deck} />}
           <span className="gq-site">Site: {card.site}</span>
         </div>
 

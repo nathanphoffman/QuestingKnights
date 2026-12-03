@@ -1,5 +1,6 @@
 import { useEffect, useState, type CSSProperties, type PointerEvent, type RefObject } from 'react'
 import type { ActionCardData } from '../api/types'
+import { cardKey } from '../game/cardKey'
 import ActionCard from './ActionCard/ActionCard'
 import SpreadView from './SpreadView'
 import './hand.css'
@@ -31,7 +32,7 @@ const clamp = (value: number, lowest: number, highest: number) => Math.min(highe
  * Without a drop zone, dragging it high above the hand plays it; without `onPlay` it just returns to where it was.
  */
 export default function Hand({ cards, onPlay, dropZone }: { cards: ActionCardData[]; onPlay?: (slug: string) => void; dropZone?: RefObject<HTMLElement | null> }) {
-  const [savedOrder, setSavedOrder] = useState<string[]>(() => cards.map((card) => card.slug))
+  const [savedOrder, setSavedOrder] = useState<string[]>(() => cards.map(cardKey))
   const [drag, setDrag] = useState<Drag | null>(null)
   // Holding Shift shows the whole hand full-screen until it is released.
   const [shiftHeld, setShiftHeld] = useState(false)
@@ -56,8 +57,8 @@ export default function Hand({ cards, onPlay, dropZone }: { cards: ActionCardDat
   const [settled, setSettled] = useState<string | null>(null)
 
   // Keep the saved order, but drop cards that left the hand and append new ones.
-  const known = new Set(cards.map((card) => card.slug))
-  const order = [...savedOrder.filter((slug) => known.has(slug)), ...cards.map((card) => card.slug).filter((slug) => !savedOrder.includes(slug))]
+  const known = new Set(cards.map(cardKey))
+  const order = [...savedOrder.filter((slug) => known.has(slug)), ...cards.map(cardKey).filter((slug) => !savedOrder.includes(slug))]
   const count = order.length
   const middle = (count - 1) / 2
 
@@ -119,11 +120,11 @@ export default function Hand({ cards, onPlay, dropZone }: { cards: ActionCardDat
 
   return (
     <div className="hand" aria-label="Your hand">
-      {shiftHeld && <SpreadView cards={order.map((slug) => cards.find((card) => card.slug === slug)!)} />}
+      {shiftHeld && <SpreadView cards={order.map((slug) => cards.find((card) => cardKey(card) === slug)!)} />}
       <div className="hand-row" style={{ width: count * SLOT_W }}>
         {cards.map((card) => {
-          const slotIndex = slots.indexOf(card.slug)
-          const isDragging = !!drag?.active && drag.slug === card.slug
+          const slotIndex = slots.indexOf(cardKey(card))
+          const isDragging = !!drag?.active && drag.slug === cardKey(card)
           const offset = slotIndex - middle
           // The dragged card keeps its starting spot and follows the pointer; the others slide to their slots.
           const left = (isDragging ? drag.originIndex : slotIndex) * SLOT_W
@@ -139,14 +140,14 @@ export default function Hand({ cards, onPlay, dropZone }: { cards: ActionCardDat
 
           return (
             <div
-              key={card.slug}
-              className={['hand-card', isDragging && 'is-dragging', settled === card.slug && 'is-settled'].filter(Boolean).join(' ')}
+              key={cardKey(card)}
+              className={['hand-card', isDragging && 'is-dragging', settled === cardKey(card) && 'is-settled'].filter(Boolean).join(' ')}
               style={style}
               tabIndex={0}
-              onPointerDown={(pointerEvent) => onDown(pointerEvent, card.slug)}
-              onPointerMove={(pointerEvent) => onMove(pointerEvent, card.slug)}
-              onPointerUp={(pointerEvent) => onUp(pointerEvent, card.slug)}
-              onPointerLeave={() => setSettled((cardSlug) => (cardSlug === card.slug ? null : cardSlug))}
+              onPointerDown={(pointerEvent) => onDown(pointerEvent, cardKey(card))}
+              onPointerMove={(pointerEvent) => onMove(pointerEvent, cardKey(card))}
+              onPointerUp={(pointerEvent) => onUp(pointerEvent, cardKey(card))}
+              onPointerLeave={() => setSettled((cardSlug) => (cardSlug === cardKey(card) ? null : cardSlug))}
               onPointerCancel={() => {
                 lightZone(false)
                 setDrag(null)
@@ -156,7 +157,7 @@ export default function Hand({ cards, onPlay, dropZone }: { cards: ActionCardDat
               onKeyDown={(pointerEvent) => {
                 if (onPlay && (pointerEvent.key === 'Enter' || pointerEvent.key === ' ')) {
                   pointerEvent.preventDefault()
-                  onPlay(card.slug)
+                  onPlay(cardKey(card))
                 }
               }}
 

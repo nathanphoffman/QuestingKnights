@@ -11,6 +11,7 @@ export interface CardKeyword {
 }
 
 export interface MonsterCardData {
+  deck?: 'citizens' | 'hollows' | 'beasts'
   id: number
   slug: string
   name: string
@@ -39,9 +40,13 @@ export type ActionType = 'move' | 'attack' | 'block' | 'command' | 'recover'
 export interface CardEffect {
   type: ActionType
   value: number
+  /** Only matters for Attack and Block. */
+  element?: ElementType
 }
 
 export interface ActionCardData {
+  /** Tells copies of the same card apart on screen. Missing on the first copy, which goes by its slug. */
+  key?: string
   id: number
   slug: string
   name: string
@@ -74,6 +79,7 @@ export interface PlayerState {
   positions: Record<string, number>
   /** How much of each Loot this player carries. */
   resources: Record<LootKind, number>
+  renown?: number
 }
 
 export interface HeroState {
@@ -121,7 +127,7 @@ export interface PathTileData {
 export interface TurnState {
   userId: string
   hero: string
-  phase: 'move' | 'recover' | 'discard'
+  phase: 'move' | 'block' | 'attack' | 'recover' | 'discard'
 }
 
 export interface GameState {
@@ -139,6 +145,8 @@ export interface GameState {
   board: BoardTileData[]
   /** The knight that has the turn, or null before the game starts or once every knight has reached the end. */
   turn: TurnState | null
+  /** The monster being fought, in the block and attack phases. */
+  fight?: MonsterCardData | null
 }
 
 /** What a confirmed move did: the new game and hand, and the Loot the knight collected. */
@@ -146,4 +154,6 @@ export interface MoveResult {
   game: GameState
   hand: HandState
   gained: LootKind[]
+  /** What a Block or Attack did. */
+  report?: string | null
 }

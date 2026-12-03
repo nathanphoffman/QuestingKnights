@@ -71,6 +71,20 @@ public static class DbSeeder
             new() { Slug = "potion-of-love", Name = "The Potion of Love", Packet = Packet.Isolde, Variant = CardVariant.Ultimate,
                 Effects = One(ActionType.Recover, 4), BasicText = "Recover 4.", PoweredText = "Recover 6. Your ally draws 2 cards.", CanPlaySideways = false },
 
+            // Artifacts: won at the Witch Tower, never in a starting deck.
+            new() { Slug = "excalibur", Name = "Excalibur", Variant = CardVariant.Artifact, Effects = One(ActionType.Attack, 7),
+                BasicText = "Attack 7.", PoweredText = "Attack 10.", CanPlaySideways = true },
+            new() { Slug = "carnwennan", Name = "Carnwennan", Variant = CardVariant.Artifact, Effects = One(ActionType.Attack, 6, ElementType.Ice),
+                BasicText = "Ice Attack 6.", PoweredText = "Ice Attack 9.", CanPlaySideways = true },
+            new() { Slug = "pridwen", Name = "Pridwen", Variant = CardVariant.Artifact, Effects = One(ActionType.Block, 7),
+                BasicText = "Block 7.", PoweredText = "Block 10.", CanPlaySideways = true },
+            new() { Slug = "llamrei", Name = "Llamrei", Variant = CardVariant.Artifact, Effects = One(ActionType.Move, 6),
+                BasicText = "Move 6.", PoweredText = "Move 9.", CanPlaySideways = true },
+            new() { Slug = "horn-of-bran", Name = "Horn of Bran", Variant = CardVariant.Artifact, Effects = One(ActionType.Command, 6),
+                BasicText = "Command 6.", PoweredText = "Command 9.", CanPlaySideways = true },
+            new() { Slug = "cauldron-of-rebirth", Name = "Cauldron of Rebirth", Variant = CardVariant.Artifact, Effects = One(ActionType.Recover, 5),
+                BasicText = "Recover 5.", PoweredText = "Recover 8.", CanPlaySideways = true },
+
             new() { Slug = ActionCard.WoundSlug, Name = "Wound", Variant = CardVariant.Wound, CanPlaySideways = false },
         };
 

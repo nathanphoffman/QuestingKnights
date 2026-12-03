@@ -339,14 +339,29 @@ namespace QuestingKnights.Api.Data.Migrations
                         .IsRequired()
                         .HasColumnType("text[]");
 
+                    b.PrimitiveCollection<List<string>>("CompanionDeck")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
+                    b.PrimitiveCollection<List<string>>("CompanionOffer")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
                     b.Property<DateTime>("CreatedUtc")
                         .HasColumnType("timestamp with time zone");
+
+                    b.Property<bool>("FightForArtifact")
+                        .HasColumnType("boolean");
 
                     b.Property<string>("FightMonster")
                         .HasColumnType("text");
 
                     b.Property<bool?>("IsActive")
                         .HasColumnType("boolean");
+
+                    b.PrimitiveCollection<List<string>>("NextMonsters")
+                        .IsRequired()
+                        .HasColumnType("text[]");
 
                     b.PrimitiveCollection<List<string>>("RouteBiomes")
                         .IsRequired()
@@ -385,6 +400,10 @@ namespace QuestingKnights.Api.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.PrimitiveCollection<List<string>>("Companions")
+                        .IsRequired()
+                        .HasColumnType("text[]");
+
                     b.PrimitiveCollection<List<string>>("DiscardSlugs")
                         .IsRequired()
                         .HasColumnType("text[]");
@@ -409,6 +428,10 @@ namespace QuestingKnights.Api.Data.Migrations
 
                     b.Property<int>("Renown")
                         .HasColumnType("integer");
+
+                    b.PrimitiveCollection<List<string>>("UsedCompanions")
+                        .IsRequired()
+                        .HasColumnType("text[]");
 
                     b.Property<string>("UserId")
                         .IsRequired()

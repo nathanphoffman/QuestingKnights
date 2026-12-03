@@ -2,7 +2,7 @@ namespace QuestingKnights.Api.Models;
 
 public enum ActionType { Move, Attack, Block, Command, Recover }
 
-public enum CardVariant { Standard, Ultimate, Wound }
+public enum CardVariant { Standard, Ultimate, Wound, Companion, Artifact }
 
 /// <summary>Which character's deck the card belongs to. Null for cards like Wound.</summary>
 public enum Packet { Tristan, Isolde }

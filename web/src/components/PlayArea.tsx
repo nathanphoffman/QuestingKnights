@@ -53,13 +53,15 @@ const STICKY_FOLLOW = 0.4 // how much of the pointer's movement a card follows w
 /** How far a card follows the pointer: sluggishly at first (sticky), then 1:1 once it is free. */
 const stick = (distance: number) => (distance < STICKY ? distance * STICKY_FOLLOW : distance - (STICKY - STICKY * STICKY_FOLLOW))
 
-type Mode = 'move' | 'block' | 'attack' | 'recover' | 'discard'
+type Mode = 'move' | 'block' | 'attack' | 'town' | 'hire' | 'recover' | 'discard'
 
 /** What the bar shows in each phase: the counter's icon and label, and what to say when it is empty. */
 const MODE_LOOK: Record<Mode, { icon: string; label: string; empty: string }> = {
   [PHASE.MOVE]: { icon: '#a-boot', label: 'Move', empty: 'Drag a card up from your hand to play it for Move' },
   [PHASE.BLOCK]: { icon: '#a-block', label: 'Block', empty: 'Drag cards up to Block, or confirm with none' },
   [PHASE.ATTACK]: { icon: '#a-attack', label: 'Attack', empty: 'Drag cards up to Attack, or confirm with none to flee' },
+  [PHASE.TOWN]: { icon: '#a-recover', label: 'Town', empty: 'The Town gives you 2 Recover for free' },
+  [PHASE.HIRE]: { icon: '#a-command', label: 'Command', empty: 'Pick who to hire, then drag up Command to pay' },
   [PHASE.RECOVER]: { icon: '#a-recover', label: 'Recover', empty: 'Drag Recover cards up from your hand, or skip' },
   [PHASE.DISCARD]: { icon: '#a-scar', label: 'Discard', empty: 'Drag any cards you want to discard up from your hand' },
 }
@@ -67,6 +69,8 @@ const MODE_LOOK: Record<Mode, { icon: string; label: string; empty: string }> = 
 /** What a played card says when hovered, by phase. */
 function cardTitle(mode: Mode, card: ActionCardData, play: MovePlay): string {
   if (mode === PHASE.DISCARD) return `${card.name}: to be discarded. Click it, or drag it out of the bar, to keep it`
+
+  if (mode === PHASE.HIRE) return `${card.name}: Command ${play.value}. Click it to take it back`
 
   const worth = mode === PHASE.BLOCK || mode === PHASE.ATTACK ? `${MODE_LOOK[mode].label} ${play.value} ${play.element}`
     : mode === PHASE.RECOVER ? `Recover ${play.value}` : `Move ${play.value}${play.sideways ? ' (sideways)' : ''}`
@@ -238,13 +242,13 @@ export default function PlayArea({ played, areaRef, confirmEnabled, mode = PHASE
         )}
 
         {hint && <span className={`play-hint${warn ? ' warn' : ''}`} role="status">{hint}</span>}
-        {mode === PHASE.RECOVER ? (
+        {mode === PHASE.RECOVER || mode === PHASE.TOWN ? (
           <>
-            <button type="button" className="play-confirm" disabled={busy || played.length === 0} onClick={onDraw}
-              title="Draw as many cards as the Recover played">
+            <button type="button" className="play-confirm" disabled={busy || (mode === PHASE.RECOVER && played.length === 0)} onClick={onDraw}
+              title={mode === PHASE.TOWN ? 'Draw 2 cards' : 'Draw as many cards as the Recover played'}>
               Draw
             </button>
-            <button type="button" className="play-confirm" disabled={busy || played.length === 0 || !canRemoveWounds} onClick={onRemoveWounds}
+            <button type="button" className="play-confirm" disabled={busy || (mode === PHASE.RECOVER && played.length === 0) || !canRemoveWounds} onClick={onRemoveWounds}
               title={canRemoveWounds ? 'Remove as many wounds as the Recover played' : 'There are no wounds in your hand or discard pile'}>
               Remove wounds
             </button>

@@ -52,7 +52,7 @@ export interface ActionCardData {
   name: string
   /** Slug of the hero whose packet this card belongs to, or null (e.g. Wound). */
   packet: string | null
-  variant: 'standard' | 'ultimate' | 'wound'
+  variant: 'standard' | 'ultimate' | 'wound' | 'companion' | 'artifact'
   effects: CardEffect[]
   /** Use {blood} / {scar} for icons and *word* for italics. */
   basicText: string
@@ -65,6 +65,15 @@ export interface HandState {
   cards: ActionCardData[]
   drawCount: number
   discard: ActionCardData[]
+  companions?: CompanionData[]
+}
+
+export interface CompanionData {
+  card: ActionCardData
+  /** Command needed to hire. */
+  cost: number
+  /** False once used on this map. */
+  ready: boolean
 }
 
 export interface PlayerState {
@@ -127,7 +136,7 @@ export interface PathTileData {
 export interface TurnState {
   userId: string
   hero: string
-  phase: 'move' | 'block' | 'attack' | 'recover' | 'discard'
+  phase: 'move' | 'block' | 'attack' | 'town' | 'hire' | 'recover' | 'discard'
 }
 
 export interface GameState {
@@ -147,6 +156,8 @@ export interface GameState {
   turn: TurnState | null
   /** The monster being fought, in the block and attack phases. */
   fight?: MonsterCardData | null
+  /** Companions on offer in the hire phase. */
+  offer?: CompanionData[]
 }
 
 /** What a confirmed move did: the new game and hand, and the Loot the knight collected. */

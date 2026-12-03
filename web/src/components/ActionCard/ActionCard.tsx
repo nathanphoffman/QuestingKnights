@@ -33,9 +33,10 @@ function richText(text: string): ReactNode {
 export default function ActionCard({ card }: { card: ActionCardData }) {
   const isWound = card.variant === 'wound'
   const isUltimate = card.variant === 'ultimate'
+  const isArtifact = card.variant === 'artifact'
   const [first, second] = card.effects
   const style = paletteStyle(card.packet)
-  const classes = ['gqa-card', card.packet && 'figure', isUltimate && 'ult', isWound && 'wound'].filter(Boolean).join(' ')
+  const classes = ['gqa-card', card.packet && 'figure', isUltimate && 'ult', isArtifact && 'artifact', isWound && 'wound'].filter(Boolean).join(' ')
 
   if (isWound || !first) {
     return (
@@ -93,6 +94,7 @@ export default function ActionCard({ card }: { card: ActionCardData }) {
 
         <div className="gqa-title">{card.name}</div>
         {isUltimate && <div className="gqa-banner">Ultimate</div>}
+        {isArtifact && <div className="gqa-relic">✦ Artifact ✦</div>}
 
         <div className="gqa-art">
           {secondMeta ? (

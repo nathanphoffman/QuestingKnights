@@ -3,7 +3,7 @@ namespace QuestingKnights.Api.Models;
 public enum GameStatus { Lobby, Started, Finished }
 
 /// <summary>Where the current turn is. A turn goes Move, then Action (on a fight tile that is Block, then Attack), then Recover, then Discard, then the redraw that ends it.</summary>
-public enum TurnPhase { Move, Block, Attack, Recover, Discard }
+public enum TurnPhase { Move, Block, Attack, Town, Hire, Recover, Discard }
 
 /// <summary>One game of Questing Knights. For now there is a single shared game at a time.</summary>
 public class Game
@@ -35,6 +35,18 @@ public class Game
     /// <summary>Slug of the monster being fought, in the Block and Attack phases. Null otherwise.</summary>
     public string? FightMonster { get; set; }
 
+    /// <summary>Monsters still to fight after this one (the Witch Tower has 2).</summary>
+    public List<string> NextMonsters { get; set; } = [];
+
+    /// <summary>True in a Witch Tower: beating every monster wins an artifact.</summary>
+    public bool FightForArtifact { get; set; }
+
+    /// <summary>Companions nobody has hired.</summary>
+    public List<string> CompanionDeck { get; set; } = [];
+
+    /// <summary>The companions on offer in the Hire phase.</summary>
+    public List<string> CompanionOffer { get; set; } = [];
+
     /// <summary>The shared Scar pile: wounds that were healed with Recover. Every 5 cost the fellowship 1 renown at the end of the game.</summary>
     public int Scars { get; set; }
 }
@@ -62,6 +74,11 @@ public class GamePlayer
 
     /// <summary>Won by beating monsters, lost by fleeing them. Can go below zero.</summary>
     public int Renown { get; set; }
+
+    public List<string> Companions { get; set; } = [];
+
+    /// <summary>Companions already used on this map.</summary>
+    public List<string> UsedCompanions { get; set; } = [];
 }
 
 /// <summary>A hero a player has chosen. Each hero can be chosen by only one player per game.</summary>

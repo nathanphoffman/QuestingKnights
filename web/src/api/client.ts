@@ -70,3 +70,10 @@ export const recover = (slugs: string[], mode: 'draw' | 'wounds' | 'skip') =>
 /** One half of a fight: the cards played to Block or to Attack (none is fine). */
 export const fightMonster = (phase: 'block' | 'attack', slugs: string[]) =>
   http.post<MoveResult>(`/game/${phase}`, { slugs }).then((response) => response.data)
+
+/** A Town's free Recover. */
+export const townRecover = (mode: 'draw' | 'wounds' | 'skip') => http.post<MoveResult>('/game/town', { mode }).then((response) => response.data)
+
+/** Hire companions on offer, paying with Command cards. Empty lists hire nobody. */
+export const hireCompanions = (companions: string[], slugs: string[]) =>
+  http.post<MoveResult>('/game/hire', { companions, slugs }).then((response) => response.data)

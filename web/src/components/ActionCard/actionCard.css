@@ -77,3 +77,12 @@
 .gqa-card.wound .gqa-title { padding: 0; text-align: center; color: #6b5a3e; border-bottom-color: #b9a678; }
 .gqa-wound { flex: 1; display: flex; align-items: center; justify-content: center; }
 .gqa-wound svg { width: 90px; height: 90px; fill: #8e2318; opacity: .85; }
+
+/* Artifacts: a dark violet card with a glowing frame, so they can't be mistaken for anything else. */
+.gqa-card.artifact { background: linear-gradient(135deg, #8ff0e4, #6a3fb5 35%, #1c0f38 65%, #8ff0e4); box-shadow: 0 0 18px 3px rgba(143, 240, 228, .7); }
+.gqa-card.artifact .gqa-inner { background: radial-gradient(ellipse at 50% 35%, #4b2f80 0%, #2a1850 60%, #160b2e 100%); border-color: #8ff0e4; color: #f2ecff; }
+.gqa-card.artifact .gqa-title { color: #8ff0e4; border-bottom-color: #8ff0e4; }
+.gqa-card.artifact .gqa-powered { color: var(--ink); border-top-color: #8ff0e4; }
+.gqa-card.artifact svg.in { fill: #f2ecff; }
+.gqa-relic { text-align: center; font-family: 'Uncial Antiqua', serif; font-size: 13px; letter-spacing: 3px; color: #8ff0e4; padding-top: 4px; }
+.gqa-card.artifact .gqa-art { height: 130px; }

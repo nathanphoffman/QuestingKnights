@@ -93,6 +93,20 @@ public class GameController(GameService game, UserManager<AppUser> users, IHubCo
         return Ok(new MoveResult(await game.GetStateAsync(UserId, cancellationToken), await game.GetHandStateAsync(UserId, cancellationToken), []));
     }
 
+    public record TownRequest(string Mode);
+
+    /// <summary>A Town's free Recover: "draw", "wounds" or "skip".</summary>
+    [HttpPost("town")]
+    public Task<ActionResult<MoveResult>> Town(TownRequest request, CancellationToken cancellationToken) =>
+        Fight(async () => { await game.TownRecoverAsync(UserId, request.Mode ?? "", cancellationToken); return new FightResult("", []); }, cancellationToken);
+
+    public record HireRequest(string[] Companions, string[] Slugs);
+
+    /// <summary>Hire companions on offer, paying with Command cards. Empty lists hire nobody.</summary>
+    [HttpPost("hire")]
+    public Task<ActionResult<MoveResult>> Hire(HireRequest request, CancellationToken cancellationToken) =>
+        Fight(async () => { await game.HireAsync(UserId, request.Companions ?? [], request.Slugs ?? [], cancellationToken); return new FightResult("", []); }, cancellationToken);
+
     public record FightRequest(string[] Slugs);
 
     /// <summary>Fight, first half: the cards played to Block (none is fine).</summary>

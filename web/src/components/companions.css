@@ -1,0 +1,7 @@
+.companions { display: flex; justify-content: center; align-items: center; gap: 8px; flex-wrap: wrap; margin: 6px; color: #efe0bd; }
+.companion {
+  display: flex; flex-direction: column; padding: 4px 10px; border-radius: 6px; border: 1.5px solid #b8892b;
+  background: #25466e; color: #f6ebcf; font: inherit; font-size: 13px; cursor: pointer;
+}
+.companion[aria-pressed='true'] { background: #3d5e33; box-shadow: 0 0 0 2px #e6c867; }
+.companion:disabled { opacity: .5; cursor: default; }

@@ -151,11 +151,18 @@ Fewer fights early lets players reach the end with fewer wounds, but with less L
 
 Then the turn goes on to Recover. Not built: Relics, powered play, the end tile's Fight monsters deed.
 
+### Towns, Villages and Castles (built)
+Only a **paid** move uses them.
+- **Town:** a free 2 Recover (draw 2 or remove 2 wounds) before the Recover phase, so Recover cards drawn there can be played that turn.
+- **Village / Castle:** 1 / 3 random companions are offered. Hire any by paying their total cost in Command.
+- **Witch Tower:** fight 2 Hollows monsters in a row. Beat both to claim an **artifact**; fleeing ends the visit.
+- **Artifacts:** very strong cards with their own look, shuffled into your draw pile when won. Each exists once.
+- **Companions:** one ability each, usable once per map (4 maps are planned; only 1 is built). No sideways play.
+
 ## Hand and deck
 - Hand size: 5.
-- **Discard and redraw:** at the end of your turn you may discard any cards you like, then you draw back up to 5. If you somehow have more than 5 (for example after a Recover draw) you simply don't draw. The deck never reshuffles on its own, so once it runs out your hand gets smaller until a reshuffle (the end tile, the Rest Great Deed or Press On).
+- **Discard and redraw:** at the end of your turn you may discard any cards you like, then you draw back up to 5. If you somehow have more than 5 (for example after a Recover draw) you simply don't draw. The deck never reshuffles on its own, so once it runs out your hand gets smaller until a reshuffle (the end tile or the Rest Great Deed).
 - The deck never resets on its own, not even between maps.
-- **Press On:** at any time outside your own turn, shuffle your hand, discard pile and deck together with 1 new wound, then draw 5. You cannot keep any cards.
 
 ## Recover
 - One Recover action per turn. Pool every Recover card committed, then spend the points.
@@ -199,7 +206,7 @@ Built so far (see the repo):
 - A resource pool showing the Loot you carry (at most 5).
 - Card templates for action cards (standard, hybrid, Ultimate, Wound) and one monster card (the Red Dragon). Icons for the four decks (Citizens, Hollows, Beasts, Companions) and for the Town, Village, Castle and Witch Tower sites.
 
-Not built: the other tile actions (Towns, Villages, Castles, Witch Towers, fights, events), combat, Recover, powered card play, wounds and scars, hiring companions (and the Companions deck itself), the Great Deeds, Press On, scoring, and the real 30-card decks from hero packets.
+Not built: the other tile actions (events), powered card play, falling at 5 wounds, multiple maps, the Great Deeds, scoring, and the real 30-card decks from hero packets.
 
 ## Rough implications for the codebase (suggestions, not decisions)
 - **Game state lives on the server.** Hand, deck, discard, wounds, Loot, pawn positions and the Scar pile should be server-owned so players cannot cheat. Clients send intents ("play this card sideways", "move pawn 2 to space 5") and receive the new state.
@@ -215,6 +222,6 @@ Done: per-player deck, draw, discard and the end-of-turn redraw; a game object h
 Next:
 1. Wounds and scars, powered card play with Loot, and real decks built from hero packets.
 2. Sites, starting with fight sites (monster combat), Towns and Villages.
-3. Recover, Press On and falling.
+3. Recover and falling.
 4. The Great Deeds on the end tile, once their rules are settled.
 5. Companions, events, scoring and end-of-game once their rules are settled.

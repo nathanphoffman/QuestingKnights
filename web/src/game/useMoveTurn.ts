@@ -9,7 +9,7 @@ import { moveCost, TILE, tileStates, type TileState } from './movement'
 /** My turn: which knight has it, and where it is. Undefined when it is someone else's turn. */
 export interface MyTurn {
   hero: string
-  phase: 'move' | 'block' | 'attack' | 'recover' | 'discard'
+  phase: 'move' | 'block' | 'attack' | 'town' | 'hire' | 'recover' | 'discard'
 }
 
 /**
@@ -44,6 +44,8 @@ export function useMoveTurn(
   onRecover: (mode: 'draw' | 'wounds' | 'skip', slugs: string[]) => void = () => {},
   /** The Block or Attack was confirmed with these cards (none is fine). */
   onFight: (phase: 'block' | 'attack', slugs: string[]) => void = () => {},
+  /** My companions that haven't been used. They are played like cards, but only for what they do. */
+  companions: ActionCardData[] = [],
 ) {
   const [played, setPlayed] = useState<PlayedCard[]>([])
   const [pending, setPending] = useState<{ hero: string; to: number } | null>(null)
@@ -84,9 +86,13 @@ export function useMoveTurn(
   const pendingReady = pending !== null && stateOf(pending.to) !== TILE.NONE
 
   const playCard = (key: string) => {
-    const card = inHand.find((handCard) => cardKey(handCard) === key)
+    const companion = companions.find((found) => found.slug === key && !played.some((playedCard) => playedCard.card.slug === key))
+    const card = inHand.find((handCard) => cardKey(handCard) === key) ?? companion
 
-    if (!card) return
+    // A Town's Recover is free, so no cards go in the bar. A companion only counts for its own ability.
+    if (!card || phase === PHASE.TOWN) return
+
+    if (card.variant === 'companion' && !card.effects.some((effect) => effect.type === (phase === PHASE.HIRE ? 'command' : phase))) return
     setPending(null)
     setWander(false)
 
@@ -142,5 +148,6 @@ export function useMoveTurn(
     placed: pending ? { [pending.hero]: pending.to } : undefined,
     recoverPoints,
     playCard, takeBack, dropPawn, toggleWander, confirmMove, spendRecover, skipRecover, endTurn, fight, clear,
+    playedSlugs: played.map((playedCard) => playedCard.card.slug),
   }
 }

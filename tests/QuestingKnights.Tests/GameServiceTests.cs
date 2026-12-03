@@ -244,7 +244,7 @@ public class GameServiceTests(PostgresFixture postgres) : IClassFixture<Postgres
     public async Task Starting_shuffles_the_deck_with_five_in_hand_and_the_rest_to_draw()
     {
         var (service, alice) = await StartedGameAsync(smallDeck: false);
-        var poolSize = await (await NewContextAsync()).ActionCards.CountAsync(card => card.Variant != CardVariant.Wound);
+        var poolSize = await (await NewContextAsync()).ActionCards.CountAsync(card => card.Variant != CardVariant.Wound && card.Variant != CardVariant.Artifact);
 
         var state = await service.GetHandStateAsync(alice);
 
@@ -297,7 +297,7 @@ public class GameServiceTests(PostgresFixture postgres) : IClassFixture<Postgres
         var player = await database.GamePlayers.SingleAsync(gamePlayer => gamePlayer.UserId == alice);
 
         // A bigger hand, as a future Recover draw could leave: 6 in hand, 1 left to draw.
-        var everyCard = (await database.ActionCards.Where(card => card.Variant != CardVariant.Wound).Select(card => card.Slug).ToListAsync());
+        var everyCard = (await database.ActionCards.Where(card => card.Variant != CardVariant.Wound && card.Variant != CardVariant.Artifact).Select(card => card.Slug).ToListAsync());
         player.HandCardSlugs = everyCard.Take(6).ToList();
         player.DrawPileSlugs = everyCard.Skip(6).ToList();
         await database.SaveChangesAsync();
@@ -459,6 +459,62 @@ public class GameServiceTests(PostgresFixture postgres) : IClassFixture<Postgres
         Assert.Equal("recover", after.Turn!.Phase);
         Assert.Null(after.Fight);
         Assert.True(Me(after, users[0]).Renown < 0);
+    }
+
+    [Fact]
+    public async Task A_town_gives_a_free_recover_before_the_recover_phase()
+    {
+        var (service, database, users) = await RiggedGameAsync(FiveCards);
+        var game = await service.GetOrCreateCurrentAsync();
+        game.BoardBiomes = ["road:town", .. game.BoardBiomes.Skip(1)];
+        await database.SaveChangesAsync();
+
+        await service.MoveAsync(users[0], "arthur", 1, ["forest-road"]);
+        await service.TownRecoverAsync(users[0], "draw");
+
+        Assert.Equal(6, (await service.GetHandAsync(users[0])).Count);
+        Assert.Equal("recover", (await service.GetStateAsync(users[0])).Turn!.Phase);
+    }
+
+    [Fact]
+    public async Task A_companion_is_hired_with_command_and_used_once()
+    {
+        var (service, database, users) = await RiggedGameAsync(FiveCards);
+        var game = await service.GetOrCreateCurrentAsync();
+        game.BoardBiomes = ["road:village", .. game.BoardBiomes.Skip(1)];
+        game.CompanionDeck = ["forester"];
+        await database.SaveChangesAsync();
+
+        await service.MoveAsync(users[0], "arthur", 1, ["forest-road"]);
+        await service.HireAsync(users[0], ["forester"], ["royal-bidding"]);
+        await service.RecoverAsync(users[0], [], "skip");
+        await service.EndTurnAsync(users[0], []);
+        Assert.True((await service.GetHandStateAsync(users[0])).Companions!.Single().Ready);
+
+        await service.MoveAsync(users[0], "merlin", 2, ["forester"]);
+
+        Assert.False((await service.GetHandStateAsync(users[0])).Companions!.Single().Ready);
+    }
+
+    [Fact]
+    public async Task Beating_both_witch_tower_monsters_wins_an_artifact()
+    {
+        var (service, database, users) = await RiggedGameAsync(["forest-road", "bane-of-morholt", "excalibur", "pridwen", "llamrei"]);
+        var game = await service.GetOrCreateCurrentAsync();
+        game.BoardBiomes = ["road:witch-tower", .. game.BoardBiomes.Skip(1)];
+        var player = game.Players.Single(found => found.UserId == users[0]);
+        player.HandCardSlugs = [.. player.HandCardSlugs, "carnwennan"];
+        await database.SaveChangesAsync();
+
+        await service.MoveAsync(users[0], "arthur", 1, ["forest-road"]);
+        await service.BlockAsync(users[0], []);
+        await service.AttackAsync(users[0], ["excalibur"]);
+        Assert.Equal("block", (await service.GetStateAsync(users[0])).Turn!.Phase); // the second monster
+        await service.BlockAsync(users[0], []);
+        var drawPileBefore = (await service.GetHandStateAsync(users[0])).DrawCount;
+        await service.AttackAsync(users[0], ["bane-of-morholt", "carnwennan", "pridwen", "llamrei"]);
+
+        Assert.Equal(drawPileBefore + 1, (await service.GetHandStateAsync(users[0])).DrawCount);
     }
 
     [Fact]

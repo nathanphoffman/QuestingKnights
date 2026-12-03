@@ -21,9 +21,11 @@ public record PathTileState(BiomeState From, BiomeState To);
 public record BoardTileState(BiomeState Biome, string Content, int Cost, string? Token);
 public record GameState(
     Guid Id, string Status, bool Joined, string MyUserId, int MaxPlayers, bool CanStart,
-    PlayerState[] Players, CharacterState[] Characters, PathTileState[] Path, BoardTileState[] Board, TurnState? Turn, MonsterCard? Fight);
+    PlayerState[] Players, CharacterState[] Characters, PathTileState[] Path, BoardTileState[] Board, TurnState? Turn, MonsterCard? Fight, CompanionState[] Offer);
 
-/// <summary>Whose knight has the turn and what phase it is in ("move", "block", "attack", "recover" or "discard"). Null until the game starts, or once every knight has reached the end.</summary>
+public record CompanionState(ActionCard Card, int Cost, bool Ready);
+
+/// <summary>Whose knight has the turn and what phase it is in ("move", "block", "attack", "town", "hire", "recover" or "discard"). Null until the game starts, or once every knight has reached the end.</summary>
 public record TurnState(string UserId, string Hero, string Phase);
 
 /// <summary>What a confirmed move did: the new game and hand, and the Loot the knight collected on landing.</summary>
@@ -33,7 +35,7 @@ public record MoveResult(GameState Game, HandState Hand, string[] Gained, string
 public record FightResult(string Report, string[] Gained);
 
 /// <summary>A player's cards: the hand, how many are left to draw, and the discard pile (oldest first).</summary>
-public record HandState(IReadOnlyList<ActionCard> Cards, int DrawCount, IReadOnlyList<ActionCard> Discard);
+public record HandState(IReadOnlyList<ActionCard> Cards, int DrawCount, IReadOnlyList<ActionCard> Discard, IReadOnlyList<CompanionState>? Companions = null);
 
 /// <summary>The ways Recover can be spent in the Recover phase.</summary>
 public static class RecoverMode
@@ -61,6 +63,11 @@ public class GameService(AppDbContext database)
 {
     public const int MaxPlayers = 5;
     public const int HeroesPerPlayer = 2;
+    public const int TownRecover = 2;
+    private const int VillageOffer = 1;
+    private const int CastleOffer = 3;
+    private const string WitchTower = "witch-tower";
+    private const int TowerMonsters = 2;
 
     private const string JoinFirstMessage = "Join the game first.";
     private const string NotInHandMessage = "Those cards are not all in your hand.";
@@ -178,7 +185,7 @@ public class GameService(AppDbContext database)
 
         // Not hero-specific yet: everyone gets their own shuffled deck of the sample action cards.
         // The top five are the hand and the rest wait to be drawn.
-        var pool = await database.ActionCards.Where(card => card.Variant != CardVariant.Wound).Select(card => card.Slug).ToListAsync(cancellationToken);
+        var pool = await database.ActionCards.Where(card => card.Variant != CardVariant.Wound && card.Variant != CardVariant.Artifact).Select(card => card.Slug).ToListAsync(cancellationToken);
 
         foreach (var player in game.Players)
         {
@@ -188,8 +195,14 @@ public class GameService(AppDbContext database)
             player.DiscardSlugs = [];
             player.Loot = new int[LootRules.KindCount];
             player.Renown = 0;
+            player.Companions = [];
+            player.UsedCompanions = [];
         }
 
+        game.CompanionDeck = Companions.All.Select(companion => companion.Slug).ToList();
+        game.CompanionOffer = [];
+        game.NextMonsters = [];
+        game.FightForArtifact = false;
         game.RouteBiomes = PathGenerator.Roll(Random.Shared);
         game.BoardBiomes = PathGenerator.RollBoard(game.RouteBiomes, MaxPlayers - game.Players.Count, Random.Shared)
             .Select(tile => tile.ToString()).ToList();
@@ -252,6 +265,8 @@ public class GameService(AppDbContext database)
     public async Task SpendAsync(string userId, IReadOnlyList<string> slugs, CancellationToken cancellationToken = default)
     {
         var (_, myPlayer) = await RequireRunningAsync(userId, cancellationToken);
+
+        if (slugs.Count == 0) throw new GameRuleException("Pick at least one card.");
         Discard(myPlayer, slugs);
         RedrawToFive(myPlayer);
         await database.SaveChangesAsync(cancellationToken);
@@ -270,6 +285,7 @@ public class GameService(AppDbContext database)
     /// together and a new hand of 5 is drawn. Any number of knights can be there.</item>
     /// </list>
     /// A paid move onto a fight tile draws a monster and the turn goes to <see cref="BlockAsync"/> instead.
+    /// A Town leads to <see cref="TownRecoverAsync"/>, and a Village or Castle to <see cref="HireAsync"/>.
     /// Otherwise the turn waits in the Recover phase until <see cref="RecoverAsync"/>. Returns the Loot kept (over 5 is lost).
     /// </summary>
     public async Task<string[]> MoveAsync(string userId, string hero, int tile, IReadOnlyList<string> slugs, CancellationToken cancellationToken = default)
@@ -293,6 +309,7 @@ public class GameService(AppDbContext database)
 
         var kept = new List<string>();
         MonsterCard? monster = null;
+        var action = TurnPhase.Recover;
 
         if (tile == endTile)
         {
@@ -313,6 +330,7 @@ public class GameService(AppDbContext database)
             {
                 RequireInHand(myPlayer, slugs);
                 var played = await CardsAsync(slugs, cancellationToken);
+                RequireCompanionsDo(played, ActionType.Move);
                 var cost = tile - knight.Position - 1 + MoveCosts.For(biome, landed.Content);
                 var available = played.Sum(MoveRules.ValueOf);
 
@@ -321,7 +339,19 @@ public class GameService(AppDbContext database)
                 Discard(myPlayer, slugs); // Move: pay with the cards.
 
                 if (LootRules.FromTile(biome, landed.Content) is { } ownLoot) gains.Add(ownLoot); // Action: the tile's own resource first
-                monster = await DrawMonsterAsync(landed.Content, cancellationToken);
+                if (landed.Content == WitchTower)
+                {
+                    var hollows = await database.MonsterCards.AsNoTracking().Where(card => card.Deck == MonsterDeck.Hollows).ToListAsync(cancellationToken);
+                    var drawn = HandDealer.Deal(hollows, TowerMonsters, Random.Shared);
+                    monster = drawn[0];
+                    game.NextMonsters = drawn.Skip(1).Select(card => card.Slug).ToList();
+                    game.FightForArtifact = true;
+                }
+                else monster = await DrawMonsterAsync(landed.Content, cancellationToken);
+
+                if (monster is not null) action = TurnPhase.Block;
+                else if (landed.Content == "town") action = TurnPhase.Town;
+                else if (landed.Content is "village" or "castle" && OfferCompanions(game, landed.Content)) action = TurnPhase.Hire;
             }
 
             var token = tile <= game.BoardTokens.Count ? game.BoardTokens[tile - 1] : "";
@@ -341,12 +371,77 @@ public class GameService(AppDbContext database)
         }
 
         knight.Arrival = game.Players.SelectMany(player => player.Picks).Max(pick => pick.Arrival) + 1;
-        game.TurnPhase = monster is null ? TurnPhase.Recover : TurnPhase.Block;
+        game.TurnPhase = action;
         game.FightMonster = monster?.Slug;
         game.TurnKnight = hero;
         await database.SaveChangesAsync(cancellationToken);
 
         return [.. kept];
+    }
+
+    /// <summary>Puts random companions on offer. False if there are none left to hire.</summary>
+    private static bool OfferCompanions(Game game, string content)
+    {
+        game.CompanionOffer = HandDealer.Deal(game.CompanionDeck, content == "castle" ? CastleOffer : VillageOffer, Random.Shared);
+
+        return game.CompanionOffer.Count > 0;
+    }
+
+    /// <summary>A Town's free Recover, before the Recover phase, so Recover cards drawn here can be played right after.</summary>
+    public async Task TownRecoverAsync(string userId, string mode, CancellationToken cancellationToken = default)
+    {
+        var (game, myPlayer) = await RequireTurnAsync(userId, TurnPhase.Town, cancellationToken);
+
+        if (mode == RecoverMode.Wounds) game.Scars += RemoveWounds(myPlayer, [], TownRecover);
+        else if (mode == RecoverMode.Draw) DrawCards(myPlayer, [], TownRecover);
+        else if (mode != RecoverMode.Skip) throw new GameRuleException("Recover to draw cards or to remove wounds.");
+
+        game.TurnPhase = TurnPhase.Recover;
+        await database.SaveChangesAsync(cancellationToken);
+    }
+
+    /// <summary>Hire any of the companions on offer, paying their total cost with Command. Hiring none is fine.</summary>
+    public async Task HireAsync(string userId, IReadOnlyList<string> wanted, IReadOnlyList<string> slugs, CancellationToken cancellationToken = default)
+    {
+        var (game, myPlayer) = await RequireTurnAsync(userId, TurnPhase.Hire, cancellationToken);
+
+        if (wanted.Distinct().Count() != wanted.Count || wanted.Any(slug => !game.CompanionOffer.Contains(slug)))
+            throw new GameRuleException("That companion is not on offer.");
+
+        if (wanted.Count > 0)
+        {
+            RequireInHand(myPlayer, slugs);
+            var played = await CardsAsync(slugs, cancellationToken);
+            RequireCompanionsDo(played, ActionType.Command);
+            var cost = wanted.Sum(slug => Companions.Find(slug)!.Cost);
+            var command = FightRules.Total(played, ActionType.Command, []);
+
+            if (command < cost) throw new GameRuleException($"Hiring costs {cost} Command but the cards played give {command}.");
+            Discard(myPlayer, slugs);
+            myPlayer.Companions = [.. myPlayer.Companions, .. wanted];
+            game.CompanionDeck = game.CompanionDeck.Except(wanted).ToList();
+        }
+
+        game.CompanionOffer = [];
+        game.TurnPhase = TurnPhase.Recover;
+        await database.SaveChangesAsync(cancellationToken);
+    }
+
+    private async Task<(Game Game, GamePlayer MyPlayer)> RequireTurnAsync(string userId, TurnPhase phase, CancellationToken cancellationToken)
+    {
+        var (game, myPlayer) = await RequireRunningAsync(userId, cancellationToken);
+
+        if (game.TurnPhase != phase || myPlayer.Picks.All(pick => pick.CharacterSlug != game.TurnKnight))
+            throw new GameRuleException($"It is not time to {phase.ToString().ToLowerInvariant()}.");
+
+        return (game, myPlayer);
+    }
+
+    /// <summary>A companion can't be played sideways: it only counts for its own ability.</summary>
+    private static void RequireCompanionsDo(IEnumerable<ActionCard> played, ActionType type)
+    {
+        if (played.Any(card => card.Variant == CardVariant.Companion && card.Effects.All(effect => effect.Type != type)))
+            throw new GameRuleException($"That companion can't help with {type}.");
     }
 
     /// <summary>A random monster from the deck a fight tile names, or null if the tile is not a fight.</summary>
@@ -363,6 +458,7 @@ public class GameService(AppDbContext database)
     public async Task<FightResult> BlockAsync(string userId, IReadOnlyList<string> slugs, CancellationToken cancellationToken = default)
     {
         var (game, myPlayer, monster, played) = await RequireFightAsync(userId, TurnPhase.Block, slugs, cancellationToken);
+        RequireCompanionsDo(played, ActionType.Block);
         var block = FightRules.Total(played, ActionType.Block, monster.AttackMods);
         var wounds = FightRules.Wounds(monster, block);
 
@@ -378,6 +474,7 @@ public class GameService(AppDbContext database)
     public async Task<FightResult> AttackAsync(string userId, IReadOnlyList<string> slugs, CancellationToken cancellationToken = default)
     {
         var (game, myPlayer, monster, played) = await RequireFightAsync(userId, TurnPhase.Attack, slugs, cancellationToken);
+        RequireCompanionsDo(played, ActionType.Attack);
         var attack = FightRules.Total(played, ActionType.Attack, monster.ArmourMods);
         var gained = Array.Empty<string>();
         string report;
@@ -398,20 +495,50 @@ public class GameService(AppDbContext database)
             report = $"Attack {attack} did not beat Armour {monster.Armour}. You fled and lost {monster.FleeRenownLoss} Renown.";
         }
 
-        game.FightMonster = null;
-        game.TurnPhase = TurnPhase.Recover;
+        var won = attack >= monster.Armour;
+
+        if (won && game.NextMonsters.Count > 0)
+        {
+            // The next monster steps up.
+            game.FightMonster = game.NextMonsters[0];
+            game.NextMonsters = game.NextMonsters.Skip(1).ToList();
+            game.TurnPhase = TurnPhase.Block;
+        }
+        else
+        {
+            if (won && game.FightForArtifact && await GainArtifactAsync(game, myPlayer, cancellationToken) is { } artifact)
+                report += $" You claimed {artifact}; it is now in your deck.";
+            game.FightMonster = null;
+            game.NextMonsters = [];
+            game.FightForArtifact = false;
+            game.TurnPhase = TurnPhase.Recover;
+        }
+
         await database.SaveChangesAsync(cancellationToken);
 
         return new FightResult(report, gained);
     }
 
+    /// <summary>A random artifact nobody owns goes into the player's draw pile at a random spot. Returns its name, or null if none are left.</summary>
+    private async Task<string?> GainArtifactAsync(Game game, GamePlayer myPlayer, CancellationToken cancellationToken)
+    {
+        var owned = game.Players.SelectMany(player => player.HandCardSlugs.Concat(player.DrawPileSlugs).Concat(player.DiscardSlugs)).ToHashSet();
+        var free = (await database.ActionCards.AsNoTracking().Where(card => card.Variant == CardVariant.Artifact).ToListAsync(cancellationToken))
+            .Where(card => !owned.Contains(card.Slug)).ToList();
+
+        if (free.Count == 0) return null;
+        var artifact = free[Random.Shared.Next(free.Count)];
+        var pile = myPlayer.DrawPileSlugs.ToList();
+        pile.Insert(Random.Shared.Next(pile.Count + 1), artifact.Slug);
+        myPlayer.DrawPileSlugs = pile;
+
+        return artifact.Name;
+    }
+
     private async Task<(Game Game, GamePlayer MyPlayer, MonsterCard Monster, List<ActionCard> Played)> RequireFightAsync(
         string userId, TurnPhase phase, IReadOnlyList<string> slugs, CancellationToken cancellationToken)
     {
-        var (game, myPlayer) = await RequireRunningAsync(userId, cancellationToken);
-
-        if (game.TurnPhase != phase || myPlayer.Picks.All(pick => pick.CharacterSlug != game.TurnKnight))
-            throw new GameRuleException($"It is not time to {phase.ToString().ToLowerInvariant()}.");
+        var (game, myPlayer) = await RequireTurnAsync(userId, phase, cancellationToken);
         RequireInHand(myPlayer, slugs);
         var monster = await database.MonsterCards.AsNoTracking().FirstAsync(card => card.Slug == game.FightMonster, cancellationToken);
         var played = await CardsAsync(slugs, cancellationToken);
@@ -530,6 +657,8 @@ public class GameService(AppDbContext database)
 
             throw new GameRuleException("It is not time to end your turn: move first.");
 
+        if (discardSlugs.Any(myPlayer.Companions.Contains)) throw new GameRuleException("Companions can't be discarded.");
+
         if (discardSlugs.Count > 0) Discard(myPlayer, discardSlugs);
         RedrawToFive(myPlayer);
         game.TurnPhase = TurnPhase.Move;
@@ -588,12 +717,19 @@ public class GameService(AppDbContext database)
 
     /// <summary>The card for each slug listed, so two wounds count twice.</summary>
     private async Task<List<ActionCard>> CardsAsync(IReadOnlyList<string> slugs, CancellationToken cancellationToken) =>
-        InOrder(slugs, await database.ActionCards.AsNoTracking().Where(card => slugs.Contains(card.Slug)).ToListAsync(cancellationToken));
+        InOrder(slugs,
+        [
+            .. await database.ActionCards.AsNoTracking().Where(card => slugs.Contains(card.Slug)).ToListAsync(cancellationToken),
+            .. Companions.All.Where(companion => slugs.Contains(companion.Slug)).Select(companion => companion.ToCard()),
+        ]);
 
     /// <summary>Throws unless the hand holds every card listed, as many copies as are listed.</summary>
     private static void RequireInHand(GamePlayer myPlayer, IReadOnlyList<string> slugs)
     {
-        if (slugs.GroupBy(slug => slug).Any(group => myPlayer.HandCardSlugs.Count(held => held == group.Key) < group.Count()))
+        var ready = myPlayer.Companions.Except(myPlayer.UsedCompanions);
+        var held = myPlayer.HandCardSlugs.Concat(ready).ToList();
+
+        if (slugs.GroupBy(slug => slug).Any(group => held.Count(slug => slug == group.Key) < group.Count()))
 
             throw new GameRuleException(NotInHandMessage);
     }
@@ -601,8 +737,12 @@ public class GameService(AppDbContext database)
     /// <summary>Moves the cards from the hand to the discard pile. They must all be in the hand.</summary>
     private static void Discard(GamePlayer myPlayer, IReadOnlyList<string> slugs)
     {
-        if (slugs.Count == 0) throw new GameRuleException("Pick at least one card.");
         RequireInHand(myPlayer, slugs);
+        // A companion played is used up for the map; it never goes to the discard pile.
+        var companions = slugs.Where(myPlayer.Companions.Contains).ToList();
+        myPlayer.UsedCompanions = [.. myPlayer.UsedCompanions, .. companions];
+        slugs = slugs.Except(companions).ToList();
+
         foreach (var group in slugs.GroupBy(slug => slug))
             myPlayer.HandCardSlugs = RemoveFirst(myPlayer.HandCardSlugs, group.Key, group.Count());
         myPlayer.DiscardSlugs = [.. myPlayer.DiscardSlugs, .. slugs];
@@ -627,7 +767,8 @@ public class GameService(AppDbContext database)
         var wanted = myPlayer.HandCardSlugs.Concat(myPlayer.DiscardSlugs).Distinct().ToList();
         var cards = await database.ActionCards.AsNoTracking().Where(card => wanted.Contains(card.Slug)).ToListAsync(cancellationToken);
 
-        return new HandState(InOrder(myPlayer.HandCardSlugs, cards), myPlayer.DrawPileSlugs.Count, InOrder(myPlayer.DiscardSlugs, cards));
+        return new HandState(InOrder(myPlayer.HandCardSlugs, cards), myPlayer.DrawPileSlugs.Count, InOrder(myPlayer.DiscardSlugs, cards),
+            myPlayer.Companions.Select(slug => ToCompanionState(slug, !myPlayer.UsedCompanions.Contains(slug))).ToList());
     }
 
     /// <summary>The cards for each slug, in the order of the slugs (a slug may appear more than once, like Wound).</summary>
@@ -636,6 +777,13 @@ public class GameService(AppDbContext database)
         var bySlug = cards.ToDictionary(card => card.Slug);
 
         return slugs.Select(slug => bySlug[slug]).ToList();
+    }
+
+    private static CompanionState ToCompanionState(string slug, bool ready)
+    {
+        var companion = Companions.Find(slug)!;
+
+        return new CompanionState(companion.ToCard(), companion.Cost, ready);
     }
 
     private static bool AllReady(Game game) =>
@@ -675,7 +823,8 @@ public class GameService(AppDbContext database)
             ToPath(game.RouteBiomes),
             ToBoard(game.BoardBiomes, game.BoardTokens),
             ToTurn(game),
-            null);
+            null,
+            game.CompanionOffer.Select(slug => ToCompanionState(slug, true)).ToArray());
     }
 
     private static PlayerState[] ToPlayerStates(List<GamePlayer> players, string userId) =>

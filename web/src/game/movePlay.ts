@@ -38,6 +38,12 @@ export function playFor(card: ActionCardData, phase: string): MovePlay {
 
   if (phase === PHASE.BLOCK || phase === PHASE.ATTACK) return fightValue(card, phase)
 
+  if (phase === PHASE.HIRE) {
+    const command = card.effects.find((effect) => effect.type === 'command')
+
+    return command ? { value: command.value, sideways: false } : { value: 1, sideways: true }
+  }
+
   return moveValue(card)
 }
 

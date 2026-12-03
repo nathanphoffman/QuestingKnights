@@ -2,7 +2,7 @@ import { Alert, Box, ThemeProvider, Button, Link, Paper, Stack, TextField, Typog
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { useForm } from 'react-hook-form'
 import { Link as RouterLink, Navigate, useNavigate } from 'react-router-dom'
-import { errorMessage, login, register } from '../api/client'
+import { errorMessage, guest, login, register } from '../api/client'
 import { meKey, useMe } from '../auth/useMe'
 import { TABLE_BACKGROUND, vellumTheme } from '../theme'
 
@@ -35,6 +35,14 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
     },
   })
 
+  const solo = useMutation({
+    mutationFn: guest,
+    onSuccess: (user) => {
+      queryClient.setQueryData(meKey, user)
+      navigate('/', { replace: true })
+    },
+  })
+
   if (me) return <Navigate to="/" replace />
 
   return (
@@ -61,7 +69,7 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
             {isLogin ? 'Sign in to join the table' : 'Create your knight'}
           </Typography>
 
-          {submit.isError && <Alert severity="error">{errorMessage(submit.error)}</Alert>}
+          {(submit.isError || solo.isError) && <Alert severity="error">{errorMessage(submit.error ?? solo.error)}</Alert>}
 
           <TextField
             slotProps={{ inputLabel: { shrink: true } }}
@@ -104,6 +112,11 @@ export default function AuthPage({ mode }: { mode: 'login' | 'register' }) {
           <Button type="submit" variant="contained" size="large" disabled={submit.isPending}
             sx={{ bgcolor: '#8e2318', color: '#f6ebcf', '&:hover': { bgcolor: '#a82a1c' } }}>
             {isLogin ? 'Sign in' : 'Create account'}
+          </Button>
+
+          <Button variant="outlined" size="large" disabled={solo.isPending} onClick={() => solo.mutate()}
+            sx={{ color: '#8e2318', borderColor: '#8e2318' }}>
+            Play solo (no account)
           </Button>
 
           <Typography align="center" variant="body2">

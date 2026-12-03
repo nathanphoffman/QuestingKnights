@@ -21,6 +21,8 @@ export const login = (userNameOrEmail: string, password: string) =>
 export const register = (userName: string, email: string, password: string) =>
   http.post<User>('/auth/register', { userName, email, password }).then((response) => response.data)
 
+export const guest = () => http.post<User>('/auth/guest').then((response) => response.data)
+
 export const logout = () => http.post('/auth/logout')
 
 export const fetchHand = () => http.get<HandState>('/game/hand').then((response) => response.data)

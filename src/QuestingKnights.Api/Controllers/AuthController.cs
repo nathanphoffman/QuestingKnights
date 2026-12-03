@@ -38,6 +38,21 @@ public class AuthController(
         return Ok(ToDto(user));
     }
 
+    /// <summary>Solo play: makes a throwaway guest knight and signs it in, so no sign-up is needed.</summary>
+    [HttpPost("guest")]
+    public async Task<ActionResult<UserDto>> Guest()
+    {
+        var id = Guid.NewGuid().ToString("N");
+        var user = new AppUser { UserName = $"Guest-{id[..8]}", Email = $"{id}@guest.invalid" };
+        var result = await users.CreateAsync(user, $"{id}Aa1!");
+
+        if (!result.Succeeded) return Problem("Could not start a solo game.");
+
+        await signIn.SignInAsync(user, isPersistent: true);
+
+        return Ok(ToDto(user));
+    }
+
     [HttpPost("login")]
     public async Task<ActionResult<UserDto>> Login(LoginRequest request)
     {
